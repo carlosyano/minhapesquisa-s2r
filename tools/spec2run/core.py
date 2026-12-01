@@ -541,7 +541,14 @@ class Spec:
 def ids_citados(texto: str, ids: dict) -> set[str]:
     """IDs de requisito, critério, erro e regra que aparecem num texto (ex.: o pedido da issue)."""
     alt = "|".join(_re_id(ids, k) for k in ("requisito", "criterio", "erro", "regra"))
-    return set(re.findall(rf"\b(?:{alt})\b", texto or ""))
+    out = set(re.findall(rf"\b(?:{alt})\b", texto or ""))
+    # 2.0: "CA-071 a CA-075" (ou "ao", "até", "–") cita também CA-072, CA-073 e CA-074; sem isso a SPEC era recusada
+    for m in re.finditer(rf"\b({alt})\s+(?:a|ao|até|ate|–|—|-)\s+(?:[A-Za-z]+-)?(\d+)\b", texto or ""):
+        ini, fim = re.match(r"^(.*?)(\d+)$", m.group(1)), int(m.group(2))
+        if ini and 0 <= fim - int(ini.group(2)) <= 200:
+            largura = len(ini.group(2))
+            out.update(f"{ini.group(1)}{n:0{largura}d}" for n in range(int(ini.group(2)), fim + 1))
+    return out
 
 
 def pedido_com_decisoes(tarefa_dir: str) -> str | None:
