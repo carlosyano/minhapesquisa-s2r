@@ -136,9 +136,13 @@ def proximos_comandos(nx: dict, st: core.Estado) -> str:
                 "\n\nSe algum não atender, troque a linha por uma destas:\n"
                 "/s2r aceite <CA> nao-atende defeito <o que você viu>\n/s2r aceite <CA> nao-atende requisito <o que você esperava>")
     if g == "RISCOS":
-        b = [i["id"] for i in st.riscos_itens if i["nivel"] == "B" and i["chave"] not in st.aceitos]
-        linhas = ["/s2r aceitar riscos          (aceita todos os de nível C)"]
-        linhas += [f"/s2r aceitar {i} consultei: <área>; <nome e cargo>; <dd/mm/aaaa>" for i in b]
+        pend = [i for i in st.riscos_itens if i["chave"] not in st.aceitos]
+        leves = [i["id"] for i in pend if i["nivel"] == "C"]
+        linhas = []
+        if leves:
+            linhas.append(f"/s2r aceitar {leves[0]} a {leves[-1]}      (aceita os riscos leves juntos: {', '.join(leves)})"
+                          if len(leves) > 1 else f"/s2r aceitar {leves[0]}")
+        linhas += [f"/s2r aceitar {i['id']} <por que você aceita este risco>" for i in pend if i["nivel"] in ("A", "B")]
         linhas += ["", "Se não quiser aceitar um risco (a IA tenta mitigar):", "/s2r nao-aceitar <R-xx> <motivo>"]
         return "\n".join(linhas)
     if g == "RISCO_A":
@@ -190,7 +194,7 @@ def cmd_estado(args):
             elif nx.get("gate") in ("RISCOS", "RISCO_A", "MITIGACAO"):
                 extra = riscos.mensagem_riscos(d, st)
             with open(args.mensagem_arquivo, "w", encoding="utf-8") as f:
-                f.write(mensagem(nx, st) + extra)
+                f.write(core.para_o_po(mensagem(nx, st) + extra))
     else:
         print(json.dumps(nx, ensure_ascii=False, indent=2))
 
@@ -484,7 +488,7 @@ def cmd_local(args):
     elif etapa == "CALCULAR_RISCOS":
         dados = riscos.calcular(args.repo, d, cfg, args.base)
         reg.anexar("RISCOS_LISTADOS", dados)
-        print(f"{len(dados['itens'])} risco(s) listado(s); nível A: {dados['a']}")
+        print(f"{len(dados['itens'])} risco(s) listado(s); riscos graves: {dados['a']}")
     elif etapa == "VERIFICAR_MITIGACAO":
         lista, ver = riscos.verificar_mitigacao(args.repo, d, cfg, args.base)
         reg.anexar("RISCOS_LISTADOS", lista)
@@ -547,7 +551,7 @@ def cmd_previa_local(args):
 
 def cmd_painel(args):
     cfg = core.carregar_config(args.repo)
-    txt = riscos.painel(args.repo, cfg)
+    txt = core.para_o_po(riscos.painel(args.repo, cfg, args.so_tarefa) + "\n\n" + core.LEGENDA_RISCO)
     if args.saida:
         with open(args.saida, "w", encoding="utf-8") as f:
             f.write(txt + "\n")
@@ -569,11 +573,47 @@ def cmd_comandos(args):
     if not core.Registro(d).eventos():
         return
     linhas = [l for l in core.ler(args.arquivo).splitlines() if l.strip()]
-    msgs = core.processar_comentarios(d, cfg, [json.loads(l) for l in linhas])
+    recibos: list[str] = []
+    msgs = core.processar_comentarios(d, cfg, [json.loads(l) for l in linhas], recibos)
     if args.recusas_arquivo and msgs:
         with open(args.recusas_arquivo, "w", encoding="utf-8") as f:
-            f.write("**Spec2Run Light:** comando não aceito.\n\n" + "\n\n".join(f"```\n{m[:3000]}\n```" for m in msgs))
-    print(f"{len(msgs)} comando(s) recusado(s)")
+            f.write(core.para_o_po("**Spec2Run Light:** comando não aceito.\n\n" + "\n\n".join(f"```\n{m[:3000]}\n```" for m in msgs)))
+    if getattr(args, "recibos_arquivo", None) and recibos:
+        with open(args.recibos_arquivo, "w", encoding="utf-8") as f:
+            f.write(core.para_o_po("\n\n".join(recibos)))
+    print(f"{len(msgs)} comando(s) recusado(s); {len(recibos)} recibo(s)")
+
+
+def cmd_revalidar(args):
+    """2.0 (DL-72): se o código mudou depois da prévia que o PO viu, grava PREVIA_INVALIDADA para a prévia ser refeita."""
+    cfg = core.carregar_config(args.repo)
+    _, d = _tarefa(args)
+    if not core.Registro(d).eventos() or core.fluxo(cfg) != "1.4":
+        return
+    st = core.estado(d, cfg)
+    if st.bloqueio or st.fase not in core.FASES_COM_PREVIA or not st.previa_hash:
+        return
+    atual = core.hash_codigo(args.repo)
+    if atual == st.previa_hash:
+        return
+    core.Registro(d).anexar("PREVIA_INVALIDADA", {"hash_anterior": st.previa_hash, "hash_novo": atual, "fase_anterior": st.fase,
+                                                  "motivo": "o código da branch mudou depois da prévia (por exemplo, a main trouxe outra tarefa)"})
+    msg = ("**Spec2Run Light:** o código desta tarefa mudou depois da prévia que você viu (por exemplo, porque outra tarefa "
+           "entrou na main). Por isso refiz a prévia: **os aceites e a lista de riscos de antes não valem mais.** Espere o aviso "
+           "com o roteiro novo e comente o aceite de novo. Você não precisa fazer mais nada agora.")
+    if args.mensagem_arquivo:
+        with open(args.mensagem_arquivo, "w", encoding="utf-8") as f:
+            f.write(core.para_o_po(msg))
+    print("prévia invalidada: o código mudou")
+
+
+def cmd_resumo_final(args):
+    cfg = core.carregar_config(args.repo)
+    _, d = _tarefa(args)
+    txt = core.para_o_po(core.resumo_final(d, cfg))
+    with open(args.saida, "w", encoding="utf-8") as f:
+        f.write(txt + "\n")
+    print(txt)
 
 
 def cmd_verificar_pr(args):
@@ -617,6 +657,7 @@ def main(argv=None):
     p = novo("comandos", cmd_comandos)
     p.add_argument("--arquivo", required=True)
     p.add_argument("--recusas-arquivo")
+    p.add_argument("--recibos-arquivo")
     p = novo("estado", cmd_estado)
     p.add_argument("--formato", choices=("json", "github"), default="json")
     p.add_argument("--mensagem-arquivo")
@@ -646,12 +687,16 @@ def main(argv=None):
         p.add_argument(a, required=True)
     novo("verificar-pr", cmd_verificar_pr).add_argument("--base", default="origin/main")
     novo("verificar", cmd_verificar)
+    p = novo("revalidar", cmd_revalidar)
+    p.add_argument("--mensagem-arquivo")
+    novo("resumo-final", cmd_resumo_final).add_argument("--saida", required=True)
     novo("local", cmd_local).add_argument("--base", default="origin/main")
     novo("previa", cmd_previa).add_argument("--saida", required=True)
     novo("registrar-previa", cmd_registrar_previa).add_argument("--arquivo", required=True)
     novo("previa-local", cmd_previa_local)
     p = novo("painel", cmd_painel, tarefa=False)
     p.add_argument("--saida")
+    p.add_argument("--so-tarefa")
     args = ap.parse_args(argv)
     try:
         args.f(args)

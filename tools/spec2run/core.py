@@ -145,6 +145,66 @@ def diagnosticar_saida_cli(texto: str | None) -> tuple[str | None, bool]:
 
 
 # ----------------------------------------------------------------------------- utilidades
+# ----------------------------------------------------------------------------- linguagem para o PO (DL-70, regra R4)
+# Todo texto que o bot escreve ao PO passa por para_o_po(): a sigla aparece só com a descrição ("dono do produto (PO)")
+# e os níveis de risco aparecem pelo nome ("risco grave (o mais sério)"), nunca "nível A" sozinho.
+SIGLAS = {
+    "PO": "dono do produto", "CA": "critério de aceite", "CHG": "registro de mudança",
+    "SAST": "análise estática de segurança do código", "CI": "verificação automática do repositório",
+    "PR": "pedido de mesclagem", "REQ": "requisitos", "ADR": "registro de decisão de arquitetura",
+    "SPEC": "especificação", "L1": "aprovação da especificação e do desenho", "L4": "aprovação do código",
+    "L5": "aprovação da implantação", "LGPD": "Lei Geral de Proteção de Dados",
+}
+NOMES_RISCO = (
+    ("risco de nível A", "risco grave (o mais sério)"), ("risco de nível B", "risco moderado (exige atenção do PO)"),
+    ("risco de nível C", "risco leve (o PO aceita sozinho)"),
+    ("nível A", "risco grave (o mais sério)"), ("nível B", "risco moderado (exige atenção do PO)"),
+    ("nível C", "risco leve (o PO aceita sozinho)"),
+    ("Nível A", "Risco grave (o mais sério)"), ("Nível B", "Risco moderado (exige atenção do PO)"),
+    ("Nível C", "Risco leve (o PO aceita sozinho)"),
+)
+LEGENDA_RISCO = ("Legenda das letras: A = risco grave (o mais sério: bloqueia a tarefa); B = risco moderado (exige atenção do PO); "
+                 "C = risco leve (o PO aceita sozinho).")
+_RX_CODIGO = re.compile(r"(```.*?```|`[^`\n]*`)", re.S)
+
+
+def _rx_sigla(sigla: str) -> re.Pattern:
+    return re.compile(r"(?<![\w/.\-(\[])" + re.escape(sigla) + r"(?![\w/\-]|\.\w)")
+
+
+def _explicada(texto: str, sigla: str) -> bool:
+    return bool(re.search(r"\(" + re.escape(sigla) + r"\)|\b" + re.escape(sigla) + r"\s*\(", texto))
+
+
+def sigla_solta(texto: str) -> list[str]:
+    """Siglas conhecidas que aparecem fora de código sem a descrição (o teste automático da regra R4 usa isto)."""
+    partes = [p for i, p in enumerate(_RX_CODIGO.split(texto)) if i % 2 == 0]
+    fora = "\n".join(partes)
+    return [sg for sg in SIGLAS if _rx_sigla(sg).search(fora) and not _explicada(fora, sg)]
+
+
+def para_o_po(texto: str) -> str:
+    """Troca nível A/B/C pelo nome e acrescenta a descrição na primeira ocorrência de cada sigla conhecida."""
+    for a, b in NOMES_RISCO:
+        texto = texto.replace(a, b)
+    partes = _RX_CODIGO.split(texto)
+    for sg, desc in SIGLAS.items():
+        fora = "\n".join(p for i, p in enumerate(partes) if i % 2 == 0)
+        if _explicada(fora, sg):
+            continue
+        rx = _rx_sigla(sg)
+        for i in range(0, len(partes), 2):
+            m = rx.search(partes[i])
+            if not m:
+                continue
+            ini = m.start()
+            maiuscula = ini == 0 or partes[i][max(0, ini - 2):ini] in (". ", "\n\n") or partes[i][ini - 1:ini] == "\n"
+            nome = (desc[:1].upper() + desc[1:]) if maiuscula else desc
+            partes[i] = partes[i][:ini] + f"{nome} ({sg})" + partes[i][m.end():]
+            break
+    return "".join(partes)
+
+
 def agora() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
@@ -403,8 +463,6 @@ def avisos_config(cfg: dict) -> list[str]:
     papeis = cfg["papeis"]
     out = []
     if fluxo(cfg) == "1.4":
-        if not (cfg.get("aceite") or {}).get("delegacao"):
-            out.append("AVISO: aceite.delegacao vazio: os comandos de aceite do PO serão recusados até a delegação ser registrada")
         for x in cfg.get("diversidade_excecoes") or []:
             out.append(f"EXCEÇÃO DE DIVERSIDADE: {x.get('papeis')} no mesmo fornecedor ({x.get('motivo')}); vira risco B")
         sem_plano = [p for p, r in papeis.items() if r.get("plano") is None and p in papeis_do_fluxo(cfg)]
@@ -483,7 +541,14 @@ class Spec:
 def ids_citados(texto: str, ids: dict) -> set[str]:
     """IDs de requisito, critério, erro e regra que aparecem num texto (ex.: o pedido da issue)."""
     alt = "|".join(_re_id(ids, k) for k in ("requisito", "criterio", "erro", "regra"))
-    return set(re.findall(rf"\b(?:{alt})\b", texto or ""))
+    out = set(re.findall(rf"\b(?:{alt})\b", texto or ""))
+    # 2.0: "CA-071 a CA-075" (ou "ao", "até", "–") cita também CA-072, CA-073 e CA-074; sem isso a SPEC era recusada
+    for m in re.finditer(rf"\b({alt})\s+(?:a|ao|até|ate|–|—|-)\s+(?:[A-Za-z]+-)?(\d+)\b", texto or ""):
+        ini, fim = re.match(r"^(.*?)(\d+)$", m.group(1)), int(m.group(2))
+        if ini and 0 <= fim - int(ini.group(2)) <= 200:
+            largura = len(ini.group(2))
+            out.update(f"{ini.group(1)}{n:0{largura}d}" for n in range(int(ini.group(2)), fim + 1))
+    return out
 
 
 def pedido_com_decisoes(tarefa_dir: str) -> str | None:
@@ -799,6 +864,7 @@ class Estado:
     limite_tarefa_usd: float | None = None   # novo teto por tarefa definido pelo PO (/s2r limite)
     chamadas_max: int | None = None          # novo limite de chamadas por tarefa definido pelo PO
     relatorio_ok: bool = False
+    invalidacoes: int = 0                    # 2.0: vezes em que a prévia foi refeita porque o código mudou
 
     def proxima(self) -> dict:
         if self.fase in ("CANCELADA",):
@@ -873,13 +939,14 @@ def _proxima_v14(self) -> dict:
                 "feedback": self.feedback}
     if f == "RISCOS":
         return {"tipo": "HUMANO", "gate": "RISCOS", "pedido": (
-            "leia o relatório e aceite os riscos: /s2r aceitar riscos (todos os de nível C), "
-            "/s2r aceitar R-xx consultei: <área>; <nome e cargo>; <data>[; resumo] (cada risco B), "
+            "leia a lista e decida cada risco: os leves podem ir juntos (/s2r aceitar R-04 a R-07); cada risco grave ou moderado "
+            "(e cada apontamento, como R-03.1) é aceito um a um, com justificativa escrita: /s2r aceitar R-03.1 <por que aceita>; "
             "ou /s2r nao-aceitar R-xx <motivo> (a IA tenta mitigar)")}
     if f == "RISCO_A":
         return {"tipo": "HUMANO", "gate": "RISCO_A", "pedido": (
-            "há risco de nível A (bloqueante): ninguém pode aceitá-lo. Corrija a causa e comente "
-            "/s2r rejeitar codigo <o que corrigir> (volta ao BUILDER) ou /s2r cancelar")}
+            "há uma situação que ninguém pode aceitar, porque o registro da auditoria perdeu o valor de prova (cadeia do registro "
+            "quebrada, especificação ou desenho diferentes do aprovado, ou a IA alterou arquivo protegido). Comente /s2r diagnostico "
+            "e leve o texto ao assistente; ou /s2r rejeitar codigo <o que corrigir> (volta ao construtor) ou /s2r cancelar")}
     return {"tipo": "HUMANO", "gate": "MITIGACAO", "pedido": (
         f"a IA tentou mitigar {self.mitigacoes} vez(es) e o risco continua. Decida: /s2r seguir (aceita o risco que sobrou, "
         "com o texto atualizado) ou /s2r cancelar")}
@@ -890,6 +957,37 @@ Estado._proxima_v14 = _proxima_v14
 
 def hash_l1(tarefa_dir: str) -> str:
     return sha256(b"".join(open(os.path.join(tarefa_dir, n), "rb").read() for n in ("spec.md", "design.md")))
+
+
+# 2.0 (DL-71): o PO aceita qualquer risco, menos os que indicam perda de prova do registro ou mexida no mecanismo de
+# controle (cadeia do registro ou SPEC/DESIGN diferentes do aprovado; IA alterou arquivo protegido). O bot nem pergunta.
+NAO_ACEITAVEIS = ("A_HASH", "A_AREA_PROTEGIDA")
+RE_ID_RISCO = r"R-\d+(?:\.\d+)?"
+
+
+def _norm_ids(txt: str) -> str:
+    """Aceita 'r-03.1', 'R03.1' ou 'r07' no começo do comando e normaliza para 'R-03.1' (o PO digita à mão)."""
+    return re.sub(r"(?<![A-Za-z0-9])[rR]-?(\d+(?:\.\d+)?)(?![A-Za-z0-9])", lambda m: "R-" + (m.group(1) if "." in m.group(1) else f"{int(m.group(1)):02d}"), txt)
+
+
+def riscos_inaceitaveis(itens: list) -> list:
+    return [i for i in itens if i.get("regra") in NAO_ACEITAVEIS]
+
+
+FASES_COM_PREVIA = ("ACEITE_PO", "ACEITE_OK", "RELATORIO", "RISCOS", "RISCO_A", "MERGE_APROVADO")
+
+
+def _invalidar_previa(st: "Estado") -> None:
+    """2.0 (DL-72): o código mudou depois da prévia. Volta a REVISADO para a prévia ser refeita; o aceite do PO e a lista
+    de riscos daquela versão perdem o efeito. Não conta como tentativa de ninguém: nenhum agente mudou o código."""
+    if st.fase not in FASES_COM_PREVIA:
+        raise ErroFL(f"prévia invalidada fora de ordem (fase {st.fase})")
+    st.fase = "REVISADO"
+    st.previa_hash, st.previa_url, st.previa_instrucao = None, None, ""
+    st.cas, st.aceites, st.aceitos = [], {}, {}
+    st.riscos_itens, st.riscos_hash, st.riscos_versao, st.riscos_a = [], None, None, 0
+    st.relatorio_ok, st.feedback = False, None
+    st.invalidacoes += 1
 
 
 def estado(tarefa_dir: str, cfg: dict) -> Estado:
@@ -1001,12 +1099,14 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 st.previa_hash, st.previa_url = d["hash_codigo"], d.get("url")
                 st.previa_instrucao = d.get("instrucao", "")
                 st.cas, st.aceites = list(d.get("cas", [])), {}
+            elif t == "PREVIA_INVALIDADA":
+                _invalidar_previa(st)
             elif t == "PREVIA_FALHOU":
                 st.bloqueio = f"a prévia não subiu: {d.get('resumo', '')[:500]}"
             elif t == "RISCOS_LISTADOS":
-                avancar("ACEITE_OK", "RISCO_A" if d.get("a") else "RELATORIO") if not d.get("mitigacao") else None
+                avancar("ACEITE_OK", "RISCO_A" if riscos_inaceitaveis(d["itens"]) else "RELATORIO") if not d.get("mitigacao") else None
                 st.riscos_itens, st.riscos_hash = list(d["itens"]), d["hash_lista"]
-                st.riscos_versao, st.riscos_a = d["hash_codigo"], int(d.get("a", 0))
+                st.riscos_versao, st.riscos_a = d["hash_codigo"], len(riscos_inaceitaveis(d["itens"]))
                 st.aceitos, st.relatorio_ok = {}, False
             elif t == "MITIGACAO_VERIFICADA":
                 avancar("REVISADO", "REVISADO")
@@ -1028,6 +1128,14 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 acao = d["acao"]
                 if acao == "APROVAR" and d.get("gate") == "L4":
                     avancar("REVISADO", "MERGE_APROVADO")
+                elif acao == "NOVA_PREVIA":
+                    _invalidar_previa(st)
+                elif acao == "REFAZER_RISCOS":
+                    # 2.0 (DL-71): o código recalcula a lista de riscos (mesmo código) e a IA refaz o relatório; os aceites de risco caem
+                    if st.fase in ("RISCOS", "RELATORIO", "RISCO_A"):
+                        st.fase, st.aceitos, st.relatorio_ok = "ACEITE_OK", {}, False
+                elif acao in ("TOQUE", "DIAGNOSTICO"):
+                    pass  # só acionam o orquestrador ou pedem o diagnóstico; não mudam o estado
                 elif acao == "ACEITE_CA":
                     if st.fase != "ACEITE_PO":
                         raise ErroFL(f"aceite de critério fora de ordem (fase {st.fase})")
@@ -1048,7 +1156,7 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                         raise ErroFL(f"aceite de risco fora de ordem (fase {st.fase})")
                     for ch in d["chaves"]:
                         st.aceitos[ch] = d
-                    pend = [i for i in st.riscos_itens if i["nivel"] != "A" and i["chave"] not in st.aceitos]
+                    pend = [i for i in st.riscos_itens if i["chave"] not in st.aceitos]
                     if not pend and not st.riscos_a:
                         st.fase = "MERGE_APROVADO"
                 elif acao == "NAO_ACEITAR":
@@ -1606,14 +1714,14 @@ def limite_vigente(cfg: dict, st: "Estado", papel: str) -> float | None:
 
 
 # ----------------------------------------------------------------------------- decisões humanas
-RE_CMD = re.compile(r"^/s2r\s+(aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar)\b(.*)$", re.M)
+RE_CMD = re.compile(r"^/s2r\s+(aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico)\b(.*)$", re.M)
 RE_ACEITE = re.compile(r"^/s2r\s+aceite\s+(\S+)\s+(atende|nao-atende)\b(.*)$", re.M)
-CMDS_V14 = ("aceite", "aceitar", "nao-aceitar", "seguir", "limite", "aguardar")
+CMDS_V14 = ("aceite", "aceitar", "nao-aceitar", "seguir", "limite", "aguardar", "nova-previa", "refazer-riscos")
 ASSOCIACOES_OK = ("OWNER", "MEMBER", "COLLABORATOR")
 
 
 def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str, url: str,
-            comentario_id: int | None = None) -> dict | None:
+            comentario_id: int | None = None, meta: dict | None = None) -> dict | None:
     """Interpreta '/s2r ...' num comentário. Devolve o evento registrado, ou None se não há comando."""
     m = RE_CMD.search(texto or "")
     if not m:
@@ -1625,6 +1733,12 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
     dados = {"autor": autor, "comentario": url}
     if comentario_id is not None:
         dados["comentario_id"] = int(comentario_id)
+    dados.update(meta or {})
+    if cmd in ("continuar", "diagnostico"):
+        # Qualquer pessoa de 'humanos'. Não decidem nada: continuar só aciona o orquestrador (no lugar de "Run workflow");
+        # diagnostico pede o texto de ajuda (sem segredo) que o PO leva ao assistente.
+        dados["acao"] = "TOQUE" if cmd == "continuar" else "DIAGNOSTICO"
+        return Registro(tarefa_dir).anexar("DECISAO", dados)
     if cmd in CMDS_V14 or (st.fluxo == "1.4" and cmd == "aprovar" and resto.startswith("codigo")):
         return _decidir_v14(tarefa_dir, cfg, st, autor, texto, cmd, resto, dados)
     if cmd == "aprovar" and st.fase == "RED_OK" and not st.bloqueio:
@@ -1679,11 +1793,9 @@ def _repo_da_tarefa(tarefa_dir: str) -> str:
 
 
 def _exigir_po(cfg: dict, autor: str) -> None:
+    """2.0 (DL-70): o PO tem autoridade total; não há delegação por escrito a conferir. Cada decisão grava a autoridade."""
     if autor not in (cfg.get("aceite") or {}).get("po", cfg["humanos"]):
         raise ErroFL(f"@{autor} não é o PO (aceite.po do config.json): só o PO aceita critério e risco")
-    if not str((cfg.get("aceite") or {}).get("delegacao") or "").strip():
-        raise ErroFL("sem delegação por escrito da autoridade do PO (aceite.delegacao vazio no config.json): "
-                     "os comandos de aceite ficam recusados até ela ser registrada (Guia, seção 12.1)")
 
 
 def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: str, cmd: str, resto: str, dados: dict):
@@ -1715,14 +1827,28 @@ def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: st
         dados.update({"acao": "AGUARDAR"})
         return reg.anexar("DECISAO", dados)
     _exigir_po(cfg, autor)
+    dados["autoridade"] = "PO com autoridade total (DL-70)"
+    if cmd == "nova-previa":
+        if st.fase not in FASES_COM_PREVIA:
+            raise ErroFL(f"não há prévia a refazer agora (fase {st.fase})")
+        dados.update({"acao": "NOVA_PREVIA", "hash_anterior": st.previa_hash})
+        return reg.anexar("DECISAO", dados)
+    if cmd == "refazer-riscos":
+        if st.fase not in ("RISCOS", "RELATORIO", "RISCO_A"):
+            raise ErroFL(f"não há lista de riscos a refazer agora (fase {st.fase})")
+        dados.update({"acao": "REFAZER_RISCOS", "hash_lista_anterior": st.riscos_hash})
+        return reg.anexar("DECISAO", dados)
     if st.bloqueio:
         raise ErroFL(f"tarefa bloqueada ({st.bloqueio}); corrija e comente /s2r retomar")
     if cmd == "aceite":
+        if st.fase == "REVISADO":
+            raise ErroFL("a prévia ainda está sendo preparada (ou foi refeita porque o código mudou). Espere o aviso do bot "
+                         "com o roteiro novo e comente o aceite de novo")
         if st.fase != "ACEITE_PO":
             raise ErroFL(f"não há aceite de critério agora (fase {st.fase})")
         if hash_codigo(repo) != st.previa_hash:
-            raise ErroFL("o código da branch não é o da prévia que você testou: o aceite não vale. Atualize a prévia "
-                         "(modo docker_local: python -P -m spec2run previa-local) e aceite de novo")
+            raise ErroFL("o código da branch mudou depois da prévia que você testou, então o aceite não vale. Comente "
+                         "/s2r nova-previa: o bot refaz a prévia e você aceita de novo")
         linhas = RE_ACEITE.findall(texto or "")
         if not linhas:
             raise ErroFL("formato: /s2r aceite <CA> atende  ou  /s2r aceite <CA> nao-atende defeito|requisito <o que viu>")
@@ -1746,8 +1872,22 @@ def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: st
                 break
         return ultimo
     if cmd in ("aceitar", "nao-aceitar"):
+        linhas = [(mm.group(1), mm.group(2).strip()) for mm in re.finditer(r"^/s2r\s+(aceitar|nao-aceitar)\b(.*)$", texto or "", re.M)]
+        if len(linhas) > 1:
+            # 2.0: o PO cola vários comandos num só comentário (ex.: um aceite por risco). Cada linha vira uma decisão
+            # própria, em ordem; se uma falha, as anteriores já valem e o erro diz qual linha parou.
+            ultimo = None
+            for n, (c1, r1) in enumerate(linhas, 1):
+                try:
+                    st_n = estado(tarefa_dir, cfg)
+                    ultimo = _decidir_v14(tarefa_dir, cfg, st_n, autor, f"/s2r {c1} {r1}", c1, r1, dict(dados))
+                except ErroFL as e:
+                    feitas = f" As {n - 1} linha(s) anteriores já foram registradas." if n > 1 else ""
+                    raise ErroFL(f"linha {n} (/s2r {c1} {r1[:60]}): {e}.{feitas}")
+            return ultimo
         if st.fase == "RISCO_A":
-            raise ErroFL("há risco de nível A: ninguém pode aceitá-lo; use /s2r rejeitar codigo <o que corrigir>")
+            raise ErroFL("há uma situação que ninguém pode aceitar, porque o registro da auditoria perdeu o valor de prova. "
+                         "Comente /s2r diagnostico e leve o texto ao assistente, ou use /s2r rejeitar codigo <o que corrigir> ou /s2r cancelar")
         if st.fase != "RISCOS":
             raise ErroFL(f"não há risco para aceitar agora (fase {st.fase})")
         if hash_codigo(repo) != st.riscos_versao:
@@ -1755,40 +1895,69 @@ def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: st
         por_id = {i["id"]: i for i in st.riscos_itens}
         comum = {"hash_lista": st.riscos_hash, "hash_codigo": st.riscos_versao, "versao": _commit_atual(repo),
                  "mitigacoes_tentadas": st.mitigacoes}
+
+        def _resumo(i):
+            return {"id": i["id"], "regra": i["regra"], "nivel": i["nivel"], "texto_exato": riscos.texto_exato(i)}
         if cmd == "nao-aceitar":
-            m = re.match(r"(R-\d+(?:\s*,?\s*R-\d+)*)\s+(.+)$", resto, re.S)
+            resto = _norm_ids(resto.split(None, 1)[0]) + (" " + resto.split(None, 1)[1] if len(resto.split(None, 1)) > 1 else "") if resto else resto
+            m = re.match(rf"({RE_ID_RISCO}(?:\s*,?\s*{RE_ID_RISCO})*)\s+(.+)$", resto, re.S)
             if not m:
-                raise ErroFL("formato: /s2r nao-aceitar R-03 <motivo>")
-            ids = re.findall(r"R-\d+", m.group(1))
+                raise ErroFL("formato: /s2r nao-aceitar R-03.1 <motivo>")
+            ids = re.findall(RE_ID_RISCO, m.group(1))
             falta = [i for i in ids if i not in por_id]
             if falta:
                 raise ErroFL(f"não existe na lista: {', '.join(falta)}")
-            if any(por_id[i]["nivel"] == "A" for i in ids):
-                raise ErroFL("risco de nível A não se aceita nem se mitiga por aqui: use /s2r rejeitar codigo")
             if st.mitigacoes >= st.max_mitigacoes:
                 raise ErroFL(f"a mitigação já foi tentada {st.mitigacoes} vez(es) (limite {st.max_mitigacoes}): aceite o risco ou /s2r cancelar")
             dados.update(comum, acao="NAO_ACEITAR", chaves=[por_id[i]["chave"] for i in ids],
                          textos=[riscos.texto_exato(por_id[i]) for i in ids], motivo=m.group(2).strip()[:2000])
             return reg.anexar("DECISAO", dados)
-        if st.riscos_a:
-            raise ErroFL("há risco de nível A: ninguém pode aceitá-lo")
-        if resto.strip().lower().startswith("riscos"):
-            alvo = [i for i in st.riscos_itens if i["nivel"] == "C" and i["chave"] not in st.aceitos]
-            if any(i["nivel"] == "B" and i["chave"] not in st.aceitos for i in st.riscos_itens):
-                pass  # os B continuam pendentes e são avisados depois do registro
-            dados.update(comum, acao="ACEITAR_RISCOS", chaves=[i["chave"] for i in alvo], riscos=[
-                {"id": i["id"], "regra": i["regra"], "nivel": i["nivel"], "texto_exato": riscos.texto_exato(i)} for i in alvo],
-                nome=autor)
+        r = resto.strip()
+        # normaliza só o começo (os ids); a justificativa do PO fica como ele escreveu
+        mi = re.match(r"((?:[rR]-?\d+(?:\.\d+)?(?:\s*,?\s*|\s+(?:a|ate|até)\s+))+)(.*)$", r, re.S)
+        if mi:
+            r = (_norm_ids(mi.group(1)) + mi.group(2)).strip()
+        # leves, em bloco: "riscos", "R-04 R-05 R-06" ou "R-04 a R-07"
+        faixa = re.match(rf"({RE_ID_RISCO})\s+(?:a|ate|até)\s+({RE_ID_RISCO})(?![\d.]*\d)\s*(.*)$", r, re.I | re.S)
+        em_bloco = r.lower().startswith("riscos")
+        if em_bloco or faixa or re.fullmatch(rf"{RE_ID_RISCO}(?:\s*,?\s*{RE_ID_RISCO})+", r):
+            just_bloco = (faixa.group(3).strip() if faixa else r[len("riscos"):].strip() if em_bloco else "") or None
+            if em_bloco:
+                alvo = [i for i in st.riscos_itens if i["nivel"] == "C" and i["chave"] not in st.aceitos]
+            elif faixa:
+                def _chave_id(x, topo):
+                    n, _, sb = x[2:].partition(".")
+                    return (int(n), int(sb) if sb else (10 ** 6 if topo else 0))
+                lo, hi = _chave_id(faixa.group(1), False), _chave_id(faixa.group(2), True)
+                alvo = [i for i in st.riscos_itens if lo <= _chave_id(i["id"], False) <= hi]
+            else:
+                ids = re.findall(RE_ID_RISCO, r)
+                falta = [i for i in ids if i not in por_id]
+                if falta:
+                    raise ErroFL(f"não existe na lista: {', '.join(falta)}")
+                alvo = [por_id[i] for i in ids]
+            nao_leves = [i["id"] for i in alvo if i["nivel"] != "C"]
+            if nao_leves:
+                raise ErroFL(f"só os riscos leves podem ser aceitos em bloco. Para {', '.join(nao_leves)} (grave ou moderado) comente um por vez: "
+                             "/s2r aceitar R-xx <por que você aceita este risco>")
+            alvo = [i for i in alvo if i["chave"] not in st.aceitos]
+            if not alvo:
+                raise ErroFL("não há risco leve pendente nesse pedido")
+            dados.update(comum, acao="ACEITAR_RISCOS", chaves=[i["chave"] for i in alvo], riscos=[_resumo(i) for i in alvo],
+                         nome=autor, justificativa=(just_bloco[:2000] if just_bloco else None))
             return reg.anexar("DECISAO", dados)
-        m = re.match(r"(R-\d+)\s*(.*)$", resto, re.S)
+        m = re.match(rf"({RE_ID_RISCO})\s*(.*)$", r, re.S)
         if not m or m.group(1) not in por_id:
-            raise ErroFL("formato: /s2r aceitar riscos  ou  /s2r aceitar R-03 consultei: <área>; <nome e cargo>; <data>[; resumo]")
+            raise ErroFL("formato: /s2r aceitar R-03.1 <por que você aceita este risco>  (leves: /s2r aceitar R-04 a R-07)")
         i = por_id[m.group(1)]
-        decl = None
-        if i["nivel"] == "B":
-            decl = riscos.ler_declaracao(m.group(2), cfg)
-        dados.update(comum, acao="ACEITAR_RISCO", chaves=[i["chave"]], nome=autor, declaracao=decl, riscos=[
-            {"id": i["id"], "regra": i["regra"], "nivel": i["nivel"], "texto_exato": riscos.texto_exato(i)}])
+        just = re.sub(r"^justificativa\s*:\s*", "", m.group(2).strip(), flags=re.I).strip()
+        if i["regra"] in NAO_ACEITAVEIS:
+            raise ErroFL(f"{i['id']} indica perda de prova do registro: ninguém pode aceitar. Comente /s2r diagnostico")
+        if i["nivel"] in ("A", "B") and len(just) < 10:
+            raise ErroFL(f"{i['id']} é risco {'grave' if i['nivel'] == 'A' else 'moderado'}: escreva por que você o aceita "
+                         f"(pelo menos uma frase), assim: /s2r aceitar {i['id']} <por que você aceita este risco>")
+        dados.update(comum, acao="ACEITAR_RISCO", chaves=[i["chave"]], nome=autor, justificativa=just[:2000] or None,
+                     riscos=[_resumo(i)])
         return reg.anexar("DECISAO", dados)
     if cmd == "seguir":
         if st.fase != "MITIGACAO_ESGOTADA":
@@ -1803,14 +1972,16 @@ def _commit_atual(repo: str) -> str:
     return p.stdout.strip() if p.returncode == 0 else ""
 
 
-def processar_comentarios(tarefa_dir: str, cfg: dict, comentarios: list[dict]) -> list[str]:
+def processar_comentarios(tarefa_dir: str, cfg: dict, comentarios: list[dict], recibos: list[str] | None = None) -> list[str]:
     """Aplica, em ordem, os comandos /s2r da issue que ainda não foram processados.
 
     Por que ler a issue inteira e não só o comentário que disparou a execução: o GitHub
     descarta uma execução pendente quando chega outra no mesmo grupo de concorrência. Um
     comando perdido assim é aplicado na execução seguinte. Comentário de quem não está em
     'humanos' é ignorado sem registro (ninguém de fora enche o registro). Devolve as
-    mensagens de recusa para a issue.
+    mensagens de recusa para a issue. 2.0 (DL-75): comentário editado depois de criado é recusado (a decisão tem de
+    estar em um comentário que ninguém reescreveu), o registro guarda o texto original e as datas, e cada comando
+    aceito gera um recibo em 'recibos'.
     """
     evs = Registro(tarefa_dir).eventos()
     criada = next((e["em"] for e in evs if e["evento"] == "TAREFA_CRIADA"), None)
@@ -1822,12 +1993,87 @@ def processar_comentarios(tarefa_dir: str, cfg: dict, comentarios: list[dict]) -
         if c.get("autor") not in cfg["humanos"] or c.get("associacao") not in ASSOCIACOES_OK:
             continue
         try:
-            decidir(tarefa_dir, cfg, c["autor"], c["associacao"], c.get("texto", ""), c.get("url", ""), int(c["id"]))
+            if c.get("atualizado_em") and c.get("criado_em") and _iso(c["atualizado_em"]) != _iso(c["criado_em"]):
+                raise ErroFL("este comentário foi editado depois de criado. Para o registro provar o que você decidiu, "
+                             "escreva um comentário novo com o comando")
+            meta = {"comentario_texto": (c.get("texto") or "")[:4000], "comentario_criado_em": c.get("criado_em"),
+                    "comentario_atualizado_em": c.get("atualizado_em")}
+            e = decidir(tarefa_dir, cfg, c["autor"], c["associacao"], c.get("texto", ""), c.get("url", ""), int(c["id"]), meta)
+            if e is not None and recibos is not None:
+                recibos.append(recibo(e, c, tarefa_dir, cfg))
         except ErroFL as e:
             Registro(tarefa_dir).anexar("COMANDO_RECUSADO", {"comentario_id": int(c["id"]), "autor": c["autor"],
                                                              "motivo": str(e)[:2000]})
             msgs.append(f"{c.get('url', '')}: {e}")
     return msgs
+
+
+DESCRICAO_ACAO = {
+    "APROVAR": "aprovação", "REJEITAR": "rejeição", "RETOMAR": "retomada da tarefa", "CANCELAR": "cancelamento da tarefa",
+    "ACEITE_CA": "aceite de critério na prévia", "ACEITAR_RISCOS": "aceitação de riscos", "ACEITAR_RISCO": "aceitação de risco",
+    "NAO_ACEITAR": "recusa de risco (a IA vai tentar mitigar)", "SEGUIR": "decisão de seguir com o risco que sobrou",
+    "LIMITE": "novo limite de gasto", "AGUARDAR": "espera pelo próximo ciclo de cobrança",
+    "NOVA_PREVIA": "pedido de nova prévia", "REFAZER_RISCOS": "pedido para refazer a lista de riscos", "TOQUE": "pedido para continuar (sem decisão)", "DIAGNOSTICO": "pedido de diagnóstico",
+}
+
+
+def recibo(e: dict, c: dict, tarefa_dir: str, cfg: dict) -> str:
+    """Recibo na issue (DL-75): o que o bot entendeu, onde ficou registrado e o selo da cadeia do registro."""
+    d = e["dados"]
+    txt = (f"**Recibo do Spec2Run Light:** recebi o comando de @{c.get('autor')} ({c.get('url', '')}): "
+           f"{DESCRICAO_ACAO.get(d.get('acao'), str(d.get('acao', '?')).lower())}. "
+           f"Registrado como evento nº {e['seq']}. Selo do registro (hash da cadeia): `{e['hash'][:16]}`.")
+    if d.get("acao") == "DIAGNOSTICO":
+        txt += "\n\n" + texto_diagnostico(tarefa_dir, cfg)
+    return txt
+
+
+def texto_diagnostico(tarefa_dir: str, cfg: dict) -> str:
+    """Texto de ajuda (sem segredo) para o PO copiar para a conversa com o assistente (DL-70)."""
+    linhas = ["**Diagnóstico da tarefa** (copie este texto inteiro e leve ao assistente):", ""]
+    try:
+        evs = Registro(tarefa_dir).eventos()
+    except ErroFL as ex:
+        return "\n".join(linhas + [f"- O registro não pôde ser lido: {ocultar_segredos(str(ex))}"])
+    st = estado(tarefa_dir, cfg)
+    try:
+        nx = st.proxima()
+        proximo = f"{nx.get('tipo')} {nx.get('gate') or nx.get('papel') or nx.get('etapa') or ''}".strip()
+    except Exception as ex:  # diagnóstico nunca pode falhar
+        proximo = f"não calculado ({ex})"
+    linhas += [f"- Fase: {st.fase}; próxima ação: {proximo}",
+               f"- Bloqueio: {ocultar_segredos(st.bloqueio, 800) if st.bloqueio else 'nenhum'}",
+               f"- Tentativas por papel: {dict(st.tentativas) or 'nenhuma'}",
+               f"- Prévia refeita por mudança de código: {st.invalidacoes} vez(es)",
+               f"- Parada por teto de gasto: {'sim' if st.teto else 'não'}"]
+    if st.ultimo_erro:
+        linhas.append(f"- Último motivo de recusa: {ocultar_segredos(st.ultimo_erro, 800)}")
+    try:
+        linhas.append(f"- Código atual (hash): `{hash_codigo(_repo_da_tarefa(tarefa_dir))[:16]}`; "
+                      f"código da prévia: `{(st.previa_hash or 'nenhum')[:16]}`")
+    except ErroFL:
+        pass
+    ultimos = evs[-8:]
+    linhas.append("- Últimos eventos do registro: " + "; ".join(
+        f"#{e['seq']} {e['evento']}" + (f"/{e['dados'].get('acao') or e['dados'].get('papel') or ''}" if e["dados"].get("acao") or e["dados"].get("papel") else "")
+        for e in ultimos))
+    if evs:
+        linhas.append(f"- Selo do registro: `{evs[-1]['hash'][:16]}` ({len(evs)} eventos)")
+    run = os.environ.get("GITHUB_RUN_ID")
+    if run and os.environ.get("GITHUB_SERVER_URL") and os.environ.get("GITHUB_REPOSITORY"):
+        linhas.append(f"- Execução do bot: {os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run}")
+    return ocultar_segredos("\n".join(linhas), 6000)
+
+
+def resumo_final(tarefa_dir: str, cfg: dict) -> str:
+    """Resumo que o bot comenta ao cancelar: o selo do registro fica na issue mesmo que a branch se perca (DL-75)."""
+    evs = Registro(tarefa_dir).eventos()
+    st = estado(tarefa_dir, cfg)
+    ult = evs[-1] if evs else None
+    return ("**Spec2Run Light, tarefa encerrada:** a tarefa foi cancelada. O registro completo continua na branch da tarefa "
+            f"(fase final: {st.fase}). Eventos: {len(evs)}"
+            + (f"; selo do registro (hash da cadeia): `{ult['hash']}`" if ult else "")
+            + ". O pedido de mesclagem foi fechado e a prévia, se houver, é derrubada.")
 
 
 def _iso(t: str) -> str:
@@ -1865,13 +2111,13 @@ def verificar_pr(repo: str, tarefa_dir: str, cfg: dict, alterados_desde_green: l
             if h != st.riscos_versao:
                 erros.append("o código mudou depois da lista de riscos aceita (o aceite vale só para aquela versão)")
             if st.riscos_a:
-                erros.append("há risco de nível A: ele bloqueia o merge")
-            faltam = [i["id"] for i in st.riscos_itens if i["nivel"] != "A" and i["chave"] not in st.aceitos]
+                erros.append("há situação que ninguém pode aceitar (perda de prova do registro): ela bloqueia o merge")
+            faltam = [i["id"] for i in st.riscos_itens if i["chave"] not in st.aceitos]
             if faltam:
                 erros.append("riscos sem aceite do PO para esta versão: " + ", ".join(faltam))
-            faltam_b = [i["id"] for i in st.riscos_itens if i["nivel"] == "B" and not (st.aceitos.get(i["chave"]) or {}).get("declaracao")]
-            if faltam_b:
-                erros.append("risco de nível B sem declaração de consulta: " + ", ".join(faltam_b))
+            faltam_j = [i["id"] for i in st.riscos_itens if i["nivel"] in ("A", "B") and not (st.aceitos.get(i["chave"]) or {}).get("justificativa")]
+            if faltam_j:
+                erros.append("risco grave ou moderado sem a justificativa escrita do PO: " + ", ".join(faltam_j))
             nao_atende = [c["id"] for c in st.cas if c.get("must") and (st.aceites.get(c["id"]) or {}).get("resultado") != "atende"]
             if nao_atende:
                 erros.append("critério MUST sem aceite do PO: " + ", ".join(nao_atende))

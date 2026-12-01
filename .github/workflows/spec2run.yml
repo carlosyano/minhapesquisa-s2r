@@ -85,6 +85,7 @@ jobs:
       executar: ${{ steps.st.outputs.executar }}
       variavel_chave: ${{ steps.st.outputs.variavel_chave }}
       modelo: ${{ steps.st.outputs.modelo }}
+      fase: ${{ steps.st.outputs.fase }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -124,7 +125,7 @@ jobs:
             else
               git merge --abort; falha="há conflito entre a main e a branch"
             fi
-            [ -z "$falha" ] || gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** não consegui trazer a main para a branch da tarefa: $falha. Nada foi alterado. Peça ao assistente para atualizar a branch." || true
+            [ -z "$falha" ] || gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** não consegui trazer a main para a branch da tarefa: $falha. Nada foi alterado. Peça ao assistente para atualizar a branch (comente /s2r diagnostico e leve o texto a ele)." || true
           fi
       - name: Iniciar tarefa (issue marcada)
         if: github.event_name == 'issues'
@@ -139,15 +140,24 @@ jobs:
           python -P -m spec2run iniciar --repo . --tarefa "$TAREFA" --pedido-arquivo "$RUNNER_TEMP/pedido.md" \
             --autor "$AUTOR" --rotulador "$ROTULADOR"
           git add ".spec2run/tarefas/$TAREFA" && git commit -q -m "s2r(#$TAREFA): tarefa criada" || true
+      - name: Refazer a prévia se o código mudou depois do aceite (2.0, DL-72)
+        working-directory: repo
+        run: |
+          python -P -m spec2run revalidar --repo . --tarefa "$TAREFA" --mensagem-arquivo "$RUNNER_TEMP/revalidar.md"
+          if [ -s "$RUNNER_TEMP/revalidar.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/revalidar.md"; fi
+          git add ".spec2run/tarefas/$TAREFA" 2>/dev/null || true
+          git diff --cached --quiet || git commit -q -m "s2r(#$TAREFA): prévia invalidada (o código mudou)"
       - name: Comandos /s2r da issue ainda não aplicados (em qualquer disparo)
         working-directory: repo
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$TAREFA/comments" \
-            --jq '.[] | select(.body | startswith("/s2r ")) | {id, autor: .user.login, associacao: .author_association, texto: .body, url: .html_url, criado_em: .created_at} | tojson' \
+            --jq '.[] | select(.body | startswith("/s2r ")) | {id, autor: .user.login, associacao: .author_association, texto: .body, url: .html_url, criado_em: .created_at, atualizado_em: .updated_at} | tojson' \
             > "$RUNNER_TEMP/comandos.jsonl"
           python -P -m spec2run comandos --repo . --tarefa "$TAREFA" --arquivo "$RUNNER_TEMP/comandos.jsonl" \
-            --recusas-arquivo "$RUNNER_TEMP/recusas.md"
+            --recusas-arquivo "$RUNNER_TEMP/recusas.md" --recibos-arquivo "$RUNNER_TEMP/recibos.md"
           if [ -s "$RUNNER_TEMP/recusas.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/recusas.md"; fi
+          # 2.0 (DL-75): recibo de cada comando aceito, com o selo da cadeia do registro
+          if [ -s "$RUNNER_TEMP/recibos.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/recibos.md"; fi
           git add ".spec2run/tarefas/$TAREFA" 2>/dev/null || true
           git diff --cached --quiet || git commit -q -m "s2r(#$TAREFA): comandos da issue"
       - name: Próxima etapa
@@ -156,10 +166,13 @@ jobs:
         run: python -P -m spec2run estado --repo . --tarefa "$TAREFA" --formato github --mensagem-arquivo "$RUNNER_TEMP/estado.md"
       - name: Publicar branch e garantir o PR
         working-directory: repo
+        env:
+          FASE: ${{ steps.st.outputs.fase }}
         run: |
           B="s2r/tarefa-$TAREFA"
           git push -q origin "$B"
-          if [ -z "$(gh pr list --head "$B" --state open --json number -q '.[].number')" ]; then
+          # tarefa cancelada: o pedido de mesclagem foi fechado de propósito; não abrir outro
+          if [ "$FASE" != CANCELADA ] && [ -z "$(gh pr list --head "$B" --state open --json number -q '.[].number')" ]; then
             gh pr create --draft --base main --head "$B" --title "Spec2Run Light: tarefa #$TAREFA" \
               --body "Tarefa #$TAREFA conduzida pelo Spec2Run Light. Closes #$TAREFA"
           fi
@@ -175,10 +188,24 @@ jobs:
       - name: Avisar a pessoa
         if: steps.st.outputs.tipo == 'HUMANO' || steps.st.outputs.tipo == 'FIM'
         run: gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/estado.md"
-      - name: Painel de riscos aceitos (resumo da execução)
+      - name: Painel de riscos aceitos (resumo da execução e comentário na issue, DL-75)
         if: steps.st.outputs.tipo == 'FIM'
         working-directory: repo
-        run: python -P -m spec2run painel --repo . --saida "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          python -P -m spec2run painel --repo . --so-tarefa "$TAREFA" --saida "$RUNNER_TEMP/painel.md" || true
+          if [ -s "$RUNNER_TEMP/painel.md" ]; then
+            cat "$RUNNER_TEMP/painel.md" >> "$GITHUB_STEP_SUMMARY"
+            gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/painel.md" || true
+          fi
+      - name: Encerrar a tarefa cancelada (comenta o selo do registro e fecha o pedido de mesclagem)
+        if: steps.st.outputs.tipo == 'FIM' && steps.st.outputs.fase == 'CANCELADA'
+        working-directory: repo
+        run: |
+          python -P -m spec2run resumo-final --repo . --tarefa "$TAREFA" --saida "$RUNNER_TEMP/resumo.md"
+          gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/resumo.md"
+          # A branch fica (guarda o registro da tarefa). O fechamento feito com o token do workflow não dispara o job
+          # encerrar_previa; por isso o job encerrar_cancelada, abaixo, derruba a prévia.
+          gh pr close "s2r/tarefa-$TAREFA" --repo "$GITHUB_REPOSITORY" --comment "Tarefa cancelada pelo PO (dono do produto); o registro continua na branch." || true
       - name: "Liberar o merge (gate L4 na 1.1; gate MERGE ativa o merge automático)"
         if: steps.st.outputs.gate == 'L4' || steps.st.outputs.gate == 'MERGE'
         working-directory: repo
@@ -203,7 +230,7 @@ jobs:
           if [ "$GATE" = MERGE ]; then
             if [ "$S" = success ]; then
               # Merge automático: o GitHub faz o merge sozinho quando os checks obrigatórios da main passam.
-              gh pr merge "s2r/tarefa-$TAREFA" --auto --merge || gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** não consegui ativar o merge automático (o repositório precisa permitir auto-merge: Settings > General > Pull Requests > Allow auto-merge). Enquanto isso, faça o merge pelo botão do PR."
+              gh pr merge "s2r/tarefa-$TAREFA" --auto --merge || gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** não consegui ativar o merge automático (o repositório precisa permitir auto-merge: Settings > General > Pull Requests > Allow auto-merge). Ativar essa opção é uma configuração única do repositório: comente /s2r diagnostico e leve o texto ao assistente."
             else
               gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** o merge não foi ativado porque a verificação falhou. Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
               exit 1
@@ -214,7 +241,7 @@ jobs:
         run: >-
           gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body
           "**Spec2Run Light:** o orquestrador falhou (configuração inválida, conflito de push ou erro do GitHub).
-          Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID, corrija e rode Actions > spec2run > Run workflow (tarefa $TAREFA)." || true
+          Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID, comente /s2r diagnostico nesta issue e leve o texto ao assistente; quando estiver resolvido, comente /s2r continuar." || true
 
   agente:
     needs: orquestrar
@@ -376,7 +403,7 @@ jobs:
         run: >-
           gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body
           "**Spec2Run Light:** a entrega do agente não foi publicada (conflito de push ou erro do GitHub).
-          Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID e rode Actions > spec2run > Run workflow (tarefa $TAREFA)." || true
+          Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID Se for passageiro, comente /s2r continuar nesta issue; se repetir, comente /s2r diagnostico e leve o texto ao assistente." || true
 
   previa:
     # Só na 1.4, com previa.modo homologacao. No modo docker_local a prévia roda no seu
@@ -422,7 +449,7 @@ jobs:
       - name: Prévia não concluiu
         if: needs.previa.result != 'success'
         run: |
-          gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** a publicação da prévia não terminou (erro de infraestrutura, credencial ou tempo esgotado). Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID e rode de novo em Actions > spec2run > Run workflow (tarefa $TAREFA)."
+          gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** a publicação da prévia não terminou (erro de infraestrutura, credencial ou tempo esgotado). Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID Comente /s2r continuar nesta issue para tentar de novo; se repetir, comente /s2r diagnostico e leve o texto ao assistente."
           exit 1
       - uses: actions/checkout@v4
         with: {path: _fl, ref: main, persist-credentials: false}
@@ -470,6 +497,28 @@ jobs:
           if [ -z "$CMD" ]; then echo "sem PREVIA_DESTRUIR (ou prévia local): nada a derrubar"; exit 0; fi
           bash -c "$CMD"
 
+  encerrar_cancelada:
+    # Tarefa cancelada: derruba a prévia agora (o fechamento do pedido de mesclagem pelo bot não dispara encerrar_previa).
+    needs: orquestrar
+    if: needs.orquestrar.outputs.tipo == 'FIM' && needs.orquestrar.outputs.fase == 'CANCELADA'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: s2r-previa
+    permissions:
+      contents: read
+    env:
+      PREVIA_TOKEN: ${{ secrets.PREVIA_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, persist-credentials: false}
+      - name: Derrubar a prévia (se houver comando configurado)
+        run: |
+          [[ "$TAREFA" =~ ^[0-9]{1,9}$ ]] || exit 2
+          export TAREFA
+          CMD=$(python3 -P -c "import json;c=json.load(open('.spec2run/config.json'));print('' if c.get('previa',{}).get('modo')=='docker_local' else c['comandos'].get('PREVIA_DESTRUIR',{}).get('cmd',''))")
+          if [ -z "$CMD" ]; then echo "sem PREVIA_DESTRUIR (ou prévia local): nada a derrubar"; exit 0; fi
+          bash -c "$CMD"
+
   maquina:
     needs: orquestrar
     if: needs.orquestrar.outputs.tipo == 'MAQUINA'
@@ -510,7 +559,7 @@ jobs:
       - name: Máquina não concluiu
         if: needs.maquina.result != 'success'
         run: |
-          gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** a etapa de máquina não terminou (erro de infraestrutura ou tempo esgotado). Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID e rode de novo em Actions > spec2run > Run workflow (tarefa $TAREFA)."
+          gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** a etapa de máquina não terminou (erro de infraestrutura ou tempo esgotado). Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID Comente /s2r continuar nesta issue para tentar de novo; se repetir, comente /s2r diagnostico e leve o texto ao assistente."
           exit 1
       - uses: actions/checkout@v4
         with: {path: _fl, ref: main, persist-credentials: false}
