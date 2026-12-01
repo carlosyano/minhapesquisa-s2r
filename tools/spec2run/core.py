@@ -1911,13 +1911,18 @@ def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: st
         if mi:
             r = (_norm_ids(mi.group(1)) + mi.group(2)).strip()
         # leves, em bloco: "riscos", "R-04 R-05 R-06" ou "R-04 a R-07"
-        faixa = re.fullmatch(r"(R-\d+)\s+(?:a|ate|até)\s+(R-\d+)", r, re.I)
-        if r.lower() == "riscos" or faixa or re.fullmatch(rf"{RE_ID_RISCO}(?:\s*,?\s*{RE_ID_RISCO})+", r):
-            if r.lower() == "riscos":
+        faixa = re.match(rf"({RE_ID_RISCO})\s+(?:a|ate|até)\s+({RE_ID_RISCO})(?![\d.]*\d)\s*(.*)$", r, re.I | re.S)
+        em_bloco = r.lower().startswith("riscos")
+        if em_bloco or faixa or re.fullmatch(rf"{RE_ID_RISCO}(?:\s*,?\s*{RE_ID_RISCO})+", r):
+            just_bloco = (faixa.group(3).strip() if faixa else r[len("riscos"):].strip() if em_bloco else "") or None
+            if em_bloco:
                 alvo = [i for i in st.riscos_itens if i["nivel"] == "C" and i["chave"] not in st.aceitos]
             elif faixa:
-                n1, n2 = int(faixa.group(1)[2:]), int(faixa.group(2)[2:])
-                alvo = [i for i in st.riscos_itens if n1 <= int(i["id"][2:].split(".")[0]) <= n2]
+                def _chave_id(x, topo):
+                    n, _, sb = x[2:].partition(".")
+                    return (int(n), int(sb) if sb else (10 ** 6 if topo else 0))
+                lo, hi = _chave_id(faixa.group(1), False), _chave_id(faixa.group(2), True)
+                alvo = [i for i in st.riscos_itens if lo <= _chave_id(i["id"], False) <= hi]
             else:
                 ids = re.findall(RE_ID_RISCO, r)
                 falta = [i for i in ids if i not in por_id]
@@ -1932,7 +1937,7 @@ def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: st
             if not alvo:
                 raise ErroFL("não há risco leve pendente nesse pedido")
             dados.update(comum, acao="ACEITAR_RISCOS", chaves=[i["chave"] for i in alvo], riscos=[_resumo(i) for i in alvo],
-                         nome=autor)
+                         nome=autor, justificativa=(just_bloco[:2000] if just_bloco else None))
             return reg.anexar("DECISAO", dados)
         m = re.match(rf"({RE_ID_RISCO})\s*(.*)$", r, re.S)
         if not m or m.group(1) not in por_id:

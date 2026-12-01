@@ -193,7 +193,7 @@ def _tags_revisao(md: str) -> dict:
         if m:
             # 2.0 (DL-71): o texto do apontamento [ALTO] vai inteiro (até 600 caracteres) para o PO decidir item a item
             t[{"ALTO": "alto", "MELHORIA": "melhorias", "DESEMPENHO": "desempenho", "DIVIDA": "divida"}[m.group(1)]].append(
-                m.group(2)[:600 if m.group(1) == "ALTO" else 200])
+                m.group(2)[:600])
     return t
 
 
@@ -368,12 +368,13 @@ def classificar(ctx: dict, cfg: dict) -> list[dict]:
             chave=f"B_REVISAO_ALTO:{n:02d}")
         out[-1]["grupo"] = "B_REVISAO_ALTO"
     # ---- C
-    if rev.get("melhorias"):
-        add("C_REVISAO_MELHORIAS", f"{len(rev['melhorias'])} sugestão(ões) da revisão", len(rev["melhorias"]))
-    if rev.get("desempenho"):
-        add("C_REVISAO_DESEMPENHO", f"{len(rev['desempenho'])} apontamento(s)", len(rev["desempenho"]))
-    if rev.get("divida"):
-        add("C_REVISAO_DIVIDA", f"{len(rev['divida'])} apontamento(s)", len(rev["divida"]))
+    # 2.0 (DL-80): mesmo os riscos leves são detalhados um a um (R-04.1, R-04.2...); o PO pode aceitá-los em lote,
+    # mas só depois de ver cada um
+    for regra, chave_rev, rotulo in (("C_REVISAO_MELHORIAS", "melhorias", "sugestão"), ("C_REVISAO_DESEMPENHO", "desempenho", "apontamento"),
+                                     ("C_REVISAO_DIVIDA", "divida", "apontamento")):
+        for n, ap in enumerate(rev.get(chave_rev) or [], 1):
+            add(regra, f"{rotulo} {n} de {len(rev[chave_rev])} da revisão independente: {ap}", 1, chave=f"{regra}:{n:02d}")
+            out[-1]["grupo"] = regra
     t = ctx.get("tamanho") or {}
     if t.get("linhas", 0) > int(rc.get("alteracao_grande_linhas", 800)):
         add("C_ALTERACAO_GRANDE", f"{t['linhas']} linhas alteradas em {t.get('arquivos')} arquivo(s)")
@@ -579,8 +580,12 @@ def mensagem_riscos(tarefa_dir: str, st: "core.Estado") -> str:
     """Comentário do gate RISCOS: relatório da IA (explicação) mais a lista que o código montou (a verdade)."""
     c = os.path.join(tarefa_dir, "relatorio-riscos.md")
     rel = ler(c)[:30000] if os.path.exists(c) else "(o RISK_REPORTER não entregou relatório)"
+    pend = [i for i in st.riscos_itens if i["chave"] not in st.aceitos]
+    aceitos = [i["id"] for i in st.riscos_itens if i["chave"] in st.aceitos]
     tabela = ["| Id | Gravidade | O que é | Evidência (da máquina) |", "|---|---|---|---|"]
-    tabela += [f"| {i['id']} | {NOME_GRAVIDADE.get(i['nivel'], i['nivel'])} | {i['titulo']} | {i['evidencia']} |"
-               for i in st.riscos_itens]
-    return ("\n\n**Lista de riscos (montada e classificada por código, não pela IA):**\n\n" + "\n".join(tabela) + "\n\n" + core.LEGENDA_RISCO
+    tabela += [f"| {i['id']} | {NOME_GRAVIDADE.get(i['nivel'], i['nivel'])} | {i['titulo']} | {i['evidencia']} |" for i in pend]
+    if not pend:
+        tabela.append("| (nenhum) | | | |")
+    ja = ("\n\n**Já aceitos por você (saem da lista):** " + ", ".join(aceitos)) if aceitos else ""
+    return ("\n\n**Riscos que faltam decidir (lista montada e classificada por código, não pela IA):**\n\n" + "\n".join(tabela) + ja + "\n\n" + core.LEGENDA_RISCO
             + "\n\n**Relatório em linguagem simples (escrito pela IA; a lista acima prevalece):**\n\n" + rel)
