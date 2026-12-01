@@ -722,6 +722,16 @@ def ler_revisao(md: str) -> str:
     return m.group(1)
 
 
+def corrigir_veredito_inconsistente(md: str) -> str | None:
+    """Revisão com '- [BLOQUEANTE]' e 'VEREDITO: APROVADO': devolve o texto com o veredito BLOQUEADO (e uma nota
+    dizendo que a máquina corrigiu). None se a revisão não tem essa inconsistência."""
+    m = re.search(r"^VEREDITO:\s*APROVADO\s*$", md, re.M)
+    if not m or not re.search(r"^- \[BLOQUEANTE\]", md, re.M):
+        return None
+    nota = "(A máquina trocou o veredito de APROVADO para BLOQUEADO: a revisão tem achado [BLOQUEANTE].)\n"
+    return md[:m.start()] + nota + "VEREDITO: BLOQUEADO" + md[m.end():]
+
+
 PARECER_SECOES = ("O que mudou", "Riscos que sobraram", "Recomendação")
 
 
@@ -1399,7 +1409,15 @@ def checar_entrega(repo: str, tarefa_dir: str, papel: str, alvo: str, cfg: dict)
         return {"nivel": s.nivel, "dados": s.dados, "must_ia": s.must_da_ia(), "novos": s.novos,
                 "reqs": len(s.reqs), "cas": len(s.cas)}
     if papel == "REVIEWER":
-        veredito = ler_revisao(ler(caminho(f"revisao-{alvo}.md")))
+        arq_rev = caminho(f"revisao-{alvo}.md")
+        if alvo in ("spec", "design"):
+            # Achado [BLOQUEANTE] com veredito APROVADO: o achado vale mais que o carimbo. Em vez de recusar
+            # a entrega (e a tarefa travar em 3 tentativas), a máquina grava BLOQUEADO, o que só endurece.
+            corrigido = corrigir_veredito_inconsistente(ler(arq_rev))
+            if corrigido is not None:
+                with open(arq_rev, "w", encoding="utf-8") as f:
+                    f.write(corrigido)
+        veredito = ler_revisao(ler(arq_rev))
         if alvo == "codigo":
             ler_parecer(ler(caminho("parecer-l4.md")) if os.path.exists(caminho("parecer-l4.md")) else "", veredito)
             return {"veredito": veredito, "parecer": True}
