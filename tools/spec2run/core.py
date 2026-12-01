@@ -140,8 +140,15 @@ def diagnosticar_saida_cli(texto: str | None) -> tuple[str | None, bool]:
             partes.append(f"mensagem: {detalhe}")
         cred = status in (401, 403) or bool(_RX_CREDENCIAL.search(detalhe))
         return "; ".join(partes), cred
-    resto = ocultar_segredos(texto[-600:])
-    return (None, False) if not _RX_CREDENCIAL.search(resto) else (f"a CLI do agente respondeu: {resto}", True)
+    resto = ocultar_segredos(re.sub(r"\x1b\[[0-9;]*m", "", texto[-600:]))
+    if not _RX_CREDENCIAL.search(resto):
+        return None, False
+    if re.search(r"insufficient[ _](?:balance|quota|credit)|credit balance|quota exceeded|billing", resto, re.I):
+        causa = ("o provedor de IA recusou por saldo ou cota insuficiente. Recarregue o saldo no site do "
+                 "provedor (a conta da chave configurada para este papel)")
+    else:
+        causa = "o provedor de IA recusou a chave ou o acesso. Confira a chave configurada para este papel"
+    return f"{causa}. Resposta do provedor: {resto}", True
 
 
 # ----------------------------------------------------------------------------- utilidades

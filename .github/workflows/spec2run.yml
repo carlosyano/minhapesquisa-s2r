@@ -307,11 +307,23 @@ jobs:
           SAIDA="$RUNNER_TEMP/saida-agente.json"
           SAIDAS_PARTES="$RUNNER_TEMP/saidas-partes"
           N=$(cat "$RUNNER_TEMP/n_partes" 2>/dev/null || echo 1)
+          # A CLI (opencode) escreve o erro do fornecedor (ex.: "Insufficient Balance") no stderr, que não vai
+          # para a saída guardada. Se a CLI falhar, o fim do stderr é anexado à saída, para a máquina dizer
+          # à pessoa a causa real (saldo, chave, acesso) em vez de "não alterou nada".
+          rodar_agente() {
+            bash -c "$EXECUTAR" 2> "$RUNNER_TEMP/stderr.txt"
+            local r=$?
+            cat "$RUNNER_TEMP/stderr.txt" >&2
+            if [ "$r" != 0 ] && [ -s "$RUNNER_TEMP/stderr.txt" ]; then
+              { echo; tail -c 600 "$RUNNER_TEMP/stderr.txt"; } >> "$SAIDA"
+            fi
+            return "$r"
+          }
           set +e
           rc=0
           if [ "$N" -le 1 ]; then
             export PROMPT="$(cat "$RUNNER_TEMP/prompt.md")" PROMPT_ARQUIVO="$RUNNER_TEMP/prompt.md" SAIDA
-            bash -c "$EXECUTAR"
+            rodar_agente
             rc=$?
           else
             # Revisão em partes (DL-61): uma chamada por parte. Antes de cada uma, a máquina confere o teto da tarefa
@@ -322,7 +334,7 @@ jobs:
               env -u "$VARIAVEL_CHAVE" python -P -m spec2run parte-liberada --repo . --tarefa "$TAREFA" --parte "$i" \
                 --plano-arquivo "$RUNNER_TEMP/revisao/plano.json" --saidas-dir "$SAIDAS_PARTES" || break
               export PROMPT="$(cat "$RUNNER_TEMP/revisao/prompt-$i.md")" PROMPT_ARQUIVO="$RUNNER_TEMP/revisao/prompt-$i.md" SAIDA="$SAIDAS_PARTES/saida-parte-$i.json"
-              bash -c "$EXECUTAR"
+              rodar_agente
               r=$?
               [ "$r" = 0 ] || rc="$r"
               env -u "$VARIAVEL_CHAVE" python -P -m spec2run parte-guardar --repo . --tarefa "$TAREFA" --parte "$i"
