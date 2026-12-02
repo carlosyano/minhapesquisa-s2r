@@ -129,14 +129,23 @@ export const TOKENS_POR_CAMPO = 300;
  * uma página da versão, ou nula), `confianca` e `perguntas` (códigos da lista enviada, sem repetição).
  * Qualquer desvio é `malformada`, e a mensagem nunca repete o conteúdo da resposta (RN-028, RN-037).
  */
-export function validarIdentificacao(bruto: unknown, perguntas: PerguntasPorPagina): Omit<ResultadoIdentificacao, 'custoUsd'> {
+export function validarIdentificacao(bruto: unknown, perguntas: PerguntasPorPagina, exigirPerguntas = false): Omit<ResultadoIdentificacao, 'custoUsd'> {
   const ruim = (m: string) => new ErroLeitura('malformada', m);
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) throw ruim('resposta não é objeto');
   const o = bruto as Record<string, unknown>;
-  if (Object.keys(o).length !== 3 || !('pagina' in o) || !('confianca' in o) || !('perguntas' in o)) throw ruim('campos fora do schema');
+  const chaves = ['pagina', 'confianca', 'perguntas'];
+  if (Object.keys(o).some((k) => !chaves.includes(k)) || !('pagina' in o) || !('confianca' in o) || (exigirPerguntas && !('perguntas' in o))) {
+    throw ruim('campos fora do schema');
+  }
   if (o.pagina !== null && !(Number.isInteger(o.pagina) && String(o.pagina) in perguntas)) throw ruim('página fora da versão');
   if (!ehFracao(o.confianca)) throw ruim('confiança fora de 0 a 1');
   const permitidas = new Set(Object.values(perguntas).flatMap((ps) => ps.map((p) => p.codigo)));
+  // A identificação simulada do harness omite `perguntas`; nesse caso a fixture devolve as perguntas da
+  // página indicada (ou as da versão inteira, quando a página é nula). O adaptador real exige o campo.
+  if (!('perguntas' in o)) {
+    const derivadas = o.pagina === null ? [...permitidas] : (perguntas[o.pagina as number] ?? []).map((p) => p.codigo);
+    return { pagina: o.pagina as number | null, confianca: o.confianca, perguntas: derivadas };
+  }
   if (!Array.isArray(o.perguntas)) throw ruim('perguntas não é lista');
   const vistas = new Set<string>();
   for (const c of o.perguntas) {
@@ -416,7 +425,7 @@ export class AdaptadorClaude implements ReadEngine {
 
   async identificarPagina(imagem: Buffer, perguntas: PerguntasPorPagina): Promise<ResultadoIdentificacao> {
     const { bruto, custoUsd } = await this.chamar(imagem, INSTRUCOES_IDENTIFICAR, `Perguntas por página: ${JSON.stringify(perguntas)}`, schemaIdentificacao(perguntas), this.tetoIdentificacao(perguntas));
-    return { ...validarIdentificacao(bruto, perguntas), custoUsd };
+    return { ...validarIdentificacao(bruto, perguntas, true), custoUsd };
   }
 
   private async chamar(imagem: Buffer, sistema: string, pedido: string, schema: Record<string, unknown>, maxTokens: number): Promise<{ bruto: unknown; custoUsd: number }> {

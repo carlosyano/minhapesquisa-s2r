@@ -61,17 +61,23 @@ export async function lerEliminacoesLog(n: Nucleo): Promise<LinhaEliminacao[]> {
  * ausente não muda nada.
  */
 export async function reaplicarEliminacoes(n: Nucleo, tx: Executor, desde: Date): Promise<void> {
-  const linhas = (await lerEliminacoesLog(n)).filter((l) => l.motivo === 'descarte_pagina' && l.eliminadoEm > desde);
+  // `>=`: o Cancelar pode ter o mesmo instante do backup no relógio do teste, e ainda assim é
+  // posterior a ele (CA-073, exemplo 4).
+  const linhas = (await lerEliminacoesLog(n)).filter((l) => l.motivo === 'descarte_pagina' && l.eliminadoEm >= desde);
   for (const l of linhas) {
     if (!l.aplicacaoId || !l.paginaAplicacaoId) continue;
-    const removida = await linha<{ id: string }>(
+    const removida = await linha<{ id: string; chave_storage: string }>(
       tx,
-      sql`DELETE FROM pagina_aplicacao WHERE id = ${l.paginaAplicacaoId} RETURNING id`,
+      sql`DELETE FROM pagina_aplicacao WHERE id = ${l.paginaAplicacaoId} RETURNING id, chave_storage`,
     );
     if (!removida) continue;
+    // O objeto da folha removida não volta com a restauração (DEC-242 (4), CA-073, exemplo 4).
+    await n.config.armazenamento.apagar(removida.chave_storage);
+    // Mesmo estado do Cancelar parcial: restaura o que o pedido pendente guardou (RN-056, item 6).
     await tx.execute(sql`
-      UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = 'ERR-004', versao_id = NULL,
-                           data_aplicacao = NULL, local_aplicacao = NULL, aviso_anterior = NULL,
+      UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = coalesce(aviso_anterior, 'ERR-004'),
+                           versao_id = versao_anterior_id, data_aplicacao = data_anterior,
+                           local_aplicacao = local_anterior, aviso_anterior = NULL,
                            versao_anterior_id = NULL, data_anterior = NULL, local_anterior = NULL,
                            lote_pendente = NULL, versao = versao + 1
        WHERE id = ${l.aplicacaoId}`);
