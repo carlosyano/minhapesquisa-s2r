@@ -44,6 +44,7 @@ import { paginacao } from '../regras/autorizacao.js';
 import { cpfValido } from '../regras/cpf.js';
 import { canonizar, MAX_COMPLEMENTO, opcaoMarcada, RESOLVIDOS, valorNoSchema, type EstadoItem } from '../regras/leitura.js';
 import { normalizarNome } from '../regras/papel-antigo.js';
+import { resolverDivergencia } from '../upload/divergencia.js';
 import { anonimizarSemAplicacao, reverterCadastro, versaoDoCadastro, vincular, vincularSemCpf, type ManterCadastro } from './respondentes.js';
 
 type Acao = 'confirmar' | 'corrigir' | 'em_branco' | 'ilegivel' | 'rasurado' | 'nao_se_aplica';
@@ -458,6 +459,14 @@ export class RevisaoController {
       this.validar('discardApplication', corpo);
       await this.n.idempotente(tx, s, 'discardApplication', chave, { id, ...corpo }, async () => {
         if (a.estado === 'concluida' || a.estado === 'descartada') throw new ErroApi('ERR-018');
+        // Perdeu a corrida para o Prosseguir: a gravação é condicional ao estado e ao aviso (CA-075, ex. 9).
+        if (a.diferenca_confirmada && a.aviso !== 'ERR-047') throw new ErroApi('ERR-018');
+        // Com o aviso ERR-047 pendente, o descarte vale como o Cancelar de resolveFormMismatch (RN-056, item 4).
+        if (a.aviso === 'ERR-047') {
+          const d = await resolverDivergencia(this.n, tx, s, id, 'cancelar', corpo.motivo);
+          apagar.push(...d.apagar);
+          return { status: 200, recursoId: id };
+        }
         const agora = this.n.agora();
         // O nome do arquivo sai junto com a imagem (DEC-203 (5), DEC-206).
         const paginas = await linhas<{ chave_storage: string }>(

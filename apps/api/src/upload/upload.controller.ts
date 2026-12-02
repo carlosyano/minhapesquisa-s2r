@@ -19,6 +19,7 @@ import { MINUTO, somar } from '../infra/relogio.js';
 import { aplicacaoNoEscopo, corpoAplicacao, ESTADOS_REVISAO, hoje, iniciarLeitura, type LinhaAplicacao } from '../leitura/dominio.js';
 import { ehUuid, Nucleo, type SessaoAtiva } from '../nucleo.js';
 import { anexarAssinatura } from '../revisao/respondentes.js';
+import { resolverDivergencia } from './divergencia.js';
 import {
   classificarCriacao,
   LIMITE_BYTES,
@@ -69,6 +70,10 @@ interface LinhaPagina {
 interface Identificar {
   versao_id: string;
   paginas: { imagem_id: string; numero_pagina?: number; descartar?: boolean }[];
+}
+
+interface ResolveMismatch {
+  acao: 'prosseguir' | 'cancelar';
 }
 
 /** Versão, data e local do envio (UploadRequest; DEC-169, DEC-179). */
@@ -270,7 +275,7 @@ export class UploadController {
   }
 
   /** Grava as imagens; se algo falhar depois, o chamador apaga as que gravou. */
-  private async gravarPaginas(tx: Executor, s: SessaoAtiva, aplicacaoId: string, paginas: PaginaProcessada[], resolver: (numero: number) => VersaoDoQr | undefined, versaoId: string | null, gravadas: string[]): Promise<void> {
+  private async gravarPaginas(tx: Executor, s: SessaoAtiva, aplicacaoId: string, paginas: PaginaProcessada[], resolver: (numero: number) => VersaoDoQr | undefined, versaoId: string | null, lote: string, gravadas: string[]): Promise<void> {
     const ordem = (await linha<{ n: number }>(tx, sql`SELECT coalesce(max(ordem_envio), 0)::int AS n FROM pagina_aplicacao WHERE aplicacao_id = ${aplicacaoId}`))!.n;
     for (const [i, p] of paginas.entries()) {
       const id = this.n.id();
@@ -279,9 +284,9 @@ export class UploadController {
       gravadas.push(chave);
       await tx.execute(sql`
         INSERT INTO pagina_aplicacao (id, tenant_id, aplicacao_id, tipo, numero_pagina, ordem_envio, qr_codigo, chave_storage,
-                                      sha256, registro_ok, criado_em, nome_arquivo)
+                                      sha256, registro_ok, criado_em, nome_arquivo, lote_envio)
         VALUES (${id}, ${s.tenantId}, ${aplicacaoId}, 'formulario', ${this.paginaDoQr(p.qr, resolver, versaoId)}, ${ordem + i + 1},
-                ${p.qr?.slice(0, 200) ?? null}, ${chave}, ${p.sha256}, ${p.registroOk}, ${this.n.agora()}, ${p.nomeArquivo})`);
+                ${p.qr?.slice(0, 200) ?? null}, ${chave}, ${p.sha256}, ${p.registroOk}, ${this.n.agora()}, ${p.nomeArquivo}, ${lote})`);
     }
   }
 
@@ -295,7 +300,8 @@ export class UploadController {
        WHERE id = ${aplicacaoId}`);
     if (c.versaoId !== anterior) {
       await tx.execute(sql`
-        UPDATE pagina_aplicacao SET localizada_em = NULL, pagina_localizada = NULL, confianca_localizacao = NULL, regioes = NULL, regiao_assinatura = NULL
+        UPDATE pagina_aplicacao SET localizada_em = NULL, pagina_localizada = NULL, confianca_localizacao = NULL,
+               confianca_identificacao = NULL, perguntas_reconhecidas = NULL, regioes = NULL, regiao_assinatura = NULL
          WHERE aplicacao_id = ${aplicacaoId} AND tipo = 'formulario'`);
     }
     // Pronta para ler: em_leitura, ou aguardando_cota com aviso ERR-003 se o teto do mês foi atingido.
@@ -358,6 +364,7 @@ export class UploadController {
           const divergente = divergenciaDeQr(paginas, p.codigo, formulario.codigo, null);
           if (divergente) throw divergente;
           const id = this.n.id();
+          const lote = this.n.id();
           // Data e local ficam gravados até a identificação confirmar a versão e as páginas (DEC-186).
           await tx.execute(sql`
             INSERT INTO aplicacao (id, tenant_id, projeto_id, formulario_id, estado, criada_em, criada_por, data_aplicacao, local_aplicacao)
@@ -366,7 +373,7 @@ export class UploadController {
           const resolver = await this.versoesDoFormulario(tx, formulario.id);
           const escolhida = await this.resolverEscolhida(tx, s, { aplicacaoId: id, projetoId, formularioId: formulario.id, comQr: paginas.some((x) => x.qr) }, envio.versaoId);
           const c = classificarCriacao(paginas, resolver, escolhida);
-          await this.gravarPaginas(tx, s, id, paginas, resolver, c.versaoId, gravadas);
+          await this.gravarPaginas(tx, s, id, paginas, resolver, c.versaoId, lote, gravadas);
           await this.aplicarEstado(tx, s, id, c);
           await this.atualizarPadrao(tx, projetoId, envio);
           await this.auditarQrOutro(tx, s, id, paginas);
@@ -394,6 +401,35 @@ export class UploadController {
     return f;
   }
 
+  // ───────────────────────────── resolveFormMismatch ─────────────────────────────
+
+  /** Resposta ao aviso ERR-047: Prosseguir segue a análise; Cancelar descarta o formulário (RN-056). */
+  @Post('applications/:applicationId/form-mismatch')
+  @HttpCode(200)
+  async resolveFormMismatch(
+    @Param('applicationId') id: string,
+    @Body() corpo: ResolveMismatch,
+    @Headers('idempotency-key') chave: string | undefined,
+    @Req() req: Requisicao,
+  ) {
+    const s = await exigirSessao(this.n, req);
+    exigirCsrf(this.n, req);
+    const apagar: string[] = [];
+    const r = await this.n.comAtor(s, async (tx) => {
+      await this.aplicacao(tx, s, id, true);
+      const campos = this.n.contrato.validarCorpo('resolveFormMismatch', corpo);
+      if (campos) throw new ErroApi('ERR-001', { campos });
+      await this.n.idempotente(tx, s, 'resolveFormMismatch', chave, { id, ...corpo }, async () => {
+        const d = await resolverDivergencia(this.n, tx, s, id, corpo.acao, null);
+        apagar.push(...d.apagar);
+        return { status: 200, recursoId: id };
+      });
+      return this.corpoAplicacao(tx, await this.aplicacao(tx, s, id));
+    });
+    await this.apagarObjetos(apagar);
+    return r;
+  }
+
   // ───────────────────────────── addApplicationPages ─────────────────────────────
 
   @Post('applications/:applicationId/pages')
@@ -404,8 +440,9 @@ export class UploadController {
     if (!chave || chave.length < 16 || chave.length > 64) throw new ErroApi('ERR-001', { campos: ['Idempotency-Key'] });
     await this.n.comAtor(s, async (tx) => {
       const a = await this.aplicacao(tx, s, id);
-      // Aplicação anterior à v2.9, sem formulário: só depois do identifyApplication (DEC-226).
-      if (a.estado !== 'identificacao_pendente' || a.formulario_id === null) throw new ErroApi('ERR-018');
+      // Aplicação anterior à v2.9, sem formulário: só depois do identifyApplication (DEC-226). Com o
+      // aviso ERR-047 pendente, o pedido é recusado (RN-056, item 4).
+      if (a.estado !== 'identificacao_pendente' || a.formulario_id === null || a.aviso === 'ERR-047') throw new ErroApi('ERR-018');
     });
     const textos: Record<string, string> = {};
     const novas = await this.processarArquivos(req, { arquivos: 'arquivos', textos: CAMPOS_ENVIO }, textos);
@@ -415,7 +452,8 @@ export class UploadController {
     try {
       return await this.n.comAtor(s, async (tx) => {
         const a = await this.aplicacao(tx, s, id, true);
-        if (a.estado !== 'identificacao_pendente' || a.formulario_id === null) throw new ErroApi('ERR-018');
+        if (a.estado !== 'identificacao_pendente' || a.formulario_id === null || a.aviso === 'ERR-047') throw new ErroApi('ERR-018');
+        const lote = this.n.id();
         const impressao = { aplicacaoId: id, arquivos: novas.map((x) => x.sha256.toString('hex')), ...envio };
         await this.n.idempotente(tx, s, 'addApplicationPages', chave, impressao, async () => {
           const codigos = (await linha<{ projeto: number; formulario: number }>(
@@ -435,7 +473,16 @@ export class UploadController {
             escolhida.informada && !escolhida.versao && !novas.some((p) => p.qr)
               ? { estado: 'identificacao_pendente', aviso: 'ERR-039', versaoId: null, origemQr: false }
               : classificarCriacao(todas, resolver, escolhida);
-          await this.gravarPaginas(tx, s, id, novas, resolver, c.versaoId, gravadas);
+          // Guarda o estado anterior para o Cancelar restaurar (RN-056, item 6, Q-141); só há pedido
+          // pendente quando a identificação pode levar ao aviso ERR-047 (em_leitura, sem QR legível e
+          // sem `diferenca_confirmada`).
+          if (c.estado === 'em_leitura' && !a.diferenca_confirmada && !novas.some((p) => p.qr)) {
+            await tx.execute(sql`
+              UPDATE aplicacao SET aviso_anterior = aviso, versao_anterior_id = versao_id,
+                                   data_anterior = data_aplicacao, local_anterior = local_aplicacao, lote_pendente = ${lote}
+               WHERE id = ${id}`);
+          }
+          await this.gravarPaginas(tx, s, id, novas, resolver, c.versaoId, lote, gravadas);
           // Páginas já gravadas ganham o número quando o QR é da versão da aplicação.
           for (const p of existentes) {
             await tx.execute(sql`UPDATE pagina_aplicacao SET numero_pagina = ${this.paginaDoQr(p.qr_codigo, resolver, c.versaoId)} WHERE id = ${p.id}`);
@@ -473,7 +520,8 @@ export class UploadController {
       const campos = this.n.contrato.validarCorpo('identifyApplication', corpo);
       if (campos) throw new ErroApi('ERR-001', { campos });
       const feito = await this.n.idempotente(tx, s, 'identifyApplication', chave, { id, ...corpo }, async () => {
-        if (a.estado !== 'identificacao_pendente') throw new ErroApi('ERR-018');
+        // Com o aviso ERR-047 pendente, a usuária responde por resolveFormMismatch (RN-056, item 4).
+        if (a.estado !== 'identificacao_pendente' || a.aviso === 'ERR-047') throw new ErroApi('ERR-018');
         const foraDeContexto = new ErroApi('ERR-039', { auditar: { acao: 'VERSAO_FORA_DE_CONTEXTO', entidade: 'Aplicacao', registroId: id } });
         const v = ehUuid(corpo.versao_id)
           ? await linha<{ formulario_id: string; projeto_id: string; status: string; numero: number; total: number; papel_antigo: boolean; cod_projeto: number; cod_formulario: number }>(
@@ -604,14 +652,15 @@ export class UploadController {
           }
           const imagemId = this.n.id();
           const chaveObjeto = chaveImagem(s.tenantId, id, imagemId);
+          const lote = this.n.id();
           await this.n.config.armazenamento.gravar(chaveObjeto, p.jpeg, 'image/jpeg');
           gravadas.push(chaveObjeto);
           const ordem = (await linha<{ n: number }>(tx, sql`SELECT coalesce(max(ordem_envio), 0)::int AS n FROM pagina_aplicacao WHERE aplicacao_id = ${id}`))!.n;
           await tx.execute(sql`
             INSERT INTO pagina_aplicacao (id, tenant_id, aplicacao_id, tipo, numero_pagina, ordem_envio, qr_codigo, chave_storage,
-                                          sha256, registro_ok, criado_em, nome_arquivo)
+                                          sha256, registro_ok, criado_em, nome_arquivo, lote_envio)
             VALUES (${imagemId}, ${s.tenantId}, ${id}, 'assinatura', 1, ${ordem + 1}, ${p.qr?.slice(0, 200) ?? null}, ${chaveObjeto},
-                    ${p.sha256}, ${p.registroOk}, ${this.n.agora()}, ${p.nomeArquivo})`);
+                    ${p.sha256}, ${p.registroOk}, ${this.n.agora()}, ${p.nomeArquivo}, ${lote})`);
           await anexarAssinatura(this.n, tx, s, a);
           return { status: 200, recursoId: id };
         });

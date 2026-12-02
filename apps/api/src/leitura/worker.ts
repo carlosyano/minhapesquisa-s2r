@@ -36,6 +36,7 @@ import type { ContextoIdentificacao } from '../config.js';
 import type { Nucleo } from '../nucleo.js';
 import { canonizar, estadoComplemento, type EstadoItem } from '../regras/leitura.js';
 import { comFolga, conferirPaginas, envoltoria, type FolhaLocalizada } from '../regras/papel-antigo.js';
+import { aplicaRegra, haDiferenca, type FolhaDaAplicacao, type PerguntaDaVersao } from '../regras/formulario-divergente.js';
 import { lerConteudoQr } from '../regras/upload.js';
 import {
   ajustar,
@@ -96,14 +97,18 @@ interface Folha {
   pagina_localizada: number | null;
   confianca_localizacao: string | null;
   localizada_em: Date | null;
+  perguntas_reconhecidas: string[] | null;
 }
 
 interface Aplicacao {
   id: string;
   estado: string;
   versao_id: string;
+  formulario_id: string | null;
   projeto_id: string;
   paginas_informadas: boolean;
+  aviso: string | null;
+  diferenca_confirmada: boolean;
 }
 
 interface ItemNovo {
@@ -244,7 +249,8 @@ export class WorkerLeitura {
   private async preparar(tx: Executor, tenantId: string, aplicacaoId: string): Promise<void> {
     const a = await linha<Aplicacao>(
       tx,
-      sql`SELECT id, estado, versao_id, projeto_id, paginas_informadas FROM aplicacao WHERE id = ${aplicacaoId} FOR UPDATE`,
+      sql`SELECT id, estado, versao_id, formulario_id, projeto_id, paginas_informadas, aviso, diferenca_confirmada
+            FROM aplicacao WHERE id = ${aplicacaoId} FOR UPDATE`,
     );
     if (!a || a.estado !== 'em_leitura' || !a.versao_id) return;
     const temItens = (await linha<{ n: number }>(tx, sql`SELECT count(*)::int AS n FROM item_resposta WHERE aplicacao_id = ${aplicacaoId}`))!.n > 0;
@@ -275,7 +281,7 @@ export class WorkerLeitura {
     return linhas<Folha>(
       tx,
       sql`SELECT id, ordem_envio, qr_codigo, numero_pagina, chave_storage, regioes, pagina_localizada,
-                 confianca_localizacao::text AS confianca_localizacao, localizada_em
+                 confianca_localizacao::text AS confianca_localizacao, localizada_em, perguntas_reconhecidas
             FROM pagina_aplicacao WHERE aplicacao_id = ${aplicacaoId} AND tipo = 'formulario' AND expurgada_em IS NULL
            ORDER BY ordem_envio, id`,
     );
@@ -293,6 +299,32 @@ export class WorkerLeitura {
       sql`SELECT numero, total_paginas, papel_antigo FROM versao WHERE id = ${a.versao_id}`,
     ))!;
     const perguntas = await perguntasDaVersao(tx, a.versao_id);
+    // Conferência do arquivo com o formulário escolhido (RN-056), antes da conferência de páginas: sem
+    // QR legível em nenhuma folha e faltando pergunta da versão, a aplicação fica com ERR-047 e nada é
+    // lido (DEC-240 (3), DEC-242). Com `diferenca_confirmada` (Prosseguir), a regra não é reavaliada.
+    const folhasRegra: FolhaDaAplicacao[] = folhas.map((f) => ({ tipo: 'formulario', perguntas_reconhecidas: f.perguntas_reconhecidas }));
+    const perguntasRegra: PerguntaDaVersao[] = perguntas.map((p) => ({ codigo: p.codigo, pagina: p.pagina, nao_consta: p.nao_consta }));
+    // A RN-056 não vale no identifyApplication: com as páginas informadas pela usuária, a conferência
+    // do formulário não é feita (RN-056, item 1; DEC-240).
+    const regra = !a.paginas_informadas && aplicaRegra({
+      algumQrLegivel: folhas.some((f) => f.qr_codigo !== null),
+      versaoId: a.versao_id,
+      diferencaConfirmada: a.diferenca_confirmada,
+      folhas: folhasRegra,
+      totalPaginas: v.total_paginas,
+    });
+    if (regra && haDiferenca(perguntasRegra, folhasRegra)) {
+      await tx.execute(sql`UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = 'ERR-047', versao = versao + 1 WHERE id = ${a.id}`);
+      await this.cancelarTarefas(tx, a.id);
+      await this.n.auditar(tx, sistema(tenantId), 'FORMULARIO_DIVERGENTE_DETECTADO', 'Aplicacao', a.id, { formulario_id: a.formulario_id, versao_id: a.versao_id });
+      this.n.log(`formulario_divergente aplicacao=${a.id}`);
+      return false;
+    }
+    // Passou pela conferência do formulário: o pedido pendente deixou de existir (RN-056, item 5).
+    await tx.execute(sql`
+      UPDATE aplicacao SET aviso_anterior = NULL, versao_anterior_id = NULL, data_anterior = NULL,
+                           local_anterior = NULL, lote_pendente = NULL
+       WHERE id = ${a.id}`);
     const comPerguntas = new Set(perguntas.map((p) => p.pagina));
     const semPerguntas = new Set(Array.from({ length: v.total_paginas }, (_, i) => i + 1).filter((n) => !comPerguntas.has(n)));
     const limite = Number(await parametro(tx, 'limite_confianca_localizacao', tenantId, a.projeto_id));
@@ -387,7 +419,11 @@ export class WorkerLeitura {
 
   /** Confere o estado, monta a entrada sem projeto nem tenant (RN-045), estima e reserva a cota (DEC-051). */
   private async prepararIdentificacao(tx: Executor, t: Tarefa): Promise<PreparadaIdentificacao | undefined> {
-    const a = await linha<Aplicacao>(tx, sql`SELECT id, estado, versao_id, projeto_id, paginas_informadas FROM aplicacao WHERE id = ${t.aplicacao_id} FOR UPDATE`);
+    const a = await linha<Aplicacao>(
+      tx,
+      sql`SELECT id, estado, versao_id, formulario_id, projeto_id, paginas_informadas, aviso, diferenca_confirmada
+            FROM aplicacao WHERE id = ${t.aplicacao_id} FOR UPDATE`,
+    );
     if (!a || a.estado !== 'em_leitura' || !a.versao_id) {
       await this.encerrarTarefa(tx, t.id, 'cancelada');
       return undefined;
@@ -415,12 +451,13 @@ export class WorkerLeitura {
       await tx.execute(sql`UPDATE tarefa_leitura SET executar_em = ${somar(this.n.agora(), MINUTO)} WHERE id = ${t.id}`);
       return undefined;
     }
-    // Só os códigos das perguntas por página (`CODIGO` ou, na matriz, `CODIGO.linha`); a pergunta
-    // `nao_consta` não está impressa (DEC-179), e a página sem perguntas segue na lista, vazia.
+    // Por pergunta da versão, o código (`CODIGO` ou, na matriz, `CODIGO.linha`) e o enunciado (DEC-241
+    // (2)); a pergunta `nao_consta` não está impressa (DEC-179), e a página sem perguntas segue vazia.
     const perguntas: PerguntasPorPagina = {};
     for (let n = 1; n <= v.total_paginas; n++) perguntas[n] = [];
     for (const p of (await perguntasDaVersao(tx, a.versao_id)).filter((x) => !x.nao_consta)) {
-      perguntas[p.pagina].push(...(p.linhas.length ? p.linhas.map((l) => `${p.codigo}.${l.codigo}`) : [p.codigo]));
+      const codigos = p.linhas.length ? p.linhas.map((l) => `${p.codigo}.${l.codigo}`) : [p.codigo];
+      perguntas[p.pagina].push(...codigos.map((codigo) => ({ codigo, enunciado: p.enunciado })));
     }
     let imagem: Buffer;
     let estimadoUsd: number;
@@ -447,7 +484,8 @@ export class WorkerLeitura {
     // Descartada durante a chamada: nada é gravado (DEC-077).
     if (!a || !['em_leitura', 'aguardando_cota'].includes(a.estado)) return;
     await tx.execute(sql`
-      UPDATE pagina_aplicacao SET pagina_localizada = ${r.pagina}, confianca_localizacao = ${r.confianca}, localizada_em = ${this.n.agora()}
+      UPDATE pagina_aplicacao SET pagina_localizada = ${r.pagina}, confianca_localizacao = ${r.confianca}, localizada_em = ${this.n.agora()},
+             perguntas_reconhecidas = ${JSON.stringify(r.perguntas)}::jsonb, confianca_identificacao = ${r.confianca}
        WHERE id = ${t.pagina_aplicacao_id}`);
     if (a.estado === 'em_leitura') await this.preparar(tx, t.tenant_id, t.aplicacao_id);
   }
