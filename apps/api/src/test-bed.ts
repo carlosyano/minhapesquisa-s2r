@@ -7,6 +7,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { aplicarMigracoes, reverterUltima } from '@minhapesquisa/db';
 import pg from 'pg';
 import { ArmazenamentoEmMemoria } from './infra/armazenamento.js';
 import { linha, linhas, sql } from './infra/banco.js';
@@ -59,10 +60,13 @@ Nucleo.prototype.log = function (this: Nucleo, texto: string) {
 };
 
 // Captura o armazenamento em memória criado pelo harness original.
+function registrarArmazenamento(a: ArmazenamentoEmMemoria): ArmazenamentoEmMemoria {
+  armazenamento = a;
+  return a;
+}
 const iniciarOriginal = ArmazenamentoEmMemoria.prototype.iniciar;
 ArmazenamentoEmMemoria.prototype.iniciar = function (this: ArmazenamentoEmMemoria) {
-  armazenamento = this;
-  return iniciarOriginal.call(this);
+  return iniciarOriginal.call(registrarArmazenamento(this));
 };
 
 // Captura todas as conexões criadas pelo harness; a de superusuário é a que aponta para o banco do teste.
@@ -232,10 +236,11 @@ export async function criarHarness(): Promise<Base & { backup: { fazer(): Promis
       const porId = new Map(extras.map((e) => [e.imagem_id, e]));
       return fs.map((f) => {
         const e = porId.get(f.imagem_id);
+        const confianca = e?.confianca_identificacao;
         return {
           ...f,
           perguntas_reconhecidas: e?.perguntas_reconhecidas ?? null,
-          confianca_identificacao: e?.confianca_identificacao == null ? null : Number(e.confianca_identificacao),
+          confianca_identificacao: confianca === undefined || confianca === null ? null : Number(confianca),
           lote_envio: e?.lote_envio ?? '',
         };
       });
@@ -287,6 +292,36 @@ export async function criarHarness(): Promise<Base & { backup: { fazer(): Promis
     },
   };
 
+  // A fachada protegida reverte sempre a última migração; com a 0012 depois da 0011, desfaz até a
+  // 0011 para o cenário do CA-063 (projetos e formulários sem código) e refaz todas.
+  async function baseSemCodigos(d: {
+    tenantId: string;
+    projetos: { nome: string; criadoEm: string; formularios?: { nome: string; criadoEm: string }[] }[];
+  }): Promise<{ projetoId: string; formularioIds: string[] }[]> {
+    return comSuper(async (su) => {
+      let desfeita = await reverterUltima(su);
+      while (desfeita !== null && desfeita > '0011_codigos_formulario_envio.sql') {
+        desfeita = await reverterUltima(su);
+      }
+      if (desfeita !== '0011_codigos_formulario_envio.sql') throw new Error(`a última migração é ${desfeita}, não a 0011`);
+      const n = nucleo!;
+      const saida: { projetoId: string; formularioIds: string[] }[] = [];
+      for (const p of d.projetos) {
+        const projetoId = n.id();
+        await su.query('INSERT INTO projeto (id, tenant_id, nome, criado_em) VALUES ($1, $2, $3, $4)', [projetoId, d.tenantId, p.nome, p.criadoEm]);
+        const formularioIds: string[] = [];
+        for (const f of p.formularios ?? []) {
+          const formId = n.id();
+          await su.query('INSERT INTO formulario (id, tenant_id, projeto_id, nome, criado_em) VALUES ($1, $2, $3, $4, $5)', [formId, d.tenantId, projetoId, f.nome, f.criadoEm]);
+          formularioIds.push(formId);
+        }
+        saida.push({ projetoId, formularioIds });
+      }
+      await aplicarMigracoes(su);
+      return saida;
+    });
+  }
+
   const backup = {
     async fazer() {
       const em = nucleo!.agora();
@@ -310,6 +345,7 @@ export async function criarHarness(): Promise<Base & { backup: { fazer(): Promis
       chamadas: chamadasIdentificador,
     },
     inspect: inspect as unknown as Base['inspect'],
+    seed: { ...base.seed, baseSemCodigos },
     backup,
     async close() {
       await base.close();
