@@ -13,7 +13,7 @@ import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -40,6 +40,7 @@ import {
   pastaTemp,
   type ConfigLocal,
 } from '../local.js';
+import { reaplicarEliminacoes } from '../manutencao/eliminacoes-log.js';
 import { Nucleo } from '../nucleo.js';
 import {
   backupsAApagar,
@@ -388,11 +389,16 @@ async function cmdRestaurar(args: string[]): Promise<SaidaScript> {
     await guardarChave(dir, mestra, protetorDpapi, senhaRecuperacao);
     await gravarSegredos(dir, { urlSuper, ...senhas }, protetorDpapi);
     await gravarConfigLocal(dir, local);
+    // O banco restaurado não conhece as eliminações feitas depois do backup: reaplica o
+    // `eliminacoes.log` (fora do .mpbak) antes de reabrir o banco, para as folhas descartadas no
+    // Cancelar do ERR-047 não ressuscitarem (DEC-120, DEC-242 (4), Q-139). Idempotente.
+    const desde = dataDoBackup(basename(arquivo)) ?? new Date(0);
+    await comNucleo(dir, local, (n) => n.banco.manutencao((tx) => reaplicarEliminacoes(n, tx, desde)));
     return {
       codigo: 0,
       saida:
-        'Restauração concluída. Antes de voltar a usar, reaplique as eliminações registradas fora do notebook ' +
-        'depois da data do backup (DEC-062, runbook de restauração).',
+        'Restauração concluída. As eliminações registradas fora do notebook depois do backup foram ' +
+        'reaplicadas (DEC-062, DEC-120).',
     };
   } finally {
     await rm(tmp, { recursive: true, force: true });
