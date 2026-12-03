@@ -249,7 +249,7 @@
   "mitigacoes": 3,
   "mutacao_tentativas": 3,
   "chamadas_por_tarefa": 30,
-  "diff_max_caracteres": 60000,
+  "diff_max_caracteres": 40000,
   "arquivos_max_por_tarefa": 6,
   "revisao_em_partes": true,
   "revisao_partes_max": 4,
