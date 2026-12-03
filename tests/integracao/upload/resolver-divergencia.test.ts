@@ -67,7 +67,7 @@ function leiturasDemografia(extra: RoteiroLeitura = {}): RoteiroLeitura {
 async function eventosDe(id: string) {
   return (await h.inspect.auditoria(A.tenantId)).filter((e) => e.registro_id === id);
 }
-const acao = (eventos: { acao: string }[], nome: string) => eventos.filter((e) => e.acao === nome);
+const acao = <T extends { acao: string }>(eventos: T[], nome: string): T[] => eventos.filter((e) => e.acao === nome);
 
 async function padrao(): Promise<{ data: string | null; local: string | null }> {
   const p = await admin.get(`/projects/${projeto}`);
