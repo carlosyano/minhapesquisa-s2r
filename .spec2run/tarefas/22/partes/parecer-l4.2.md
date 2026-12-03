@@ -1,0 +1,13 @@
+## O que mudou
+Esta parte traz a resposta da usuária ao aviso "este arquivo parece não ser do formulário escolhido". Ao escolher Prosseguir, a análise segue com o formulário escolhido e a aplicação fica marcada como "diferença confirmada", sem nova consulta à inteligência artificial. Ao escolher Cancelar, o sistema descarta a aplicação inteira, se for o primeiro envio. Se o aviso veio de folhas acrescentadas depois, ele remove só essas folhas e volta a aplicação ao estado de antes. Enquanto o aviso está pendente, o envio não pode ser alterado por outros caminhos. Esta parte também traz um ambiente de teste novo, que estende o ambiente de teste já aprovado.
+
+## Riscos que sobraram
+- Quando a usuária cancela só as folhas acrescentadas, o sistema anota essa remoção num arquivo à parte, usado para refazer remoções depois de restaurar um backup. Essa anotação é feita antes de a operação terminar de fato. Se a operação falhar no meio, a anotação fica mesmo assim. Numa restauração futura, o sistema pode apagar folhas (com dado de saúde) que a usuária nunca cancelou. Isso precisa ser corrigido antes do merge.
+- O ambiente de teste aprovado é protegido pelo processo. Em vez de pedir a mudança, a construção criou outro ambiente que o substitui e altera por dentro partes do sistema e o que os testes enxergam. Com isso, os testes aprovados passam a rodar num ambiente que ninguém aprovou. Essa troca depende de decisão do responsável.
+- O ambiente novo esconde dos testes parte do que é enviado à inteligência artificial. Fica mais difícil provar que nada além do necessário sai do sistema.
+- Não vi as outras partes da mudança. Dependem delas: o limite de gasto com inteligência artificial ao Prosseguir, a garantia de que a identificação não é chamada de novo, a checagem de acesso no descarte e o envio com número errado de folhas sem consulta à inteligência artificial. Não li o conteúdo destes arquivos, de outras partes: apps/api/package.json, config.ts, demo/pagina.ts, infra/armazenamento.ts, leitura/dominio.ts, leitura/worker.ts, local.ts, manutencao/eliminacoes-log.ts, regras/formulario-divergente.ts, revisao/revisao.controller.ts, scripts/cli.ts, as migrações 0012, packages/motor-leitura/src/index.ts, stryker.config.json e os testes. Ninguém leu estes arquivos, grandes demais: resolver-divergencia.test.ts, formulario-divergente.test.ts (unidade) e identificacao-perguntas.test.ts.
+- Há uma dúvida para o responsável: o motivo digitado ao descartar fica guardado quando o Cancelar é no primeiro envio, mas não quando é parcial.
+
+## Recomendação
+Rejeitar esta parte. A anotação de remoção feita cedo demais pode apagar dado de saúde numa restauração, e a troca do ambiente de teste protegido não foi aprovada.
+RECOMENDAÇÃO: REJEITAR
