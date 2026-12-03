@@ -303,7 +303,15 @@ export class WorkerLeitura {
     // QR legível em nenhuma folha e faltando pergunta da versão, a aplicação fica com ERR-047 e nada é
     // lido (DEC-240 (3), DEC-242). Com `diferenca_confirmada` (Prosseguir), a regra não é reavaliada.
     const folhasRegra: FolhaDaAplicacao[] = folhas.map((f) => ({ tipo: 'formulario', perguntas_reconhecidas: f.perguntas_reconhecidas }));
-    const perguntasRegra: PerguntaDaVersao[] = perguntas.map((p) => ({ codigo: p.codigo, pagina: p.pagina, nao_consta: p.nao_consta }));
+    // Os mesmos códigos enviados à identificação (na matriz, `CODIGO.linha`): a conferência compara a
+    // saída com a entrada, sem o código-base da matriz que a IA nunca devolve (DEC-241 (2)).
+    const perguntasRegra: PerguntaDaVersao[] = perguntas.flatMap((p) =>
+      (p.linhas.length ? p.linhas.map((l) => `${p.codigo}.${l.codigo}`) : [p.codigo]).map((codigo) => ({
+        codigo,
+        pagina: p.pagina,
+        nao_consta: p.nao_consta,
+      })),
+    );
     // A RN-056 não vale no identifyApplication: com as páginas informadas pela usuária, a conferência
     // do formulário não é feita (RN-056, item 1; DEC-240).
     const regra = !a.paginas_informadas && aplicaRegra({
@@ -324,7 +332,7 @@ export class WorkerLeitura {
     await tx.execute(sql`
       UPDATE aplicacao SET aviso_anterior = NULL, versao_anterior_id = NULL, data_anterior = NULL,
                            local_anterior = NULL, lote_pendente = NULL
-       WHERE id = ${a.id}`);
+       WHERE id = ${a.id} AND lote_pendente IS NOT NULL`);
     const comPerguntas = new Set(perguntas.map((p) => p.pagina));
     const semPerguntas = new Set(Array.from({ length: v.total_paginas }, (_, i) => i + 1).filter((n) => !comPerguntas.has(n)));
     const limite = Number(await parametro(tx, 'limite_confianca_localizacao', tenantId, a.projeto_id));

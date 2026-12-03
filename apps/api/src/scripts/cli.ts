@@ -40,7 +40,7 @@ import {
   pastaTemp,
   type ConfigLocal,
 } from '../local.js';
-import { reaplicarEliminacoes } from '../manutencao/eliminacoes-log.js';
+import { descarregarEliminacoes, reaplicarEliminacoes } from '../manutencao/eliminacoes-log.js';
 import { Nucleo } from '../nucleo.js';
 import {
   backupsAApagar,
@@ -230,6 +230,8 @@ async function cmdBackup(): Promise<SaidaScript> {
   if (!existsSync(local.pastaBackup)) throw new Recusa('Backup recusado: a pasta de backup não foi encontrada. Conecte o disco externo.');
   const s = await lerSegredos(dir, protetorDpapi);
   const mestra = await carregarChave(dir, protetorDpapi);
+  // Descarrega no disco de backup a fila das eliminações feitas com o disco desconectado (DEC-120).
+  await descarregarEliminacoes({ config: { pastaDados: dir, pastaBackup: local.pastaBackup } });
   const agora = relogioDoSistema.agora();
   await mkdir(pastaTemp(dir), { recursive: true });
   await mkdir(pastaImagens(dir), { recursive: true });
@@ -393,12 +395,17 @@ async function cmdRestaurar(args: string[]): Promise<SaidaScript> {
     // `eliminacoes.log` (fora do .mpbak) antes de reabrir o banco, para as folhas descartadas no
     // Cancelar do ERR-047 não ressuscitarem (DEC-120, DEC-242 (4), Q-139). Idempotente.
     const desde = dataDoBackup(basename(arquivo)) ?? new Date(0);
-    await comNucleo(dir, local, (n) => n.banco.manutencao((tx) => reaplicarEliminacoes(n, tx, desde)));
+    await comNucleo(dir, local, async (n) => {
+      const apagar = await n.banco.manutencao((tx) => reaplicarEliminacoes(n, tx, desde));
+      for (const chave of apagar) await n.config.armazenamento.apagar(chave);
+    });
     return {
       codigo: 0,
       saida:
-        'Restauração concluída. As eliminações registradas fora do notebook depois do backup foram ' +
-        'reaplicadas (DEC-062, DEC-120).',
+        'Restauração concluída. Os descartes de folha registrados fora do notebook depois do backup ' +
+        'foram reaplicados (DEC-062, DEC-120, DEC-242 (4)). Reaplique manualmente as demais ' +
+        'eliminações (eliminação de respondente, anonimização de reabertura e descarte de aplicação) ' +
+        'registradas depois do backup: o eliminacoes.log só guarda o descarte de folha.',
     };
   } finally {
     await rm(tmp, { recursive: true, force: true });

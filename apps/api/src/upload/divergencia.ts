@@ -10,7 +10,7 @@ import { ErroApi } from '../infra/erros.js';
 import { DIA, somar } from '../infra/relogio.js';
 import { iniciarLeitura } from '../leitura/dominio.js';
 import { perguntasDaVersao } from '../leitura/worker.js';
-import { registrarEliminacao } from '../manutencao/eliminacoes-log.js';
+import type { LinhaEliminacao } from '../manutencao/eliminacoes-log.js';
 import { Nucleo, type SessaoAtiva } from '../nucleo.js';
 import { conferirPaginas, type FolhaLocalizada } from '../regras/papel-antigo.js';
 import { lerConteudoQr } from '../regras/upload.js';
@@ -46,7 +46,10 @@ interface FolhaDiv {
 }
 
 export interface ResultadoDivergencia {
+  /** Chaves de armazenamento a apagar depois do commit. */
   apagar: string[];
+  /** Linhas do `eliminacoes.log` a gravar depois do commit (DEC-120). */
+  eliminacoes: LinhaEliminacao[];
 }
 
 /** Carrega a aplicação travada; fora de `identificacao_pendente` com ERR-047 → 409 ERR-018. */
@@ -161,7 +164,7 @@ async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDiverg
       INSERT INTO lista_eliminacoes (id, tenant_id, motivo, aplicacao_id, eliminado_em, valido_ate)
       VALUES (${n.id()}, ${ator.tenantId}, 'descarte_aplicacao', ${a.id}, ${agora}, ${somar(agora, VALIDADE_LISTA)})`);
     await n.auditar(tx, ator, 'FORMULARIO_DIVERGENTE_CANCELOU', 'Aplicacao', a.id, { formulario_id: a.formulario_id, versao_id: a.versao_id });
-    return { apagar: [...paginas.map((p) => p.chave_storage), ...itens.map((i) => chaveRecorte(ator.tenantId, a.id, i.id))] };
+    return { apagar: [...paginas.map((p) => p.chave_storage), ...itens.map((i) => chaveRecorte(ator.tenantId, a.id, i.id))], eliminacoes: [] };
   }
 
   await aplicar();
@@ -172,11 +175,13 @@ async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDiverg
          WHERE aplicacao_id = ${a.id} AND lote_envio = ${a.lote_pendente}
          RETURNING id, chave_storage, ordem_envio`,
   );
+  const eliminacoes: LinhaEliminacao[] = [];
   for (const p of removidas) {
     await tx.execute(sql`
       INSERT INTO lista_eliminacoes (id, tenant_id, motivo, aplicacao_id, pagina_aplicacao_id, eliminado_em, valido_ate)
       VALUES (${n.id()}, ${ator.tenantId}, 'descarte_pagina', ${a.id}, ${p.id}, ${agora}, ${somar(agora, VALIDADE_LISTA)})`);
-    await registrarEliminacao(n, { tenantId: ator.tenantId, motivo: 'descarte_pagina', aplicacaoId: a.id, paginaAplicacaoId: p.id, eliminadoEm: agora });
+    // O log é gravado depois do commit; se o commit falhar, nenhuma folha nunca cancelada é reaplicada.
+    eliminacoes.push({ tenantId: ator.tenantId, motivo: 'descarte_pagina', aplicacaoId: a.id, paginaAplicacaoId: p.id, eliminadoEm: agora });
   }
   await tx.execute(sql`
     UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = coalesce(aviso_anterior, 'ERR-004'),
@@ -192,7 +197,7 @@ async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDiverg
      WHERE aplicacao_id = ${a.id} AND tipo = 'formulario' AND expurgada_em IS NULL`);
   await tx.execute(sql`UPDATE tarefa_leitura SET situacao = 'cancelada' WHERE aplicacao_id = ${a.id} AND situacao = 'pendente'`);
   await n.auditar(tx, ator, 'FORMULARIO_DIVERGENTE_CANCELOU', 'Aplicacao', a.id, { formulario_id: a.formulario_id, versao_id: a.versao_anterior_id });
-  return { apagar: removidas.map((p) => p.chave_storage) };
+  return { apagar: removidas.map((p) => p.chave_storage), eliminacoes };
 }
 
 /** Resposta da usuária ao aviso ERR-047 (Prosseguir ou Cancelar). */
@@ -207,7 +212,7 @@ export async function resolverDivergencia(
   const a = await carregar(tx, aplicacaoId);
   if (acao === 'prosseguir') {
     await prosseguir(n, tx, ator, a);
-    return { apagar: [] };
+    return { apagar: [], eliminacoes: [] };
   }
   return cancelar(n, tx, ator, a, motivo);
 }

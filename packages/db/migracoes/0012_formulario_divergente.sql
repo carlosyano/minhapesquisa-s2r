@@ -8,8 +8,9 @@ ALTER TABLE aplicacao
   ADD COLUMN aviso_anterior varchar(10),
   ADD COLUMN versao_anterior_id uuid,
   ADD COLUMN data_anterior date,
-  -- Dado pessoal, cifrado como `local_aplicacao` (DEC-041).
-  ADD COLUMN local_anterior varchar(200),
+  -- Dado pessoal, cifrado como `local_aplicacao` (DEC-041): `text`, porque o valor guardado é o
+  -- cifrado (`v1:` + base64), que passa de 200 caracteres antes do limite do contrato.
+  ADD COLUMN local_anterior text,
   ADD COLUMN lote_pendente uuid,
   ADD CONSTRAINT ck_aplicacao_aviso_anterior CHECK (aviso_anterior IS NULL OR aviso_anterior IN ('ERR-004', 'ERR-039'));
 
@@ -24,7 +25,9 @@ UPDATE pagina_aplicacao SET lote_envio = gen_random_uuid() WHERE lote_envio IS N
 ALTER TABLE pagina_aplicacao
   ALTER COLUMN lote_envio SET NOT NULL,
   ADD CONSTRAINT ck_pagina_perguntas_reconhecidas CHECK (
-    perguntas_reconhecidas IS NULL OR jsonb_typeof(perguntas_reconhecidas) = 'array');
+    perguntas_reconhecidas IS NULL
+    OR (jsonb_typeof(perguntas_reconhecidas) = 'array'
+        AND NOT jsonb_path_exists(perguntas_reconhecidas, '$[*] ? (@.type() != "string")')));
 
 CREATE INDEX ix_pagina_lote_envio ON pagina_aplicacao (aplicacao_id, lote_envio);
 

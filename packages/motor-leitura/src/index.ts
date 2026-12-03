@@ -140,8 +140,9 @@ export function validarIdentificacao(bruto: unknown, perguntas: PerguntasPorPagi
   if (o.pagina !== null && !(Number.isInteger(o.pagina) && String(o.pagina) in perguntas)) throw ruim('página fora da versão');
   if (!ehFracao(o.confianca)) throw ruim('confiança fora de 0 a 1');
   const permitidas = new Set(Object.values(perguntas).flatMap((ps) => ps.map((p) => p.codigo)));
-  // A identificação simulada do harness omite `perguntas`; nesse caso a fixture devolve as perguntas da
-  // página indicada (ou as da versão inteira, quando a página é nula). O adaptador real exige o campo.
+  // Só a identificação simulada do harness omite `perguntas` (`exigirPerguntas` falso); nesse caso a
+  // fixture devolve as perguntas da página indicada ou, sem página, as da versão inteira. O adaptador
+  // real exige o campo (`true`), então nenhum caminho de produção inventa a lista.
   if (!('perguntas' in o)) {
     const derivadas = o.pagina === null ? [...permitidas] : (perguntas[o.pagina as number] ?? []).map((p) => p.codigo);
     return { pagina: o.pagina as number | null, confianca: o.confianca, perguntas: derivadas };
@@ -351,6 +352,10 @@ function perguntasDaEntrada(perguntas: PerguntasPorPagina): string[] {
 }
 
 function schemaIdentificacao(perguntas: PerguntasPorPagina): Record<string, unknown> {
+  const codigos = perguntasDaEntrada(perguntas);
+  // Versão só com `nao_consta`: não há código para reconhecer. A lista só pode ser vazia, e o enum
+  // vazio não é aceito por todos os validadores de JSON Schema.
+  const item = codigos.length ? { type: 'string', enum: codigos } : { type: 'string', maxLength: 0 };
   return {
     type: 'object',
     additionalProperties: false,
@@ -358,7 +363,7 @@ function schemaIdentificacao(perguntas: PerguntasPorPagina): Record<string, unkn
     properties: {
       pagina: { anyOf: [{ type: 'integer', enum: Object.keys(perguntas).map(Number) }, { type: 'null' }] },
       confianca: { type: 'number' },
-      perguntas: { type: 'array', items: { type: 'string', enum: perguntasDaEntrada(perguntas) } },
+      perguntas: { type: 'array', items: item },
     },
   };
 }

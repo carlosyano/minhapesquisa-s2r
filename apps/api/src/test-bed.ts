@@ -153,7 +153,8 @@ async function reporInstantaneo(snap: InstantaneoBackup): Promise<void> {
     }
   });
   armazenamento!.restaurar(snap.objetos);
-  await nucleo!.banco.manutencao((tx) => reaplicarEliminacoes(nucleo!, tx, snap.em));
+  const apagar = await nucleo!.banco.manutencao((tx) => reaplicarEliminacoes(nucleo!, tx, snap.em));
+  for (const chave of apagar) await armazenamento!.apagar(chave);
 }
 
 /** Move as `perguntas` programadas para `extra`, que o simulador espalha na resposta (DEC-241). */

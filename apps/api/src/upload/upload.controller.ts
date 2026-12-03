@@ -19,6 +19,7 @@ import { MINUTO, somar } from '../infra/relogio.js';
 import { aplicacaoNoEscopo, corpoAplicacao, ESTADOS_REVISAO, hoje, iniciarLeitura, type LinhaAplicacao } from '../leitura/dominio.js';
 import { ehUuid, Nucleo, type SessaoAtiva } from '../nucleo.js';
 import { anexarAssinatura } from '../revisao/respondentes.js';
+import { registrarEliminacao, type LinhaEliminacao } from '../manutencao/eliminacoes-log.js';
 import { resolverDivergencia } from './divergencia.js';
 import {
   classificarCriacao,
@@ -414,7 +415,9 @@ export class UploadController {
   ) {
     const s = await exigirSessao(this.n, req);
     exigirCsrf(this.n, req);
+    if (!chave || chave.length < 16 || chave.length > 64) throw new ErroApi('ERR-001', { campos: ['Idempotency-Key'] });
     const apagar: string[] = [];
+    const eliminacoes: LinhaEliminacao[] = [];
     const r = await this.n.comAtor(s, async (tx) => {
       await this.aplicacao(tx, s, id, true);
       const campos = this.n.contrato.validarCorpo('resolveFormMismatch', corpo);
@@ -422,11 +425,20 @@ export class UploadController {
       await this.n.idempotente(tx, s, 'resolveFormMismatch', chave, { id, ...corpo }, async () => {
         const d = await resolverDivergencia(this.n, tx, s, id, corpo.acao, null);
         apagar.push(...d.apagar);
+        eliminacoes.push(...d.eliminacoes);
         return { status: 200, recursoId: id };
       });
       return this.corpoAplicacao(tx, await this.aplicacao(tx, s, id));
     });
     await this.apagarObjetos(apagar);
+    // O log só é gravado depois do commit (DEC-120).
+    for (const e of eliminacoes) {
+      try {
+        await registrarEliminacao(this.n, e);
+      } catch {
+        this.n.log('eliminacao_log_erro');
+      }
+    }
     return r;
   }
 

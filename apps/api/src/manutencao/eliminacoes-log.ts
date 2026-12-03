@@ -2,11 +2,21 @@
 // .mpbak: cada linha só tem identificadores e datas, sem dado pessoal (RN-028). O `descarte_pagina`
 // do Cancelar do aviso ERR-047 é reaplicado na restauração, para o banco restaurado não ressuscitar a
 // folha removida (DEC-242 (4), Q-139).
+//
+// Com o disco de backup desconectado, a linha vai para uma fila local na pasta de dados e é
+// descarregada no `eliminacoes.log` na próxima execução do backup (DEC-120, ADR-006).
 
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { appendFile, mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { linha, sql, type Executor } from '../infra/banco.js';
+import { DIA, somar } from '../infra/relogio.js';
 import type { Nucleo } from '../nucleo.js';
+
+const ARQUIVO = 'eliminacoes.log';
+const ARQUIVO_FILA = 'eliminacoes-fila.log';
+/** Validade do registro na ListaEliminacoes (ENT-019), como no Cancelar. */
+const VALIDADE_LISTA = 180 * DIA;
 
 export interface LinhaEliminacao {
   tenantId: string;
@@ -16,54 +26,140 @@ export interface LinhaEliminacao {
   eliminadoEm: Date;
 }
 
+/** Pastas necessárias; o núcleo inteiro satisfaz a forma (config é público). */
+export interface PastasEliminacao {
+  pastaEliminacoes?: string;
+  pastaBackup?: string;
+  pastaDados?: string;
+}
+
+type ComPastas = { config: PastasEliminacao };
+
+type RegistroLog = {
+  tenant_id: string;
+  motivo: string;
+  aplicacao_id: string | null;
+  pagina_aplicacao_id: string | null;
+  eliminado_em: string;
+};
+
 /** Diretório do `eliminacoes.log`; sem configuração, o arquivo não é gravado. */
-export function pastaEliminacoes(n: Nucleo): string | null {
+export function pastaEliminacoes(n: ComPastas): string | null {
   return n.config.pastaEliminacoes ?? n.config.pastaBackup ?? n.config.pastaDados ?? null;
 }
 
-/** Acrescenta uma linha ao `eliminacoes.log` (arquivo append-only no disco de backup). */
-export async function registrarEliminacao(n: Nucleo, dados: LinhaEliminacao): Promise<void> {
-  const pasta = pastaEliminacoes(n);
-  if (!pasta) return;
-  await mkdir(pasta, { recursive: true });
-  const registro = {
+/** Diretório da fila local, usada enquanto o disco de backup está desconectado. */
+function pastaFila(n: ComPastas): string | null {
+  return n.config.pastaDados ?? null;
+}
+
+function serializar(dados: LinhaEliminacao): string {
+  const registro: RegistroLog = {
     tenant_id: dados.tenantId,
     motivo: dados.motivo,
     aplicacao_id: dados.aplicacaoId,
     pagina_aplicacao_id: dados.paginaAplicacaoId,
     eliminado_em: dados.eliminadoEm.toISOString(),
   };
-  await appendFile(join(pasta, 'eliminacoes.log'), `${JSON.stringify(registro)}\n`, 'utf8');
+  return `${JSON.stringify(registro)}\n`;
 }
 
-/** Lê as linhas do `eliminacoes.log` em ordem de gravação; arquivo ausente devolve vazio. */
-export async function lerEliminacoesLog(n: Nucleo): Promise<LinhaEliminacao[]> {
-  const pasta = pastaEliminacoes(n);
-  if (!pasta) return [];
-  let texto: string;
+async function acrescentar(pasta: string, arquivo: string, texto: string): Promise<void> {
+  await mkdir(pasta, { recursive: true });
+  await appendFile(join(pasta, arquivo), texto, 'utf8');
+}
+
+async function lerArquivo(pasta: string, arquivo: string): Promise<string> {
   try {
-    texto = await readFile(join(pasta, 'eliminacoes.log'), 'utf8');
+    return await readFile(join(pasta, arquivo), 'utf8');
   } catch {
-    return [];
+    return '';
   }
+}
+
+function interpretar(texto: string): LinhaEliminacao[] {
   return texto
     .split('\n')
     .filter((l) => l.trim() !== '')
-    .map((l) => {
-      const o = JSON.parse(l) as { tenant_id: string; motivo: string; aplicacao_id: string | null; pagina_aplicacao_id: string | null; eliminado_em: string };
-      return { tenantId: o.tenant_id, motivo: o.motivo, aplicacaoId: o.aplicacao_id, paginaAplicacaoId: o.pagina_aplicacao_id, eliminadoEm: new Date(o.eliminado_em) };
+    .flatMap((l) => {
+      try {
+        const o = JSON.parse(l) as RegistroLog;
+        return [{
+          tenantId: o.tenant_id,
+          motivo: o.motivo,
+          aplicacaoId: o.aplicacao_id,
+          paginaAplicacaoId: o.pagina_aplicacao_id,
+          eliminadoEm: new Date(o.eliminado_em),
+        }];
+      } catch {
+        // Linha corrompida por gravação interrompida não derruba a restauração inteira (DEC-120).
+        return [];
+      }
     });
 }
 
 /**
- * Reaplica os `descarte_pagina` posteriores a `desde` no banco restaurado: remove a linha da folha
- * (se o backup ainda a tinha) e leva a aplicação ao estado do Cancelar. Idempotente: folha já
- * ausente não muda nada.
+ * Acrescenta uma linha ao `eliminacoes.log` (arquivo append-only no disco de backup). Se o disco não
+ * estiver acessível, guarda na fila local para o backup seguinte (DEC-120, ADR-006).
  */
-export async function reaplicarEliminacoes(n: Nucleo, tx: Executor, desde: Date): Promise<void> {
+export async function registrarEliminacao(n: ComPastas, dados: LinhaEliminacao): Promise<void> {
+  const texto = serializar(dados);
+  const destino = pastaEliminacoes(n);
+  // No disco de backup, a pasta tem de existir: criar o caminho criaria o ponto de montagem na
+  // máquina e o registro ficaria fora do disco externo (AME-006).
+  const noDiscoDeBackup = !n.config.pastaEliminacoes && !!n.config.pastaBackup && destino === n.config.pastaBackup;
+  if (destino && (!noDiscoDeBackup || existsSync(destino))) {
+    try {
+      await acrescentar(destino, ARQUIVO, texto);
+      return;
+    } catch {
+      // Disco de backup desconectado ou sem permissão: cai na fila local.
+    }
+  }
+  const fila = pastaFila(n);
+  if (!fila) return;
+  await acrescentar(fila, ARQUIVO_FILA, texto);
+}
+
+/**
+ * Lê as linhas do `eliminacoes.log` em ordem de gravação, incluindo as que ainda estão na fila local
+ * à espera do disco de backup; arquivo ausente devolve vazio.
+ */
+export async function lerEliminacoesLog(n: ComPastas): Promise<LinhaEliminacao[]> {
+  const destino = pastaEliminacoes(n);
+  const fila = pastaFila(n);
+  const fontes: { pasta: string; arquivo: string }[] = [];
+  if (destino) fontes.push({ pasta: destino, arquivo: ARQUIVO });
+  if (fila && fila !== destino) fontes.push({ pasta: fila, arquivo: ARQUIVO_FILA });
+  const textos = await Promise.all(fontes.map((f) => lerArquivo(f.pasta, f.arquivo)));
+  return textos.flatMap(interpretar);
+}
+
+/** Descarrega a fila local no `eliminacoes.log` do disco de backup (chamado no backup). */
+export async function descarregarEliminacoes(n: ComPastas): Promise<void> {
+  const destino = pastaEliminacoes(n);
+  const fila = pastaFila(n);
+  if (!destino || !fila || fila === destino) return;
+  const texto = await lerArquivo(fila, ARQUIVO_FILA);
+  if (texto.trim() === '') {
+    await rm(join(fila, ARQUIVO_FILA), { force: true });
+    return;
+  }
+  await acrescentar(destino, ARQUIVO, texto.endsWith('\n') ? texto : `${texto}\n`);
+  await rm(join(fila, ARQUIVO_FILA), { force: true });
+}
+
+/**
+ * Reaplica os `descarte_pagina` posteriores a `desde` no banco restaurado: remove a linha da folha
+ * (se o backup ainda a tinha), registra a eliminação na `lista_eliminacoes` e leva a aplicação ao
+ * estado do Cancelar. Idempotente: folha já ausente não muda nada. Devolve as chaves de
+ * armazenamento a apagar depois do commit da transação.
+ */
+export async function reaplicarEliminacoes(n: Nucleo, tx: Executor, desde: Date): Promise<string[]> {
   // `>=`: o Cancelar pode ter o mesmo instante do backup no relógio do teste, e ainda assim é
   // posterior a ele (CA-073, exemplo 4).
   const linhas = (await lerEliminacoesLog(n)).filter((l) => l.motivo === 'descarte_pagina' && l.eliminadoEm >= desde);
+  const apagar: string[] = [];
   for (const l of linhas) {
     if (!l.aplicacaoId || !l.paginaAplicacaoId) continue;
     const removida = await linha<{ id: string; chave_storage: string }>(
@@ -71,8 +167,12 @@ export async function reaplicarEliminacoes(n: Nucleo, tx: Executor, desde: Date)
       sql`DELETE FROM pagina_aplicacao WHERE id = ${l.paginaAplicacaoId} RETURNING id, chave_storage`,
     );
     if (!removida) continue;
-    // O objeto da folha removida não volta com a restauração (DEC-242 (4), CA-073, exemplo 4).
-    await n.config.armazenamento.apagar(removida.chave_storage);
+    // A prova da eliminação volta para o banco restaurado, como no Cancelar (ENT-019).
+    await tx.execute(sql`
+      INSERT INTO lista_eliminacoes (id, tenant_id, motivo, aplicacao_id, pagina_aplicacao_id, eliminado_em, valido_ate)
+      VALUES (${n.id()}, ${l.tenantId}, 'descarte_pagina', ${l.aplicacaoId}, ${l.paginaAplicacaoId},
+              ${l.eliminadoEm}, ${somar(l.eliminadoEm, VALIDADE_LISTA)})
+      ON CONFLICT DO NOTHING`);
     // Mesmo estado do Cancelar parcial: restaura o que o pedido pendente guardou (RN-056, item 6).
     await tx.execute(sql`
       UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = coalesce(aviso_anterior, 'ERR-004'),
@@ -86,5 +186,8 @@ export async function reaplicarEliminacoes(n: Nucleo, tx: Executor, desde: Date)
                confianca_localizacao = NULL, confianca_identificacao = NULL, perguntas_reconhecidas = NULL,
                regioes = NULL, regiao_assinatura = NULL
        WHERE aplicacao_id = ${l.aplicacaoId} AND tipo = 'formulario' AND expurgada_em IS NULL`);
+    // O objeto só é apagado depois do commit, pelo chamador.
+    apagar.push(removida.chave_storage);
   }
+  return apagar;
 }
