@@ -221,10 +221,9 @@
    "cmd_arquivos": "npm run test:mutacao -- --mutate {arquivos}",
    "mutaveis": [
     "apps/api/src/regras/**",
-    "apps/api/src/infra/cripto.ts",
-    "packages/motor-leitura/src/**"
+    "apps/api/src/infra/cripto.ts"
    ],
-   "_leia": "Com nível ELEVADO, muta o código que o BUILDER alterou dentro de 'mutaveis'; se ele não alterou nenhum desses, roda o cmd com a lista fixa do stryker.config.json."
+   "_leia": "O motor de leitura fica fora da mutação: o teste de fronteira do motor (tests/unit/motor-leitura.test.ts) exige que o código-fonte não cite process.env, e o Stryker injeta process.env ao instrumentar o arquivo. Com nível ELEVADO, muta o código que o BUILDER alterou dentro de 'mutaveis'; se ele não alterou nenhum desses, roda o cmd com a lista fixa do stryker.config.json."
   },
   "DEPLOY": {
    "cmd": ""
