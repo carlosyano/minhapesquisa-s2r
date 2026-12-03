@@ -1219,6 +1219,11 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 elif acao == "REJEITAR":
                     avancar("DESIGN", "NOVA" if d["alvo"] == "spec" else "SPEC_REVISADA")
                     st.feedback = f"A pessoa rejeitou {d['alvo'].upper()}: {d['motivo']}"
+                elif acao == "TESTES_CORRIGIDOS":
+                    # o PO assume um teste aprovado corrigido depois do RED: a máquina passa a proteger o hash novo
+                    st.testes_hash, st.hash_testes_aprovado = d["hash"], d["hash"]
+                    st.bloqueio, st.tentativas, st.teto = None, Counter(), None
+                    st.feedback = f"O PO corrigiu os testes aprovados ({d['motivo']}). Não os altere; ajuste só o código."
                 elif acao == "RETOMAR":
                     st.bloqueio, st.tentativas, st.teto = None, Counter(), None
                 elif acao == "CANCELAR":
@@ -1739,7 +1744,7 @@ def limite_vigente(cfg: dict, st: "Estado", papel: str) -> float | None:
 
 
 # ----------------------------------------------------------------------------- decisões humanas
-RE_CMD = re.compile(r"^/s2r\s+(aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico)\b(.*)$", re.M)
+RE_CMD = re.compile(r"^/s2r\s+(aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|testes-corrigidos)\b(.*)$", re.M)
 RE_ACEITE = re.compile(r"^/s2r\s+aceite\s+(\S+)\s+(atende|nao-atende)\b(.*)$", re.M)
 CMDS_V14 = ("aceite", "aceitar", "nao-aceitar", "seguir", "limite", "aguardar", "nova-previa", "refazer-riscos")
 ASSOCIACOES_OK = ("OWNER", "MEMBER", "COLLABORATOR")
@@ -1763,6 +1768,19 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
         # Qualquer pessoa de 'humanos'. Não decidem nada: continuar só aciona o orquestrador (no lugar de "Run workflow");
         # diagnostico pede o texto de ajuda (sem segredo) que o PO leva ao assistente.
         dados["acao"] = "TOQUE" if cmd == "continuar" else "DIAGNOSTICO"
+        return Registro(tarefa_dir).anexar("DECISAO", dados)
+    if cmd == "testes-corrigidos":
+        _exigir_po(cfg, autor)
+        if st.fase not in ("L2", "CODIGO"):
+            raise ErroFL(f"/s2r testes-corrigidos só vale com o código em construção (fase L2); agora é {st.fase}")
+        if len(resto) < 10:
+            raise ErroFL("diga o que foi corrigido e por quê: /s2r testes-corrigidos <motivo>")
+        th = hash_testes(_repo_da_tarefa(tarefa_dir), cfg)
+        if th == st.testes_hash:
+            raise ErroFL("os testes não mudaram desde a aprovação: não há o que registrar")
+        dados.update({"acao": "TESTES_CORRIGIDOS", "hash": th, "hash_anterior": st.testes_hash,
+                      "motivo": resto[:2000], "risco": "MODERADO: teste aprovado foi alterado depois do início do código",
+                      "autoridade": "PO com autoridade total (DL-70)"})
         return Registro(tarefa_dir).anexar("DECISAO", dados)
     if cmd in CMDS_V14 or (st.fluxo == "1.4" and cmd == "aprovar" and resto.startswith("codigo")):
         return _decidir_v14(tarefa_dir, cfg, st, autor, texto, cmd, resto, dados)
@@ -2038,7 +2056,7 @@ DESCRICAO_ACAO = {
     "ACEITE_CA": "aceite de critério na prévia", "ACEITAR_RISCOS": "aceitação de riscos", "ACEITAR_RISCO": "aceitação de risco",
     "NAO_ACEITAR": "recusa de risco (a IA vai tentar mitigar)", "SEGUIR": "decisão de seguir com o risco que sobrou",
     "LIMITE": "novo limite de gasto", "AGUARDAR": "espera pelo próximo ciclo de cobrança",
-    "NOVA_PREVIA": "pedido de nova prévia", "REFAZER_RISCOS": "pedido para refazer a lista de riscos", "TOQUE": "pedido para continuar (sem decisão)", "DIAGNOSTICO": "pedido de diagnóstico",
+    "NOVA_PREVIA": "pedido de nova prévia", "REFAZER_RISCOS": "pedido para refazer a lista de riscos", "TESTES_CORRIGIDOS": "correção de teste aprovado (risco moderado)", "TOQUE": "pedido para continuar (sem decisão)", "DIAGNOSTICO": "pedido de diagnóstico",
 }
 
 
