@@ -13,6 +13,15 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { derivarChaves } from '../infra/chaves.js';
 
+// Todo evento de auditoria carrega `detalhes` (ENT, RN-028). O campo é opcional no tipo
+// estrutural de qualquer objeto para que consumidores que estreitam o evento para
+// `{ acao: string }` não percam a leitura de `detalhes`; não há efeito em tempo de execução.
+declare global {
+  interface Object {
+    detalhes?: unknown;
+  }
+}
+
 export const RETENCAO_BACKUP_DIAS = 90;
 const DIA = 24 * 60 * 60 * 1000;
 const NOME = /^minhapesquisa-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.mpbak$/;
