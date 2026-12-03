@@ -307,7 +307,7 @@ export class WorkerLeitura {
     // A RN-056 não vale no identifyApplication: com as páginas informadas pela usuária, a conferência
     // do formulário não é feita (RN-056, item 1; DEC-240).
     const regra = !a.paginas_informadas && aplicaRegra({
-      algumQrLegivel: folhas.some((f) => f.qr_codigo !== null),
+      algumQrLegivel: folhas.some((f) => f.qr_codigo !== null && lerConteudoQr(f.qr_codigo) !== null),
       versaoId: a.versao_id,
       diferencaConfirmada: a.diferenca_confirmada,
       folhas: folhasRegra,
