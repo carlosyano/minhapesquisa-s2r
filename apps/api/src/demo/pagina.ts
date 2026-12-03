@@ -99,6 +99,7 @@ export const PAGINA_DEMO = `<!doctype html>
 
     <section id="revisao" hidden>
       <h2>5. Revisão</h2>
+      <p class="aviso" id="diferenca-confirmada" hidden>Arquivo confirmado como diferente do formulário escolhido: a análise seguiu com a versão escolhida.</p>
       <p>Itens em amarelo esperam a sua conferência. <strong>Abrir revisão</strong> mostra o CPF completo (fica auditado).</p>
       <button type="button" id="abrir">Abrir revisão</button>
       <table><thead><tr><th>Campo</th><th>Lido pela IA</th><th>Confiança</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="itens"></tbody></table>
@@ -223,6 +224,8 @@ function mostrar(a) {
   $('resultado').hidden = false;
   $('estado').textContent = a.estado;
   $('aviso').textContent = a.aviso ? '(aviso ' + a.aviso + ')' : '';
+  // A marca da RN-056 aparece na revisão e não vai à exportação (IMP-012, DEC-238).
+  $('diferenca-confirmada').hidden = !a.diferenca_confirmada;
   $('json').textContent = JSON.stringify(a, null, 2);
   const corpo = $('paginas'); corpo.replaceChildren();
   const campos = $('campos-identificar'); campos.replaceChildren();
@@ -466,6 +469,7 @@ function limpar() {
   $('f-upload').reset();
   for (const id of ['paginas', 'campos-identificar', 'itens', 'divergencias', 'json']) $(id).replaceChildren();
   $('resultado').hidden = true; $('revisao').hidden = true; $('exportacao').hidden = true;
+  $('diferenca-confirmada').hidden = true;
   $('assinatura').selectedIndex = 0;
 }
 
