@@ -90,8 +90,16 @@ export const PAGINA_DEMO = `<!doctype html>
       <button type="submit">Identificar</button>
     </form>
 
+    <section id="divergencia" hidden>
+      <p class="aviso">Este arquivo parece não ser do formulário escolhido. Prosseguir com a análise ou Cancelar?</p>
+      <button type="button" id="divergencia-prosseguir">Prosseguir</button>
+      <button type="button" id="divergencia-cancelar">Cancelar</button>
+      <p class="cota" id="divergencia-remove" hidden></p>
+    </section>
+
     <section id="revisao" hidden>
       <h2>5. Revisão</h2>
+      <p class="aviso" id="diferenca-confirmada" hidden>Arquivo confirmado como diferente do formulário escolhido: a análise seguiu com a versão escolhida.</p>
       <p>Itens em amarelo esperam a sua conferência. <strong>Abrir revisão</strong> mostra o CPF completo (fica auditado).</p>
       <button type="button" id="abrir">Abrir revisão</button>
       <table><thead><tr><th>Campo</th><th>Lido pela IA</th><th>Confiança</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="itens"></tbody></table>
@@ -216,6 +224,8 @@ function mostrar(a) {
   $('resultado').hidden = false;
   $('estado').textContent = a.estado;
   $('aviso').textContent = a.aviso ? '(aviso ' + a.aviso + ')' : '';
+  // A marca da RN-056 aparece na revisão e não vai à exportação (IMP-012, DEC-238).
+  $('diferenca-confirmada').hidden = !a.diferenca_confirmada;
   $('json').textContent = JSON.stringify(a, null, 2);
   const corpo = $('paginas'); corpo.replaceChildren();
   const campos = $('campos-identificar'); campos.replaceChildren();
@@ -247,8 +257,29 @@ function mostrar(a) {
       campos.append(l, i);
     }
   }
-  $('f-identificar').hidden = a.estado !== 'identificacao_pendente';
+  // O aviso ERR-047 não se resolve pelo formulário de identificação: a usuária escolhe Prosseguir ou Cancela.
+  const divergente = a.estado === 'identificacao_pendente' && a.aviso === 'ERR-047';
+  $('f-identificar').hidden = a.estado !== 'identificacao_pendente' || divergente;
+  $('divergencia').hidden = !divergente;
+  $('divergencia-remove').hidden = !divergente || !a.cancelar_remove;
+  $('divergencia-remove').textContent = a.cancelar_remove === 'folhas'
+    ? 'Cancelar remove só as folhas deste pedido e restaura o estado anterior.'
+    : a.cancelar_remove === 'aplicacao'
+      ? 'Cancelar descarta a aplicação inteira, com imagens e valores lidos.'
+      : '';
 }
+
+/** Resposta ao aviso ERR-047: mantém o formulário escolhido ou descarta o que foi enviado (RN-056). */
+async function responderDivergencia(acao) {
+  mensagem();
+  try {
+    mostrar(await chamar('POST', '/applications/' + idDe(aplicacao) + '/form-mismatch', { acao }, true));
+    mensagem(acao === 'prosseguir' ? 'Análise mantida com o formulário escolhido.' : 'Formulário respondido descartado.', true);
+  } catch (err) { mensagem(err.message); }
+}
+
+$('divergencia-prosseguir').addEventListener('click', () => responderDivergencia('prosseguir'));
+$('divergencia-cancelar').addEventListener('click', () => responderDivergencia('cancelar'));
 
 const ACOES = { confirmar: 'confirmar', corrigir: 'corrigir para…', em_branco: 'em branco', ilegivel: 'ilegível', rasurado: 'rasurado', nao_se_aplica: 'não se aplica' };
 const revisavel = (i) => i.estado !== 'pendente_leitura' && i.estado !== 'aguardando_condicao';
@@ -438,6 +469,7 @@ function limpar() {
   $('f-upload').reset();
   for (const id of ['paginas', 'campos-identificar', 'itens', 'divergencias', 'json']) $(id).replaceChildren();
   $('resultado').hidden = true; $('revisao').hidden = true; $('exportacao').hidden = true;
+  $('diferenca-confirmada').hidden = true;
   $('assinatura').selectedIndex = 0;
 }
 

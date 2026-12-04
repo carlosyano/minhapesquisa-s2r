@@ -52,6 +52,11 @@ export interface Config {
   extratorEstrutura?: (contexto: { importacaoId: string; pagina: number }) => ExtratorEstrutura;
   /** Destino do log operacional (sem dado pessoal, RN-028); padrão: saída de erro. */
   log?: (linha: string) => void;
+  /** Pasta do `eliminacoes.log` append-only (DEC-120); sem ela, o arquivo não é gravado. */
+  pastaEliminacoes?: string;
+  /** Pasta de dados locais e de backup (DEC-113, DEC-120); usadas para localizar o `eliminacoes.log`. */
+  pastaDados?: string;
+  pastaBackup?: string;
 }
 
 /** O que o identificador simulado precisa para o padrão da DEC-216; nada disso vai ao provedor. */

@@ -53,13 +53,17 @@ interface RespostaPagina {
 interface IdentificacaoPagina {
   pagina: number | null;
   confianca: number;
+  /** Códigos das perguntas reconhecidas na folha (DEC-241, IMP-012). */
+  perguntas: string[];
   custoUsd: number;
 }
+/** Entrada da identificação desde o IMP-012 (DEC-241 (2)): por pergunta, o código e o enunciado. */
+type PerguntasIdentificacao = Record<number, { codigo: string; enunciado: string }[]>;
 const pg = (s: CampoSchema, procurar = false, pagina = 1): GabaritoPagina => ({ ...s, pagina, procurar_assinatura: procurar });
 const lerPagina = (a: AdaptadorClaude, img: Buffer, g: GabaritoPagina): Promise<RespostaPagina> =>
   (a as unknown as { lerPagina(i: Buffer, g: GabaritoPagina): Promise<RespostaPagina> }).lerPagina(img, g);
-const identificarPagina = (a: AdaptadorClaude, img: Buffer, perguntasPorPagina: Record<number, string[]>): Promise<IdentificacaoPagina> =>
-  (a as unknown as { identificarPagina(i: Buffer, p: Record<number, string[]>): Promise<IdentificacaoPagina> }).identificarPagina(img, perguntasPorPagina);
+const identificarPagina = (a: AdaptadorClaude, img: Buffer, perguntasPorPagina: PerguntasIdentificacao): Promise<IdentificacaoPagina> =>
+  (a as unknown as { identificarPagina(i: Buffer, p: PerguntasIdentificacao): Promise<IdentificacaoPagina> }).identificarPagina(img, perguntasPorPagina);
 
 /** Página inteira sintética (A4 a 150 dpi, como as digitalizações dos testes), com algo escrito. */
 function recorte(): Buffer {
@@ -415,33 +419,43 @@ describe('AdaptadorClaude — leitura da página inteira (DEC-216, DEC-220 (4))'
   });
 });
 
-describe('AdaptadorClaude — identificação da página (DEC-216, RN-037, RN-045)', () => {
-  const PERGUNTAS = { 1: ['NOME', 'PRESSAO'], 2: ['CPF'] };
-  const IDENT = JSON.stringify({ pagina: 2, confianca: 0.91 });
+describe('AdaptadorClaude — identificação da página (DEC-216, RN-037, RN-045, DEC-241)', () => {
+  // Desde o IMP-012 (DEC-241) a entrada leva o código e o enunciado por pergunta e a saída traz
+  // também os códigos reconhecidos; o contrato completo está em identificacao-perguntas.test.ts.
+  const PERGUNTAS: PerguntasIdentificacao = {
+    1: [
+      { codigo: 'NOME', enunciado: 'Nome completo' },
+      { codigo: 'PRESSAO', enunciado: 'Tem pressão alta?' },
+    ],
+    2: [{ codigo: 'CPF', enunciado: 'CPF' }],
+  };
+  const IDENT = JSON.stringify({ pagina: 2, confianca: 0.91, perguntas: ['CPF'] });
 
-  // @trace DEC-216, RN-045
+  // @trace DEC-216, RN-045, DEC-241
   it('uma chamada com a imagem e as perguntas por página, sem região nem valor lido na resposta', async () => {
     const t = transporte(() => mensagem(IDENT));
     const r = await identificarPagina(adaptador(t.fetch), recorte(), PERGUNTAS);
-    expect(r).toMatchObject({ pagina: 2, confianca: 0.91 });
+    expect(r).toMatchObject({ pagina: 2, confianca: 0.91, perguntas: ['CPF'] });
     expect(t.pedidos).toHaveLength(1);
     const corpo = JSON.stringify(t.pedidos[0].corpo);
     expect(corpo).toContain('NOME');
+    expect(corpo).toContain('Nome completo');
     expect(JSON.stringify(t.pedidos[0].corpo.output_config)).not.toContain('regiao');
     expect(t.pedidos[0].corpo.tools ?? []).toHaveLength(0);
   });
 
-  // @trace DEC-178, DEC-216
+  // @trace DEC-178, DEC-216, DEC-241
   it('página nula é válida (não indicada)', async () => {
-    const t = transporte(() => mensagem(JSON.stringify({ pagina: null, confianca: 0.2 })));
+    const t = transporte(() => mensagem(JSON.stringify({ pagina: null, confianca: 0.2, perguntas: [] })));
     expect((await identificarPagina(adaptador(t.fetch), recorte(), PERGUNTAS)).pagina).toBeNull();
   });
 
-  // @trace RN-037, DEC-216
+  // @trace RN-037, DEC-216, DEC-241
   it.each([
-    ['texto lido junto da página', { pagina: 1, confianca: 0.9, texto: 'Maria' }],
-    ['regiões na resposta', { pagina: 1, confianca: 0.9, regioes: {} }],
-    ['página inexistente', { pagina: 9, confianca: 0.9 }],
+    ['texto lido junto da página', { pagina: 1, confianca: 0.9, perguntas: ['NOME'], texto: 'Maria' }],
+    ['regiões na resposta', { pagina: 1, confianca: 0.9, perguntas: ['NOME'], regioes: {} }],
+    ['página inexistente', { pagina: 9, confianca: 0.9, perguntas: [] }],
+    ['código fora da lista enviada', { pagina: 1, confianca: 0.9, perguntas: ['FUMO'] }],
   ])('resposta com %s → ErroLeitura "malformada"', async (_n, corpo) => {
     const t = transporte(() => mensagem(JSON.stringify(corpo)));
     const erro = await identificarPagina(adaptador(t.fetch), recorte(), PERGUNTAS).catch((e: unknown) => e);

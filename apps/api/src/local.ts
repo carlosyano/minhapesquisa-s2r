@@ -104,6 +104,10 @@ export async function montarConfig(
     armazenamento,
     antimalware: new AntimalwareDefender({ pastaTemp: join(pastaTemp(dir), 'varredura') }),
     gerarId: randomUUID,
+    // O `eliminacoes.log` append-only fica no disco de backup, fora do banco e do .mpbak (DEC-120),
+    // para a restauração reaplicar os descartes de folha feitos depois do backup (DEC-242 (4)).
+    pastaDados: dir,
+    pastaBackup: local.pastaBackup,
   };
   if (s.chaveApiAnthropic) {
     const motor = new AdaptadorClaude({ apiKey: s.chaveApiAnthropic, ...(local.ia ?? IA_PADRAO) });
