@@ -411,6 +411,13 @@ def _validar_v14(cfg: dict, erros: list) -> None:
     rp = lim.get("revisao_partes_max")
     if rp is not None and (isinstance(rp, bool) or not isinstance(rp, int) or rp < 1 or rp > 10):
         erros.append("limites.revisao_partes_max deve ser um inteiro de 1 a 10 (ou ausente)")
+    for k in ("revisao_incremental", "parar_no_mesmo_erro"):
+        if lim.get(k) is not None and not isinstance(lim.get(k), bool):
+            erros.append(f"limites.{k} deve ser true ou false (ou ausente)")
+    for k, a, b in (("incremental_max_mudanca_pct", 1, 100), ("leituras_completas_max", 1, 10)):
+        v = lim.get(k)
+        if v is not None and not (isinstance(v, int) and not isinstance(v, bool) and a <= v <= b):
+            erros.append(f"limites.{k} deve ser um inteiro de {a} a {b} (ou ausente)")
     if lim.get("revisao_em_partes") is not None and not isinstance(lim.get("revisao_em_partes"), bool):
         erros.append("limites.revisao_em_partes deve ser true ou false (ou ausente)")
     for p, r in cfg.get("papeis", {}).items():
@@ -881,6 +888,13 @@ class Estado:
     limite_tarefa_usd: float | None = None   # novo teto por tarefa definido pelo PO (/s2r limite)
     chamadas_max: int | None = None          # novo limite de chamadas por tarefa definido pelo PO
     relatorio_ok: bool = False
+    # --- custo da revisão (DL-82 a DL-85)
+    falhas: list = field(default_factory=list)          # falhas seguidas do BUILDER: {origem, impressao, ids, resumo}
+    esgotamento: dict | None = None                     # por que o robô parou e pede decisão do PO
+    gasto_tarefa: float = 0.0                           # US$ do registro desta tarefa (medido ou estimado)
+    cobertura_revisao: dict = field(default_factory=dict)  # arquivo -> hash do diff dele, lido e aprovado pelo REVIEWER
+    leituras_completas: int = 0                         # rodadas do REVIEWER que leram o diff inteiro
+    dividir: bool = False                               # a tarefa foi encerrada com /s2r dividir
     invalidacoes: int = 0                    # 2.0: vezes em que a prévia foi refeita porque o código mudou
 
     def proxima(self) -> dict:
@@ -901,6 +915,8 @@ class Estado:
                    "Escolha: /s2r limite <valor em US$> (define um novo limite e continua; no teto do ciclo, recarregue o crédito "
                    "no fornecedor antes) ou /s2r aguardar (espera o próximo ciclo de cobrança). ")
                 + "O custo ainda não é medido por completo: o sinal vem do erro do fornecedor e do custo que a CLI informa")}
+        if self.bloqueio and self.esgotamento and self.fluxo == "1.4":
+            return {"tipo": "HUMANO", "gate": "ESGOTAMENTO", "pedido": mensagem_esgotamento(self)}
         if self.bloqueio:
             return {"tipo": "HUMANO", "gate": "BLOQUEIO", "pedido": f"{self.bloqueio}. Corrija e comente /s2r retomar"}
         if self.fluxo == "1.4" and self.fase in FASES_V14:
@@ -931,6 +947,88 @@ class Estado:
             pedido += (f". Atenção: o TEST_DESIGNER alterou testes que já existiam: {', '.join(self.testes_modificados)}; "
                        "confira se nenhum teste antigo foi enfraquecido")
         return {"tipo": tipo, "gate": alvo, "pedido": pedido}
+
+
+# ----------------------------------------------------------------------------- esgotamento: o robô para e pede decisão (DL-84)
+_RX_FALHA_TESTE = re.compile(r"^\s*(?:FAIL|✗|×|✖|FALHOU)\s+(\S.*)$", re.M)
+
+
+def _normalizar_erro(txt: str) -> str:
+    """Tira o que muda de uma execução para outra (números, horários, pastas temporárias) para comparar erros."""
+    t = re.sub(r"(/tmp|/home/runner|/var/folders)[^\s:'\"]*", "<pasta>", txt or "")
+    t = re.sub(r"\d+(?:[.,:]\d+)*", "#", t)
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def impressao_erro(texto: str | None, achados: list[str] | None = None) -> tuple[str, list[str]]:
+    """(impressão digital, ids). Dois erros com a mesma impressão são o mesmo erro. Quem compara é o código, nunca a IA.
+    ids = testes que falharam (GREEN) ou achados bloqueantes do revisor; se a lista diminuiu, houve progresso."""
+    if achados is not None:
+        ids = sorted({_normalizar_erro(a)[:300] for a in achados if a.strip()})
+        base = "|".join(ids)
+    else:
+        ids = sorted({_normalizar_erro(m)[:300] for m in _RX_FALHA_TESTE.findall(texto or "")})
+        linhas = [_normalizar_erro(l) for l in (texto or "").splitlines() if l.strip()][:3]
+        base = "|".join(ids) + "||" + "|".join(linhas)
+    return hashlib.sha256(base.encode()).hexdigest()[:16], ids
+
+
+def _registrar_falha(st: "Estado", origem: str, impressao: str, ids: list[str], resumo: str, cfg: dict, parar: bool = True) -> None:
+    """Guarda a falha do BUILDER e aplica a parada antecipada: 2ª falha com o mesmo erro da 1ª para a tarefa (limites.parar_no_mesmo_erro)."""
+    st.falhas.append({"origem": origem, "impressao": impressao, "ids": ids, "resumo": ocultar_segredos(resumo or "", 300)})
+    if not parar or st.fluxo != "1.4" or st.bloqueio or not (cfg.get("limites") or {}).get("parar_no_mesmo_erro", True) or len(st.falhas) < 2:
+        return
+    ant, ult = st.falhas[-2], st.falhas[-1]
+    progresso = bool(ult["ids"]) and set(ult["ids"]) < set(ant["ids"])   # a lista de falhas encolheu: a IA está avançando
+    if ant["impressao"] == ult["impressao"] and ant["origem"] == ult["origem"] and not progresso:
+        st.esgotamento = {"causa": "mesmo_erro", "origem": origem}
+        st.bloqueio = "o robô repetiu o mesmo erro em duas tentativas seguidas"
+
+
+_ETAPA_ORIGEM = {"GREEN": "as verificações automáticas (compilação, testes, segurança)", "REVISAO": "a revisão do código"}
+
+
+def mensagem_esgotamento(st: "Estado") -> str:
+    """Texto em português simples para o PO quando o robô esgota as tentativas (DL-84). Gerado por código, nunca pela IA."""
+    e = st.esgotamento or {}
+    causa = e.get("causa")
+    if causa == "leituras_completas":
+        topo = (f"O revisor já leu o código inteiro {e.get('leituras')} vezes (limite {e.get('limite')}) e a mudança continua "
+                "grande demais para uma correção pequena. Reler tudo de novo custaria outra rodada completa.")
+    elif causa == "mesmo_erro":
+        topo = "O robô tentou 2 vezes e falhou com o mesmo erro nas duas. Uma terceira tentativa, sem nada diferente, tende a repetir o resultado."
+    else:
+        topo = f"O robô esgotou as tentativas ({len(st.falhas)} falhas) sem conseguir resolver."
+    linhas = [topo, ""]
+    if st.falhas:
+        linhas.append("**O que o robô tentou:**")
+        for i, f in enumerate(st.falhas[-3:], 1):
+            linhas.append(f"- Tentativa {i}, em {_ETAPA_ORIGEM.get(f['origem'], f['origem'])}: {f['resumo'] or 'sem detalhe registrado'}")
+        linhas.append("")
+    if st.gasto_tarefa:
+        linhas.append(f"Já foram gastos US$ {st.gasto_tarefa:.2f} nesta tarefa (valor medido ou estimado; veja a tabela de custos no painel).")
+    repetido = causa in ("mesmo_erro", "leituras_completas")
+    linhas.append("")
+    linhas.append("**Minha recomendação:** " + (
+        "dividir a tarefa em partes menores ou cancelar. O mesmo erro se repetiu, então insistir só gasta mais."
+        if repetido else "tentar de novo só se algo mudou (por exemplo, mais limite de gasto); se os erros se repetirem, dividir ou cancelar."))
+    linhas += ["", "**Suas opções:**"]
+    if not repetido:
+        linhas.append("- `/s2r retomar`: dá mais tentativas ao robô. Só vale se algo mudou desde a última falha; sem mudança, o resultado tende a ser o mesmo.")
+    linhas += [
+        "- `/s2r dividir`: encerra esta tarefa e deixa registrado o pedido para dividi-la em tarefas menores (o que foi feito fica guardado na branch).",
+        "- `/s2r cancelar`: encerra a tarefa. **O que se perde:** o dinheiro já gasto não volta e nada entra na versão oficial. "
+        "**O que se mantém:** a branch com o que foi construído (sem apagar), o registro e os aceites já dados, que não valem para um pedido novo.",
+        "",
+        "**Aceitar o risco:** não está disponível aqui. O que falhou é compilação, teste, segurança ou achado bloqueante do revisor; "
+        "seguir assim seria entregar algo que não funciona ou é inseguro, e isso não é um risco que o PO possa aceitar.",
+    ]
+    if st.mutacao_abaixo:
+        linhas[-1] += " (Exceção: a meta de teste de mutação abaixo do esperado vira risco moderado para você decidir na lista de riscos, como sempre.)"
+    pend = [a for f in st.falhas[-1:] for a in (f.get("ids") if f["origem"] == "REVISAO" else [])]
+    if pend:
+        linhas += ["", "**Pendências do revisor que ficaram abertas:**"] + [f"- {a[:240]}" for a in pend[:8]]
+    return "\n".join(linhas)
 
 
 FASES_V14 = ("REVISADO", "ACEITE_PO", "ACEITE_OK", "RELATORIO", "RISCOS", "RISCO_A", "MITIGACAO_ESGOTADA")
@@ -1089,9 +1187,15 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                                        f"{d.get('diff_caracteres')} caracteres e o limite é {MAX_DIFF}. Arquivos que ficaram "
                                        f"de fora: {lista}. Dividir a tarefa em fatias menores é o caminho mais seguro; "
                                        "para aceitar assim mesmo, comente /s2r retomar (ou /s2r rejeitar codigo <motivo>)")
+                    if d.get("modo", "completa") == "completa":
+                        st.leituras_completas += 1
+                    st.cobertura_revisao.update(d.get("cobertura") or {})
                     if d["veredito"] == "BLOQUEADO":
                         st.tentativas["BUILDER"] += 1
                         st.feedback = "O REVIEWER bloqueou o código. Corrija os achados de revisao-codigo.md."
+                        ach = list(d.get("achados_bloqueantes") or [])
+                        imp, ids = impressao_erro(None, ach)
+                        _registrar_falha(st, "REVISAO", imp, ids, "; ".join(a[:140] for a in ach[:3]) or "o revisor bloqueou o código", cfg)
             elif t == "EVIDENCIA":
                 if d["etapa"] == "RED":
                     avancar("TESTES", ("RED_OK" if cfg.get("aprovar_testes") else "L2") if d["ok"] else "L1")
@@ -1111,6 +1215,9 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     else:
                         st.tentativas["BUILDER"] += 1
                         st.feedback = "GREEN falhou:\n" + d["resumo"]
+                        imp, ids = impressao_erro(d["resumo"])
+                        _registrar_falha(st, "GREEN", imp, ids, d["resumo"].replace("\n", " "), cfg,
+                                         parar="MUTACAO" not in d["resumo"])   # mutação abaixo da meta tem regra própria (3 tentativas, depois risco moderado)
             elif t == "PREVIA_PUBLICADA":
                 avancar("REVISADO", "ACEITE_PO")
                 st.previa_hash, st.previa_url = d["hash_codigo"], d.get("url")
@@ -1137,7 +1244,12 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     st.feedback = ("A regra de código recalculou os riscos e o risco que você devia mitigar continua: "
                                    + "; ".join(d.get("restantes", [])) + ". Mitigue de verdade: a máquina confere de novo.")
             elif t == "CUSTO":
-                pass  # só alimenta a soma do ciclo (gasto_do_ciclo)
+                if d.get("usd") is not None:
+                    st.gasto_tarefa = round(st.gasto_tarefa + float(d["usd"]), 4)   # alimenta também a soma do ciclo (gasto_do_ciclo)
+            elif t == "ESGOTAMENTO":
+                st.esgotamento = {k: v for k, v in d.items() if k != "motivo"}
+                st.bloqueio = d.get("motivo") or "o robô parou e pede a decisão do PO"
+                st.ultimo_erro = None
             elif t == "TETO_ATINGIDO":
                 if st.fluxo == "1.4":
                     st.teto = {"papel": d["papel"], "motivo": d["motivo"][:400], "escopo": d.get("escopo", "ciclo")}
@@ -1226,6 +1338,9 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     st.feedback = f"O PO corrigiu os testes aprovados ({d['motivo']}). Não os altere; ajuste só o código."
                 elif acao == "RETOMAR":
                     st.bloqueio, st.tentativas, st.teto = None, Counter(), None
+                    st.falhas, st.esgotamento, st.leituras_completas = [], None, 0
+                elif acao == "DIVIDIR":
+                    st.fase, st.dividir = "CANCELADA", True
                 elif acao == "CANCELAR":
                     st.fase = "CANCELADA"
             elif t == "COMANDO_RECUSADO":
@@ -1233,11 +1348,14 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
             if st.fase not in ("CANCELADA", "FORA_DO_ESCOPO"):
                 for papel, n in st.tentativas.items():
                     if n >= limite and not st.bloqueio:
+                        if papel == "BUILDER" and st.falhas and not st.esgotamento:
+                            st.esgotamento = {"causa": "tentativas", "papel": papel}
                         st.bloqueio = f"{papel} atingiu o limite de {limite} tentativas"
                         if st.ultimo_erro:
                             st.bloqueio += f". Último motivo de recusa: {ocultar_segredos(st.ultimo_erro, 800)}"
             if t == "DECISAO" and d["acao"] == "RETOMAR":
                 st.bloqueio = None
+                st.esgotamento = None
     except (ErroFL, KeyError) as ex:
         st.bloqueio = f"registro inconsistente: {ex}"
         return st
@@ -1713,6 +1831,82 @@ def custo_da_saida(texto: str | None) -> float | None:
     return None
 
 
+CARACTERES_POR_TOKEN = 4   # aproximação grosseira, declarada como estimativa
+
+
+def registro_de_custo(cfg: dict, nx: dict, usd: float | None, rodada: int, chars_in: int | None, chars_out: int | None) -> dict:
+    """Evento CUSTO completo (DL-83): custo medido (a CLI informou), estimado (tabela de preços do config.json e tamanho do
+    que foi enviado e recebido) ou não medido. Estimativa nunca é apresentada como medida."""
+    origem = "medido" if usd is not None else "nao_medido"
+    preco = ((cfg.get("orcamento") or {}).get("precos_referencia") or {}).get(nx.get("modelo") or "")
+    if usd is None and preco and chars_in is not None and chars_out is not None:
+        try:
+            usd = round((chars_in / CARACTERES_POR_TOKEN) * float(preco["entrada_usd_por_mtok"]) / 1e6
+                        + (chars_out / CARACTERES_POR_TOKEN) * float(preco["saida_usd_por_mtok"]) / 1e6, 4)
+            origem = "estimado"
+        except (KeyError, TypeError, ValueError):
+            usd = None
+    return {"papel": nx["papel"], "alvo": nx.get("alvo"), "fornecedor": nx["fornecedor"], "modelo": nx["modelo"], "usd": usd,
+            "origem": origem, "rodada": rodada, "caracteres_enviados": chars_in, "caracteres_recebidos": chars_out}
+
+
+def rodada_do_papel(tarefa_dir: str, papel: str, alvo: str | None = None) -> int:
+    """Quantas vezes este papel (e alvo) já entregou, aceita ou recusada, nesta tarefa: é a rodada da chamada atual."""
+    return sum(1 for e in Registro(tarefa_dir).eventos()
+               if e["evento"] in ("ENTREGA_ACEITA", "ENTREGA_RECUSADA") and e["dados"].get("papel") == papel
+               and (alvo is None or e["dados"].get("alvo") == alvo))
+
+
+def tabela_custos(tarefa_dir: str) -> str:
+    """Tabela 'Custo desta tarefa' por papel e rodada (DL-83), só do registro."""
+    evs = Registro(tarefa_dir).eventos()
+    linhas: dict[tuple, dict] = {}
+    for e in evs:
+        if e["evento"] != "CUSTO":
+            continue
+        d = e["dados"]
+        k = (f"{d.get('papel')} ({d['alvo']})" if d.get("alvo") else d.get("papel"), d.get("rodada") or 0)
+        r = linhas.setdefault(k, {"modelo": d.get("modelo"), "chamadas": 0, "usd": 0.0, "medido": False, "origens": set(), "env": 0, "rec": 0})
+        r["chamadas"] += 1
+        r["origens"].add(d.get("origem") or ("medido" if d.get("usd") is not None else "nao_medido"))
+        if d.get("usd") is not None:
+            r["usd"] += float(d["usd"])
+        r["env"] += d.get("caracteres_enviados") or 0
+        r["rec"] += d.get("caracteres_recebidos") or 0
+    if not linhas:
+        return "(sem custo registrado ainda)"
+    resultado: dict[tuple, str] = {}
+    cont: Counter = Counter()
+    for i, e in enumerate(evs):
+        if e["evento"] in ("ENTREGA_ACEITA", "ENTREGA_RECUSADA"):
+            p = e["dados"].get("papel")
+            if e["dados"].get("alvo"):
+                p = f"{p} ({e['dados']['alvo']})"
+            cont[p] += 1
+            if e["evento"] == "ENTREGA_RECUSADA":
+                res = "entrega recusada"
+            elif p == "REVIEWER (codigo)":
+                res = f"{e['dados'].get('veredito')}, {len(e['dados'].get('achados_bloqueantes') or [])} achado(s) bloqueante(s), leitura {e['dados'].get('modo', 'completa')}"
+            elif p.startswith("REVIEWER"):
+                res = str(e["dados"].get("veredito"))
+            elif p.startswith("BUILDER"):
+                prox = next((x for x in evs[i + 1:] if x["evento"] == "EVIDENCIA" and x["dados"].get("etapa") == "GREEN"), None)
+                res = "verificações automáticas ok" if prox and prox["dados"].get("ok") else ("verificações automáticas falharam" if prox else "entregue")
+            else:
+                res = "entregue"
+            resultado[(p, cont[p])] = res
+    rot = {"medido": "medido", "estimado": "estimado", "nao_medido": "não medido"}
+    out = ["| Papel | Rodada | Modelo | Chamadas | Custo (US$) | Origem | Resultado |", "|---|---|---|---|---|---|---|"]
+    for (papel, rod), r in sorted(linhas.items(), key=lambda x: (str(x[0][0]), x[0][1])):
+        orig = " + ".join(rot[o] for o in sorted(r["origens"]))
+        custo = f"{r['usd']:.2f}" if r["usd"] or "nao_medido" not in r["origens"] or len(r["origens"]) > 1 else "—"
+        out.append(f"| {papel} | {rod} | {r['modelo']} | {r['chamadas']} | {custo} | {orig} | {resultado.get((papel, rod), '')} |")
+    tot = sum(r["usd"] for r in linhas.values())
+    out.append(f"\nTotal registrado: US$ {tot:.2f}. Linhas 'não medido' não têm valor porque a ferramenta não informa o custo "
+               "e o config.json não tem preço de referência para o modelo; 'estimado' vem do tamanho do que foi enviado e recebido.")
+    return "\n".join(out)
+
+
 def inicio_do_ciclo(cfg: dict, hoje: datetime | None = None) -> str:
     """Data (ISO) em que começou o ciclo de cobrança atual: o último 'ciclo_dia' (padrão 1)."""
     hoje = hoje or datetime.now(timezone.utc)
@@ -1744,7 +1938,7 @@ def limite_vigente(cfg: dict, st: "Estado", papel: str) -> float | None:
 
 
 # ----------------------------------------------------------------------------- decisões humanas
-RE_CMD = re.compile(r"^/s2r\s+(aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|testes-corrigidos)\b(.*)$", re.M)
+RE_CMD = re.compile(r"^/s2r\s+(aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|testes-corrigidos|dividir)\b(.*)$", re.M)
 RE_ACEITE = re.compile(r"^/s2r\s+aceite\s+(\S+)\s+(atende|nao-atende)\b(.*)$", re.M)
 CMDS_V14 = ("aceite", "aceitar", "nao-aceitar", "seguir", "limite", "aguardar", "nova-previa", "refazer-riscos")
 ASSOCIACOES_OK = ("OWNER", "MEMBER", "COLLABORATOR")
@@ -1826,6 +2020,10 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
         dados.update({"acao": "REJEITAR", "gate": "L1", "alvo": alvo, "motivo": motivo[:2000]})
     elif cmd == "retomar":
         dados.update({"acao": "RETOMAR"})
+    elif cmd == "dividir":
+        if st.fase in ("CANCELADA", "FORA_DO_ESCOPO"):
+            raise ErroFL(f"a tarefa já está encerrada (fase {st.fase})")
+        dados.update({"acao": "DIVIDIR"})
     else:
         dados.update({"acao": "CANCELAR"})
     return Registro(tarefa_dir).anexar("DECISAO", dados)
@@ -2053,6 +2251,7 @@ def processar_comentarios(tarefa_dir: str, cfg: dict, comentarios: list[dict], r
 
 DESCRICAO_ACAO = {
     "APROVAR": "aprovação", "REJEITAR": "rejeição", "RETOMAR": "retomada da tarefa", "CANCELAR": "cancelamento da tarefa",
+    "DIVIDIR": "encerramento da tarefa para dividi-la em tarefas menores",
     "ACEITE_CA": "aceite de critério na prévia", "ACEITAR_RISCOS": "aceitação de riscos", "ACEITAR_RISCO": "aceitação de risco",
     "NAO_ACEITAR": "recusa de risco (a IA vai tentar mitigar)", "SEGUIR": "decisão de seguir com o risco que sobrou",
     "LIMITE": "novo limite de gasto", "AGUARDAR": "espera pelo próximo ciclo de cobrança",
@@ -2113,10 +2312,22 @@ def resumo_final(tarefa_dir: str, cfg: dict) -> str:
     evs = Registro(tarefa_dir).eventos()
     st = estado(tarefa_dir, cfg)
     ult = evs[-1] if evs else None
-    return ("**Spec2Run Light, tarefa encerrada:** a tarefa foi cancelada. O registro completo continua na branch da tarefa "
+    base = ("**Spec2Run Light, tarefa encerrada:** a tarefa foi cancelada. O registro completo continua na branch da tarefa "
             f"(fase final: {st.fase}). Eventos: {len(evs)}"
             + (f"; selo do registro (hash da cadeia): `{ult['hash']}`" if ult else "")
             + ". O pedido de mesclagem foi fechado e a prévia, se houver, é derrubada.")
+    if st.dividir:
+        base += ("\n\n**Pedido para dividir (comando /s2r dividir):** esta tarefa era grande demais para o robô concluir. "
+                 "Abra novas issues menores, uma por vez, cada uma com um só resultado que você consiga testar sozinho.")
+        prev = []
+        try:
+            prev = [l[2:].strip() for l in _secoes(ler(os.path.join(tarefa_dir, "design.md"))).get("arquivos previstos", [])
+                    if re.match(r"^- \S", l)]
+        except (OSError, ErroFL):
+            pass
+        if prev:
+            base += "\n\nO design previa estes arquivos; use-os para separar o trabalho em grupos:\n" + "\n".join(f"- {p}" for p in prev[:20])
+    return base
 
 
 def _iso(t: str) -> str:
@@ -2289,15 +2500,55 @@ def dividir_diff(diff: str, testes_globs: list[str] | None, limite: int, maximo:
     return partes, nao_lidos, len(diff)
 
 
-def plano_revisao(diff: str, cfg: dict) -> dict | None:
+SEMPRE_COMPLETA_PADRAO = ["package.json", "package-lock.json", "**/package.json", ".spec2run/**", "contracts/**", "**/config*.json"]
+
+
+def hash_diff_arquivo(bloco: str) -> str:
+    return hashlib.sha256(bloco.encode()).hexdigest()[:20]
+
+
+def revisao_incremental(cfg: dict) -> bool:
+    """DL-82: depois da primeira leitura completa, o REVIEWER relê só o que mudou (limites.revisao_incremental, padrão true)."""
+    return revisao_em_partes(cfg) and bool((cfg.get("limites") or {}).get("revisao_incremental", True))
+
+
+def plano_revisao(diff: str, cfg: dict, cobertura: dict | None = None, leituras_completas: int = 0) -> dict | None:
     """Plano da revisão do código. None = fluxo antigo (uma chamada, lista de não lidos como na 1.1).
-    Com plano, `partes` tem 0 ou 1 elemento = uma chamada só; 2 ou mais = revisão em partes."""
+    Com plano, `partes` tem 0 ou 1 elemento = uma chamada só; 2 ou mais = revisão em partes.
+
+    Incremental (DL-82): arquivo cujo diff tem o mesmo hash de uma leitura já aprovada não é reenviado e continua
+    contando como lido. Volta à leitura completa se a mudança passa de limites.incremental_max_mudanca_pct do diff,
+    se toca arquivo de configuração ou contrato, ou se não há cobertura. Quem decide é o código, nunca a IA.
+    Leitura completa além de limites.leituras_completas_max (padrão 2) para antes de gastar: `parar` traz o motivo."""
     if not revisao_em_partes(cfg):
         return None
-    partes, nao_lidos, total = dividir_diff(diff, cfg["testes"]["globs"], max_diff(cfg), max_partes(cfg))
-    return {"limite": max_diff(cfg), "max_partes": max_partes(cfg), "total_caracteres": total, "nao_lidos": nao_lidos,
-            "partes": [{k: p[k] for k in ("n", "arquivos", "caracteres", "mudancas")} for p in partes],
-            "textos": [p["texto"] for p in partes]}
+    lim = cfg.get("limites") or {}
+    blocos = _blocos_do_diff(diff)
+    hashes = {n: hash_diff_arquivo(b) for n, b in blocos}
+    cobertos, mudados = [], blocos
+    modo = "completa"
+    if revisao_incremental(cfg) and cobertura:
+        ok = [n for n, b in blocos if cobertura.get(n) == hashes[n]]
+        mud = [(n, b) for n, b in blocos if n not in ok]
+        total = sum(len(b) for _, b in blocos) or 1
+        pct = int(lim.get("incremental_max_mudanca_pct", 50))
+        sempre = lim.get("incremental_sempre_completo", SEMPRE_COMPLETA_PADRAO)
+        if ok and mud and sum(len(b) for _, b in mud) * 100 <= pct * total and not any(casa(n, sempre) for n, _ in mud):
+            cobertos, mudados, modo = ok, mud, "incremental"
+    texto = "".join(b for _, b in mudados)
+    partes, nao_lidos, _ = dividir_diff(texto, cfg["testes"]["globs"], max_diff(cfg), max_partes(cfg))
+    blocos_por_nome = dict(blocos)
+    for p in partes:
+        p["hashes"] = {n: hashes[n] for n in p["arquivos"]}
+    plano = {"limite": max_diff(cfg), "max_partes": max_partes(cfg), "total_caracteres": len(diff), "nao_lidos": nao_lidos,
+             "modo": modo, "cobertos": cobertos,
+             "partes": [{k: p[k] for k in ("n", "arquivos", "caracteres", "mudancas", "hashes")} for p in partes],
+             "textos": [p["texto"] for p in partes]}
+    maximo = int(lim.get("leituras_completas_max", 2))
+    if modo == "completa" and revisao_incremental(cfg) and leituras_completas >= maximo and cobertura is not None:
+        plano["parar"] = {"causa": "leituras_completas", "leituras": leituras_completas, "limite": maximo,
+                          "motivo": f"o revisor já leu o código inteiro {leituras_completas} vezes (limite {maximo})"}
+    return plano
 
 
 def chamadas_livres(cfg: dict, st: "Estado", tarefa_dir: str) -> int | None:
@@ -2381,6 +2632,8 @@ def consolidar_revisao(tarefa_dir: str, plano: dict) -> dict:
     rev += ["", "## Achados"] + (achados or ["(nenhum)"])
     if nao_lidos:
         rev += ["", "## Não lido (nenhuma parte recebeu estes arquivos)"] + [f"- {x}" for x in nao_lidos]
+    if plano.get("cobertos"):
+        rev += ["", "## Já lidos e aprovados em rodada anterior (não mudaram; não foram reenviados)"] + [f"- {x}" for x in plano["cobertos"]]
     rev += ["", f"VEREDITO: {final}", ""]
     cap = 900
     while True:
@@ -2402,8 +2655,38 @@ def consolidar_revisao(tarefa_dir: str, plano: dict) -> dict:
         f.write("\n".join(rev))
     with open(os.path.join(tarefa_dir, "parecer-l4.md"), "w", encoding="utf-8") as f:
         f.write(par)
-    return {"veredito": final, "partes": [{"n": p["n"], "arquivos": p["arquivos"], "caracteres": p["caracteres"],
+    cobertura = {}
+    for p in partes:
+        if vered[p["n"]] == "APROVADO":
+            cobertura.update(p.get("hashes") or {})
+    return {"veredito": final, "cobertura": cobertura, "partes": [{"n": p["n"], "arquivos": p["arquivos"], "caracteres": p["caracteres"],
                                           "veredito": vered[p["n"]]} for p in partes]}
+
+
+def texto_incremental(plano: dict, n: int, anteriores: str) -> str:
+    """Revisão incremental (DL-82): o que o REVIEWER recebe nesta rodada e o que ele não vê."""
+    total = len(plano["partes"])
+    minha = next(p for p in plano["partes"] if p["n"] == n)
+    linhas = [f"Esta é uma RE-REVISÃO INCREMENTAL (parte {n} de {total} desta rodada). O código já foi lido e aprovado por você em "
+              "rodada anterior; depois disso o construtor corrigiu apenas alguns arquivos. Em DIFF_DA_TAREFA você recebe só os "
+              "arquivos que MUDARAM (ou que nunca foram aprovados).", "",
+              "Arquivos desta parte: " + ", ".join(minha["arquivos"]), "",
+              "Arquivos que NÃO mudaram e já foram aprovados (você NÃO os vê agora; estão nesta lista só para você saber que existem): "
+              + (", ".join(plano["cobertos"][:60]) or "nenhum")]
+    if total > 1:
+        linhas.append("Arquivos das outras partes desta rodada: " + "; ".join(
+            f"parte {p['n']}: " + ", ".join(p["arquivos"]) for p in plano["partes"] if p["n"] != n))
+    if plano.get("nao_lidos"):
+        linhas.append("Sem parte (grandes demais; ninguém os lerá): " + ", ".join(plano["nao_lidos"]))
+    linhas += ["", "Regras:",
+               "- Confira primeiro se cada achado anterior (anexo ACHADOS_ANTERIORES) foi resolvido nos arquivos que você recebeu.",
+               "- Procure defeito novo introduzido pela correção. Se a correção parece depender de algo nos arquivos que você não vê, "
+               "escreva `- [ALTO] <arquivo>: o que precisaria ser garantido` e não bloqueie por hipótese.",
+               "- O seu VEREDITO e o seu parecer valem para os arquivos desta parte; a máquina junta tudo e só aprova se cada arquivo do diff "
+               "atual estiver coberto por uma leitura aprovada."]
+    if anteriores.strip():
+        linhas += ["", "ACHADOS_ANTERIORES (revisão da rodada passada, para conferência):", anteriores.strip()[:6000]]
+    return "\n".join(linhas)
 
 
 def texto_da_parte(plano: dict, n: int) -> str:
@@ -2454,7 +2737,11 @@ def montar_prompt(repo: str, tarefa_dir: str, papel: str, alvo: str, cfg: dict, 
         if parte is not None:
             if not plano or not any(p["n"] == parte for p in plano["partes"]):
                 raise ErroFL(f"parte {parte} não existe no plano da revisão")
-            anexo("PARTE_DA_REVISAO", texto_da_parte(plano, parte))
+            if plano.get("modo") == "incremental":
+                ant = os.path.join(tarefa_dir, "revisao-codigo.md")
+                anexo("PARTE_DA_REVISAO", texto_incremental(plano, parte, ler(ant) if os.path.isfile(ant) else ""))
+            else:
+                anexo("PARTE_DA_REVISAO", texto_da_parte(plano, parte))
             nao_lidos = []   # o que ficou fora do diff desta parte está descrito em PARTE_DA_REVISAO
         anexo("DIFF_DA_TAREFA", texto + (
             "\n[ARQUIVOS NÃO INCLUÍDOS POR TAMANHO, você NÃO os viu: " + ", ".join(nao_lidos) + "]" if nao_lidos else ""))
