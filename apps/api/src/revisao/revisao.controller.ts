@@ -471,8 +471,8 @@ export class RevisaoController {
         // Se o aviso já era ERR-047 quando o pedido começou e o Prosseguir venceu a corrida, o
         // resolverDivergencia falha na gravação condicional com 409 ERR-018.
         if (antes?.aviso === 'ERR-047' || a.aviso === 'ERR-047') {
-          // O motivo do descarte não é gravado no Cancelar do aviso (DEC-242 (7)).
-          const d = await resolverDivergencia(this.n, tx, s, id, 'cancelar');
+          // No envio inicial o motivo é gravado; no Cancelar parcial não (DEC-242 (7)).
+          const d = await resolverDivergencia(this.n, tx, s, id, 'cancelar', corpo.motivo);
           apagar.push(...d.apagar);
           eliminacoes.push(...d.eliminacoes);
           return { status: 200, recursoId: id };

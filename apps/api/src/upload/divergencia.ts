@@ -129,7 +129,7 @@ async function prosseguir(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDive
  * as folhas do pedido, restaura o estado anterior e registra um `descarte_pagina` por folha. Devolve
  * as chaves de armazenamento a apagar fora da transação.
  */
-async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDivergencia): Promise<ResultadoDivergencia> {
+async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDivergencia, motivo: string | null): Promise<ResultadoDivergencia> {
   const agora = n.agora();
   const aplicar = async () => {
     const r = await linhas(
@@ -153,9 +153,10 @@ async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDiverg
       sql`UPDATE item_resposta SET valor_ia = NULL, valor_final = NULL, confianca = NULL WHERE aplicacao_id = ${a.id} RETURNING id`,
     );
     await tx.execute(sql`UPDATE tarefa_leitura SET situacao = 'cancelada' WHERE aplicacao_id = ${a.id} AND situacao = 'pendente'`);
-    // O motivo do `discardApplication` não é gravado no Cancelar do aviso (DEC-242 (7)).
+    // O motivo só é gravado quando o pedido é um `discardApplication` que vai a `descartada`
+    // (DEC-242 (7)); o Cancelar de `resolveFormMismatch` não tem motivo.
     await tx.execute(sql`
-      UPDATE aplicacao SET estado = 'descartada', aviso = NULL, motivo_descarte = NULL,
+      UPDATE aplicacao SET estado = 'descartada', aviso = NULL, motivo_descarte = ${n.cifrar(motivo)},
                            local_aplicacao = NULL, data_aplicacao = NULL, cpf_hash = NULL, manter_cadastro = NULL,
                            respondente_anterior_id = NULL, cpf_exibido_em = NULL,
                            aviso_anterior = NULL, versao_anterior_id = NULL, data_anterior = NULL, local_anterior = NULL,
@@ -211,11 +212,12 @@ export async function resolverDivergencia(
   ator: SessaoAtiva,
   aplicacaoId: string,
   acao: 'prosseguir' | 'cancelar',
+  motivo: string | null = null,
 ): Promise<ResultadoDivergencia> {
   const a = await carregar(tx, aplicacaoId);
   if (acao === 'prosseguir') {
     await prosseguir(n, tx, ator, a);
     return { apagar: [], eliminacoes: [] };
   }
-  return cancelar(n, tx, ator, a);
+  return cancelar(n, tx, ator, a, motivo);
 }
