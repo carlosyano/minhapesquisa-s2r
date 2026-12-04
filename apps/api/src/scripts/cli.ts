@@ -395,17 +395,31 @@ async function cmdRestaurar(args: string[]): Promise<SaidaScript> {
     // `eliminacoes.log` (fora do .mpbak) antes de reabrir o banco, para as folhas descartadas no
     // Cancelar do ERR-047 não ressuscitarem (DEC-120, DEC-242 (4), Q-139). Idempotente.
     const desde = dataDoBackup(basename(arquivo)) ?? new Date(0);
-    await comNucleo(dir, local, async (n) => {
+    const falhasAoApagar = await comNucleo(dir, local, async (n) => {
       const apagar = await n.banco.manutencao((tx) => reaplicarEliminacoes(n, tx, desde));
-      for (const chave of apagar) await n.config.armazenamento.apagar(chave);
+      // Uma falha ao apagar não pode abortar as demais: as linhas já saíram do banco e a reaplicação
+      // é idempotente, então as imagens restantes ficariam órfãs. Conta e avisa sem dado pessoal.
+      let falhas = 0;
+      for (const chave of apagar) {
+        try {
+          await n.config.armazenamento.apagar(chave);
+        } catch {
+          falhas++;
+        }
+      }
+      if (falhas) n.log(`restauracao_imagem_erro falhas=${falhas}`);
+      return falhas;
     });
     return {
-      codigo: 0,
+      codigo: falhasAoApagar ? 1 : 0,
       saida:
         'Restauração concluída. Os descartes de folha registrados fora do notebook depois do backup ' +
         'foram reaplicados (DEC-062, DEC-120, DEC-242 (4)). Reaplique manualmente as demais ' +
         'eliminações (eliminação de respondente, anonimização de reabertura e descarte de aplicação) ' +
-        'registradas depois do backup: o eliminacoes.log só guarda o descarte de folha.',
+        'registradas depois do backup: o eliminacoes.log só guarda o descarte de folha.' +
+        (falhasAoApagar
+          ? `\nAviso: ${falhasAoApagar} imagem(ns) não pôde(ram) ser apagada(s) do armazenamento; verifique o disco e remova manualmente.`
+          : ''),
     };
   } finally {
     await rm(tmp, { recursive: true, force: true });

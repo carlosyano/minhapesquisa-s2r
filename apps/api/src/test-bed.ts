@@ -53,11 +53,6 @@ Nucleo.prototype.decifrar = function (this: Nucleo, valor: string | null) {
   registrarNucleo(this);
   return decifrarOriginal.call(this, valor);
 };
-const logOriginal = Nucleo.prototype.log;
-Nucleo.prototype.log = function (this: Nucleo, texto: string) {
-  registrarNucleo(this);
-  return logOriginal.call(this, texto);
-};
 
 // Captura o armazenamento em memória criado pelo harness original.
 function registrarArmazenamento(a: ArmazenamentoEmMemoria): ArmazenamentoEmMemoria {
@@ -185,12 +180,15 @@ export async function criarHarness(): Promise<Base & { backup: { fazer(): Promis
     const chamadas = await base.identificador.chamadas(aplicacaoId);
     return chamadas.map((c) => ({
       ...c,
+      // O contrato expõe só os códigos por página; a lista completa (código e enunciado) continua
+      // visível em `entrada` e aqui, para a minimização não depender da redução.
       perguntas: Object.fromEntries(
         Object.entries(c.perguntas as unknown as Record<string, (string | { codigo: string })[]>).map(([pagina, ps]) => [
           pagina,
           ps.map((p) => (typeof p === 'string' ? p : p.codigo)),
         ]),
       ),
+      perguntas_completas: c.perguntas,
     })) as unknown as typeof chamadas;
   };
 

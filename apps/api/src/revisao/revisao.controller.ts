@@ -457,6 +457,9 @@ export class RevisaoController {
     const apagar: string[] = [];
     const eliminacoes: LinhaEliminacao[] = [];
     const r = await this.n.comAtor(s, async (tx) => {
+      // A transação pode ser repetida; as listas são preenchidas de novo a cada tentativa.
+      apagar.length = 0;
+      eliminacoes.length = 0;
       // Lido antes da trava para distinguir o perdedor de uma corrida com o Prosseguir (que já vê o
       // aviso novo sob a trava) de um descarte posterior legítimo (CA-075, ex. 9; RN-056, item 4).
       const antes = ehUuid(id) ? await linha<{ aviso: string | null }>(tx, sql`SELECT aviso FROM aplicacao WHERE id = ${id}`) : undefined;
@@ -468,7 +471,8 @@ export class RevisaoController {
         // Se o aviso já era ERR-047 quando o pedido começou e o Prosseguir venceu a corrida, o
         // resolverDivergencia falha na gravação condicional com 409 ERR-018.
         if (antes?.aviso === 'ERR-047' || a.aviso === 'ERR-047') {
-          const d = await resolverDivergencia(this.n, tx, s, id, 'cancelar', corpo.motivo);
+          // O motivo do descarte não é gravado no Cancelar do aviso (DEC-242 (7)).
+          const d = await resolverDivergencia(this.n, tx, s, id, 'cancelar');
           apagar.push(...d.apagar);
           eliminacoes.push(...d.eliminacoes);
           return { status: 200, recursoId: id };
@@ -506,7 +510,7 @@ export class RevisaoController {
       try {
         await registrarEliminacao(this.n, e);
       } catch {
-        this.n.log('eliminacao_log_erro');
+        this.n.log(`eliminacao_log_erro aplicacao=${e.aplicacaoId} pagina=${e.paginaAplicacaoId}`);
       }
     }
     return r;

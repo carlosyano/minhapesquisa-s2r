@@ -419,11 +419,14 @@ export class UploadController {
     const apagar: string[] = [];
     const eliminacoes: LinhaEliminacao[] = [];
     const r = await this.n.comAtor(s, async (tx) => {
+      // A transação pode ser repetida; as listas são preenchidas de novo a cada tentativa.
+      apagar.length = 0;
+      eliminacoes.length = 0;
       await this.aplicacao(tx, s, id, true);
       const campos = this.n.contrato.validarCorpo('resolveFormMismatch', corpo);
       if (campos) throw new ErroApi('ERR-001', { campos });
       await this.n.idempotente(tx, s, 'resolveFormMismatch', chave, { id, ...corpo }, async () => {
-        const d = await resolverDivergencia(this.n, tx, s, id, corpo.acao, null);
+        const d = await resolverDivergencia(this.n, tx, s, id, corpo.acao);
         apagar.push(...d.apagar);
         eliminacoes.push(...d.eliminacoes);
         return { status: 200, recursoId: id };
@@ -431,12 +434,13 @@ export class UploadController {
       return this.corpoAplicacao(tx, await this.aplicacao(tx, s, id));
     });
     await this.apagarObjetos(apagar);
-    // O log só é gravado depois do commit (DEC-120).
+    // O log só é gravado depois do commit (DEC-120); sem ele um backup anterior ressuscitaria a
+    // folha (AME-006). Os ids no aviso permitem refazer a linha a partir da `lista_eliminacoes`.
     for (const e of eliminacoes) {
       try {
         await registrarEliminacao(this.n, e);
       } catch {
-        this.n.log('eliminacao_log_erro');
+        this.n.log(`eliminacao_log_erro aplicacao=${e.aplicacaoId} pagina=${e.paginaAplicacaoId}`);
       }
     }
     return r;

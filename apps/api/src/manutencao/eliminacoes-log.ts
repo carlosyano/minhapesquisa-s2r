@@ -6,8 +6,9 @@
 // Com o disco de backup desconectado, a linha vai para uma fila local na pasta de dados e é
 // descarregada no `eliminacoes.log` na próxima execução do backup (DEC-120, ADR-006).
 
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, readFile, rm } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { linha, sql, type Executor } from '../infra/banco.js';
 import { DIA, somar } from '../infra/relogio.js';
@@ -140,13 +141,23 @@ export async function descarregarEliminacoes(n: ComPastas): Promise<void> {
   const destino = pastaEliminacoes(n);
   const fila = pastaFila(n);
   if (!destino || !fila || fila === destino) return;
-  const texto = await lerArquivo(fila, ARQUIVO_FILA);
-  if (texto.trim() === '') {
-    await rm(join(fila, ARQUIVO_FILA), { force: true });
+  const origem = join(fila, ARQUIVO_FILA);
+  if (!existsSync(origem)) return;
+  // Renomeia antes de ler: uma linha nova gravada na fila enquanto o backup copia vai para um
+  // arquivo novo e não se perde entre a leitura e a remoção (DEC-120).
+  const emCurso = join(fila, `${ARQUIVO_FILA}.${randomUUID()}`);
+  try {
+    await rename(origem, emCurso);
+  } catch {
+    // A fila sumiu entre a checagem e a troca (outro backup a descarregou): nada a fazer.
     return;
   }
-  await acrescentar(destino, ARQUIVO, texto.endsWith('\n') ? texto : `${texto}\n`);
-  await rm(join(fila, ARQUIVO_FILA), { force: true });
+  try {
+    const texto = await readFile(emCurso, 'utf8');
+    if (texto.trim() !== '') await acrescentar(destino, ARQUIVO, texto.endsWith('\n') ? texto : `${texto}\n`);
+  } finally {
+    await rm(emCurso, { force: true });
+  }
 }
 
 /**
@@ -173,19 +184,32 @@ export async function reaplicarEliminacoes(n: Nucleo, tx: Executor, desde: Date)
       VALUES (${n.id()}, ${l.tenantId}, 'descarte_pagina', ${l.aplicacaoId}, ${l.paginaAplicacaoId},
               ${l.eliminadoEm}, ${somar(l.eliminadoEm, VALIDADE_LISTA)})
       ON CONFLICT DO NOTHING`);
-    // Mesmo estado do Cancelar parcial: restaura o que o pedido pendente guardou (RN-056, item 6).
+    // A aplicação é restaurada uma única vez por pedido pendente: o mesmo cancelamento pode ter
+    // várias folhas (CA-073, exemplo 3), e depois da primeira volta o `lote_pendente` já é nulo.
+    const pendente = await linha<{ pendente: boolean }>(
+      tx,
+      sql`SELECT lote_pendente IS NOT NULL AS pendente FROM aplicacao WHERE id = ${l.aplicacaoId}`,
+    );
+    if (!pendente?.pendente) {
+      apagar.push(removida.chave_storage);
+      continue;
+    }
+    // Mesmo estado do Cancelar parcial (RN-056, item 6): limpa a identificação das folhas que ficam
+    // só quando a versão restaurada difere da do pedido cancelado, como faz o Cancelar.
+    await tx.execute(sql`
+      UPDATE pagina_aplicacao SET numero_pagina = NULL, localizada_em = NULL, pagina_localizada = NULL,
+               confianca_localizacao = NULL, confianca_identificacao = NULL, perguntas_reconhecidas = NULL,
+               regioes = NULL, regiao_assinatura = NULL
+       WHERE aplicacao_id = ${l.aplicacaoId} AND tipo = 'formulario' AND expurgada_em IS NULL
+         AND EXISTS (SELECT 1 FROM aplicacao
+                      WHERE id = ${l.aplicacaoId} AND versao_anterior_id IS DISTINCT FROM versao_id)`);
     await tx.execute(sql`
       UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = coalesce(aviso_anterior, 'ERR-004'),
                            versao_id = versao_anterior_id, data_aplicacao = data_anterior,
                            local_aplicacao = local_anterior, aviso_anterior = NULL,
                            versao_anterior_id = NULL, data_anterior = NULL, local_anterior = NULL,
                            lote_pendente = NULL, versao = versao + 1
-       WHERE id = ${l.aplicacaoId}`);
-    await tx.execute(sql`
-      UPDATE pagina_aplicacao SET numero_pagina = NULL, localizada_em = NULL, pagina_localizada = NULL,
-               confianca_localizacao = NULL, confianca_identificacao = NULL, perguntas_reconhecidas = NULL,
-               regioes = NULL, regiao_assinatura = NULL
-       WHERE aplicacao_id = ${l.aplicacaoId} AND tipo = 'formulario' AND expurgada_em IS NULL`);
+       WHERE id = ${l.aplicacaoId} AND lote_pendente IS NOT NULL`);
     // O objeto só é apagado depois do commit, pelo chamador.
     apagar.push(removida.chave_storage);
   }

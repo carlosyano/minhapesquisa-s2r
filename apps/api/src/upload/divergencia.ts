@@ -112,10 +112,10 @@ async function prosseguir(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDive
   });
   const paginas = conferirPaginas(conferir, { total: v.total_paginas, semPerguntas, limite, informadas: a.paginas_informadas });
   if (!paginas) {
-    // Nada é lido e data e local do envio não valem (DEC-186).
+    // Nada é lido agora. A data e o local do envio continuam guardados até o identifyApplication
+    // confirmar a versão e as páginas, como no ERR-004 comum (DEC-186).
     await tx.execute(sql`
-      UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = 'ERR-004', data_aplicacao = NULL,
-                           local_aplicacao = NULL, versao = versao + 1
+      UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = 'ERR-004', versao = versao + 1
        WHERE id = ${a.id} AND estado = 'em_leitura'`);
     await tx.execute(sql`UPDATE tarefa_leitura SET situacao = 'cancelada' WHERE aplicacao_id = ${a.id} AND situacao = 'pendente'`);
     return;
@@ -129,7 +129,7 @@ async function prosseguir(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDive
  * as folhas do pedido, restaura o estado anterior e registra um `descarte_pagina` por folha. Devolve
  * as chaves de armazenamento a apagar fora da transação.
  */
-async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDivergencia, motivo: string | null): Promise<ResultadoDivergencia> {
+async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDivergencia): Promise<ResultadoDivergencia> {
   const agora = n.agora();
   const aplicar = async () => {
     const r = await linhas(
@@ -153,8 +153,9 @@ async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDiverg
       sql`UPDATE item_resposta SET valor_ia = NULL, valor_final = NULL, confianca = NULL WHERE aplicacao_id = ${a.id} RETURNING id`,
     );
     await tx.execute(sql`UPDATE tarefa_leitura SET situacao = 'cancelada' WHERE aplicacao_id = ${a.id} AND situacao = 'pendente'`);
+    // O motivo do `discardApplication` não é gravado no Cancelar do aviso (DEC-242 (7)).
     await tx.execute(sql`
-      UPDATE aplicacao SET estado = 'descartada', aviso = NULL, motivo_descarte = ${motivo === null ? null : n.cifrar(motivo)},
+      UPDATE aplicacao SET estado = 'descartada', aviso = NULL, motivo_descarte = NULL,
                            local_aplicacao = NULL, data_aplicacao = NULL, cpf_hash = NULL, manter_cadastro = NULL,
                            respondente_anterior_id = NULL, cpf_exibido_em = NULL,
                            aviso_anterior = NULL, versao_anterior_id = NULL, data_anterior = NULL, local_anterior = NULL,
@@ -183,18 +184,21 @@ async function cancelar(n: Nucleo, tx: Executor, ator: SessaoAtiva, a: AppDiverg
     // O log é gravado depois do commit; se o commit falhar, nenhuma folha nunca cancelada é reaplicada.
     eliminacoes.push({ tenantId: ator.tenantId, motivo: 'descarte_pagina', aplicacaoId: a.id, paginaAplicacaoId: p.id, eliminadoEm: agora });
   }
+  // A folha que fica perde a página e a identificação só quando a versão restaurada difere da do
+  // pedido cancelado (RN-056, item 6); com a mesma versão, a identificação continua válida.
+  if (a.versao_anterior_id !== a.versao_id) {
+    await tx.execute(sql`
+      UPDATE pagina_aplicacao SET numero_pagina = NULL, localizada_em = NULL, pagina_localizada = NULL,
+               confianca_localizacao = NULL, confianca_identificacao = NULL, perguntas_reconhecidas = NULL,
+               regioes = NULL, regiao_assinatura = NULL
+       WHERE aplicacao_id = ${a.id} AND tipo = 'formulario' AND expurgada_em IS NULL`);
+  }
   await tx.execute(sql`
     UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = coalesce(aviso_anterior, 'ERR-004'),
                          versao_id = versao_anterior_id, data_aplicacao = data_anterior, local_aplicacao = local_anterior,
                          aviso_anterior = NULL, versao_anterior_id = NULL, data_anterior = NULL, local_anterior = NULL,
                          lote_pendente = NULL, versao = versao + 1
      WHERE id = ${a.id}`);
-  // A folha que fica perde a página e a identificação, porque a versão restaurada difere (RN-056, item 6).
-  await tx.execute(sql`
-    UPDATE pagina_aplicacao SET numero_pagina = NULL, localizada_em = NULL, pagina_localizada = NULL,
-             confianca_localizacao = NULL, confianca_identificacao = NULL, perguntas_reconhecidas = NULL,
-             regioes = NULL, regiao_assinatura = NULL
-     WHERE aplicacao_id = ${a.id} AND tipo = 'formulario' AND expurgada_em IS NULL`);
   await tx.execute(sql`UPDATE tarefa_leitura SET situacao = 'cancelada' WHERE aplicacao_id = ${a.id} AND situacao = 'pendente'`);
   await n.auditar(tx, ator, 'FORMULARIO_DIVERGENTE_CANCELOU', 'Aplicacao', a.id, { formulario_id: a.formulario_id, versao_id: a.versao_anterior_id });
   return { apagar: removidas.map((p) => p.chave_storage), eliminacoes };
@@ -207,12 +211,11 @@ export async function resolverDivergencia(
   ator: SessaoAtiva,
   aplicacaoId: string,
   acao: 'prosseguir' | 'cancelar',
-  motivo: string | null = null,
 ): Promise<ResultadoDivergencia> {
   const a = await carregar(tx, aplicacaoId);
   if (acao === 'prosseguir') {
     await prosseguir(n, tx, ator, a);
     return { apagar: [], eliminacoes: [] };
   }
-  return cancelar(n, tx, ator, a, motivo);
+  return cancelar(n, tx, ator, a);
 }
