@@ -9,6 +9,7 @@ import { jpeg } from '../../support/arquivos.js';
 import { chaveIdempotencia, type Cliente } from '../../support/cliente.js';
 import { entrar, MINUTO, tenantComUsuaria, type TenantPronto } from '../../support/cenarios.js';
 import { arquivo, formularioPublicado, projetoCriado, type FormularioPublicado } from '../../support/formularios.js';
+import { resolver } from '../../support/formulario-divergente.js';
 import { criarHarness, type Harness } from '../../support/harness.js';
 import { abrir, calibrarConfianca, consultar, item, prepararCotacao, type ItemRevisao } from '../../support/leitura.js';
 import {
@@ -129,11 +130,19 @@ describe('CA-053 — ordem das folhas indicada pela identificação (DEC-171, DE
     expect((await h.motor.chamadas(id)).filter((c) => c.pagina === 2 && c.resultado === 'ok')).toHaveLength(1);
   });
 
-  // @trace CA-053, CA-013, ERR-004
-  it('exemplo 3: as duas fotos como página 1 → pendente (página repetida); informadas as páginas, segue para a leitura', async () => {
+  // @trace CA-053, CA-013, ERR-004, ERR-047, RN-056, DEC-240
+  // Reescrito no IA-TEST do IMP-012 (CHG-021, Q-129): com as duas fotos como página 1, faltam as
+  // perguntas da página 2 e o ERR-047 vem antes do ERR-004; depois do Prosseguir, ERR-004 (página repetida).
+  it('exemplo 3: as duas fotos como página 1 → ERR-047 (faltam as perguntas da página 2); depois do Prosseguir, ERR-004 (página repetida); informadas as páginas, segue à leitura', async () => {
     const { id, f } = await fotos(2);
-    await localizarELer(h, id, { [f[0]]: { pagina: 1 }, [f[1]]: { pagina: 1 } });
-    await pendenteSemLeitura(id);
+    await localizarELer(h, id, { [f[0]]: { pagina: 1, perguntas: ['NOME', 'PRESSAO'] }, [f[1]]: { pagina: 1, perguntas: ['NOME', 'PRESSAO'] } });
+    expect((await consultar(dig, id)).corpo).toMatchObject({ estado: 'identificacao_pendente', aviso: 'ERR-047' });
+    expect(await h.motor.chamadas(id)).toHaveLength(0);
+
+    const pros = await resolver(dig, id, 'prosseguir');
+    expect(pros.status, pros.texto).toBe(200);
+    expect(pros.corpo).toMatchObject({ estado: 'identificacao_pendente', aviso: 'ERR-004', diferenca_confirmada: true });
+
     const ok = await identificar(dig, id, condicoes.versaoId, emSequencia(f));
     expect(ok.status, ok.texto).toBe(200);
     expect(ok.corpo.estado).toBe('em_leitura');
@@ -199,17 +208,28 @@ describe('CA-053 — ordem das folhas indicada pela identificação (DEC-171, DE
     expect([...paginasLidas].sort()).toEqual([1, 2]);
   });
 
-  // @trace CA-053, DEC-188, ERR-004
-  it('exemplo 8: duas fotos de página nula → pendente sem leitura (a eliminação só vale para uma folha)', async () => {
+  // @trace CA-053, DEC-188, ERR-004, RN-056
+  // Ajustado no IA-TEST do IMP-012 (CHG-021): uma das folhas nulas devolve as perguntas da página 2 e a
+  // outra [], para a união ficar completa (sem ERR-047); o ERR-004 vem da eliminação valer só para uma folha.
+  it('exemplo 8: duas fotos de página nula, união completa → pendente sem leitura (a eliminação só vale para uma folha)', async () => {
     const { id, f } = await fotos(3, memorias.versaoId);
-    await localizarELer(h, id, { [f[0]]: { pagina: 1, confianca: 0.9 }, [f[1]]: { pagina: null }, [f[2]]: { pagina: null } });
+    await localizarELer(h, id, {
+      [f[0]]: { pagina: 1, confianca: 0.9 },
+      [f[1]]: { pagina: null, perguntas: ['PRESSAO_ALTA', 'LOCAL_APLICACAO'] },
+      [f[2]]: { pagina: null, perguntas: [] },
+    });
     await pendenteSemLeitura(id);
   });
 
-  // @trace CA-053, DEC-188
+  // @trace CA-053, DEC-188, RN-056
+  // Ajustado no IA-TEST do IMP-012 (CHG-021): a união fica completa (a folha nula traz as perguntas da
+  // página 2), para isolar a eliminação; como a página que falta tem perguntas, ela não vale → ERR-004.
   it('a eliminação não vale quando a página que falta tem perguntas → pendente', async () => {
     const { id, f } = await fotos(2);
-    await localizarELer(h, id, { [f[0]]: { pagina: 1 }, [f[1]]: { pagina: null } });
+    await localizarELer(h, id, {
+      [f[0]]: { pagina: 1 },
+      [f[1]]: { pagina: null, perguntas: ['DATA_NASCIMENTO', 'CPF', 'DATA_APLICACAO', 'LOCAL_APLICACAO', 'ESTADO_CIVIL'] },
+    });
     await pendenteSemLeitura(id);
   });
 

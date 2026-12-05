@@ -44,6 +44,8 @@ import { paginacao } from '../regras/autorizacao.js';
 import { cpfValido } from '../regras/cpf.js';
 import { canonizar, MAX_COMPLEMENTO, opcaoMarcada, RESOLVIDOS, valorNoSchema, type EstadoItem } from '../regras/leitura.js';
 import { normalizarNome } from '../regras/papel-antigo.js';
+import { registrarEliminacao, type LinhaEliminacao } from '../manutencao/eliminacoes-log.js';
+import { resolverDivergencia } from '../upload/divergencia.js';
 import { anonimizarSemAplicacao, reverterCadastro, versaoDoCadastro, vincular, vincularSemCpf, type ManterCadastro } from './respondentes.js';
 
 type Acao = 'confirmar' | 'corrigir' | 'em_branco' | 'ilegivel' | 'rasurado' | 'nao_se_aplica';
@@ -453,11 +455,28 @@ export class RevisaoController {
     const s = await exigirSessao(this.n, req);
     exigirCsrf(this.n, req);
     const apagar: string[] = [];
+    const eliminacoes: LinhaEliminacao[] = [];
     const r = await this.n.comAtor(s, async (tx) => {
+      // A transação pode ser repetida; as listas são preenchidas de novo a cada tentativa.
+      apagar.length = 0;
+      eliminacoes.length = 0;
+      // Lido antes da trava para distinguir o perdedor de uma corrida com o Prosseguir (que já vê o
+      // aviso novo sob a trava) de um descarte posterior legítimo (CA-075, ex. 9; RN-056, item 4).
+      const antes = ehUuid(id) ? await linha<{ aviso: string | null }>(tx, sql`SELECT aviso FROM aplicacao WHERE id = ${id}`) : undefined;
       const a = await aplicacaoNoEscopo(tx, id, true);
       this.validar('discardApplication', corpo);
       await this.n.idempotente(tx, s, 'discardApplication', chave, { id, ...corpo }, async () => {
         if (a.estado === 'concluida' || a.estado === 'descartada') throw new ErroApi('ERR-018');
+        // Com o aviso ERR-047 pendente, o descarte vale como o Cancelar de resolveFormMismatch (RN-056, item 4).
+        // Se o aviso já era ERR-047 quando o pedido começou e o Prosseguir venceu a corrida, o
+        // resolverDivergencia falha na gravação condicional com 409 ERR-018.
+        if (antes?.aviso === 'ERR-047' || a.aviso === 'ERR-047') {
+          // No envio inicial o motivo é gravado; no Cancelar parcial não (DEC-242 (7)).
+          const d = await resolverDivergencia(this.n, tx, s, id, 'cancelar', corpo.motivo);
+          apagar.push(...d.apagar);
+          eliminacoes.push(...d.eliminacoes);
+          return { status: 200, recursoId: id };
+        }
         const agora = this.n.agora();
         // O nome do arquivo sai junto com a imagem (DEC-203 (5), DEC-206).
         const paginas = await linhas<{ chave_storage: string }>(
@@ -486,6 +505,14 @@ export class RevisaoController {
       return (await this.corpo(tx, id)).corpo;
     });
     await Promise.allSettled(apagar.map((k) => this.n.config.armazenamento.apagar(k)));
+    // O log só é gravado depois do commit: um Cancelar desfeito não deixa folha para reaplicar (DEC-120).
+    for (const e of eliminacoes) {
+      try {
+        await registrarEliminacao(this.n, e);
+      } catch {
+        this.n.log(`eliminacao_log_erro aplicacao=${e.aplicacaoId} pagina=${e.paginaAplicacaoId}`);
+      }
+    }
     return r;
   }
 

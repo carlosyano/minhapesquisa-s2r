@@ -95,6 +95,22 @@
 //   inteira, já sem metadados, com o lado maior de no máximo 2.000 px (DEC-220 (5));
 // - o motor aplica o schema fechado da leitura (DEC-220 (4)): campo, linha ou código fora do gabarito,
 //   ou região fora de 0..1, faz a chamada falhar como saída malformada, com as retentativas da DEC-129.
+//
+// Acrescentado no IA-TEST do IMP-012 (CHG-021 e CHG-022, DEC-238 a DEC-242):
+// - a identificação passa a devolver também os códigos das perguntas reconhecidas na folha (DEC-241):
+//   `IdentificacaoOk.perguntas`. Folha não programada (ou sem `perguntas` explícitas): o simulado devolve
+//   as perguntas da página que indica — as mesmas que vão na entrada, sem as `nao_consta` (DEC-179), que
+//   não são enviadas; folha de página nula devolve a lista que o teste programar (regra da fixture, CA-053);
+// - a entrada da identificação leva, por pergunta da versão, o código e o enunciado (DEC-241 (2)): o
+//   `ChamadaIdentificador.entrada` passa a serializar os dois; `ChamadaIdentificador.perguntas` continua
+//   só com os códigos por página, para a conferência da minimização (RN-045, CA-076);
+// - `inspect.folhas` traz `perguntas_reconhecidas`, `confianca_identificacao` e `lote_envio` (ENT-025);
+//   `inspect.aplicacao` traz `aviso`, `diferenca_confirmada`, `aviso_anterior`, `versao_anterior_id`,
+//   `data_anterior`, `local_anterior` (decifrado) e `lote_pendente` (ENT-010, RN-056);
+// - `inspect.listaEliminacoes` aceita o motivo `descarte_pagina`, com `pagina_aplicacao_id` (ENT-019);
+// - `inspect.eliminacoesLog` lê o arquivo append-only `eliminacoes.log` do disco de backup (DEC-120),
+//   fora do banco e do .mpbak; `backup.fazer` e `backup.restaurar` exercitam o caminho real de backup e
+//   restauração, e a restauração reaplica o `descarte_pagina` antes de reabrir o banco (CA-073, exemplo 4).
 
 /** Resultado de um script local: código de saída e tudo o que ele escreveu no terminal. */
 export interface SaidaScript {
@@ -303,12 +319,19 @@ export interface RegiaoLocalizada extends RegiaoNormalizada {
   linha: string | null;
 }
 
-/** Resposta do identificador simulado para uma folha (DEC-216, DEC-220 (4)). Ausente = o padrão da folha. */
+/** Resposta do identificador simulado para uma folha (DEC-216, DEC-220 (4), DEC-241). Ausente = o padrão da folha. */
 export interface IdentificacaoOk {
   /** Página da versão indicada; `null` = não indicada (DEC-178). */
   pagina?: number | null;
   /** Padrão 0,99. */
   confianca?: number;
+  /**
+   * Códigos das perguntas reconhecidas na folha (DEC-241), só da lista enviada. Ausente = o simulado
+   * devolve as perguntas da página que indica (as enviadas, sem `nao_consta`); `[]` = nenhuma reconhecida.
+   * Código fora da lista enviada, duplicado ou fora do schema faz a chamada falhar (DEC-241 (3)).
+   * Acrescentado no IA-TEST do IMP-012.
+   */
+  perguntas?: string[];
   /** Campos a mais na raiz da resposta, como um texto lido (`{ texto: 'Maria' }`), que o schema fechado recusa. */
   extra?: Record<string, unknown>;
 }
@@ -325,9 +348,13 @@ export type RoteiroIdentificacao = Record<string, IdentificacaoSimulada>;
 /** Uma chamada ao identificador, como ele a recebeu (DEC-216, RN-045). */
 export interface ChamadaIdentificador {
   imagem_id: string;
-  /** Perguntas enviadas por página da versão: `CODIGO` ou, na matriz, `CODIGO.linha`. */
+  /** Perguntas enviadas por página da versão, só os códigos: `CODIGO` ou, na matriz, `CODIGO.linha`. */
   perguntas: Record<number, string[]>;
-  /** Tudo o que acompanhou a imagem, serializado em JSON, exatamente como foi passado ao identificador. */
+  /**
+   * Tudo o que acompanhou a imagem, serializado em JSON, exatamente como foi passado ao identificador:
+   * desde o IMP-012, por pergunta da versão, o código e o enunciado (DEC-241 (2)), sem projeto, tenant
+   * nem respondente (RN-045).
+   */
   entrada: string;
   /** Dimensões da imagem enviada, em pixels: a folha inteira, no máximo 2000 no lado maior. */
   largura: number;
@@ -347,6 +374,12 @@ export interface FolhaGravada {
   ordem_envio: number;
   /** Nome original do arquivo, decifrado se cifrado; null antes da migração 0010 e depois do expurgo. Acrescentado no IA-TEST do IMP-009. */
   nome_arquivo: string | null;
+  /** Códigos das perguntas que a identificação reconheceu na folha (DEC-241); null antes dela. Acrescentado no IA-TEST do IMP-012. */
+  perguntas_reconhecidas: string[] | null;
+  /** Confiança da identificação da folha (DEC-241); null antes dela. Acrescentado no IA-TEST do IMP-012. */
+  confianca_identificacao: number | null;
+  /** Identificador do pedido (uploadImages ou addApplicationPages) que trouxe a folha (ENT-025, RN-056). Acrescentado no IA-TEST do IMP-012. */
+  lote_envio: string;
 }
 
 export interface RespondenteGravado {
@@ -372,6 +405,20 @@ export interface AplicacaoGravada {
   local_aplicacao: string | null;
   motivo_descarte: string | null;
   motivo_reabertura: string | null;
+  /** Aviso vigente (ERR-003, ERR-004, ERR-006, ERR-018, ERR-039, ERR-047); null sem aviso (RN-056). Acrescentado no IA-TEST do IMP-012. */
+  aviso: string | null;
+  /** A usuária seguiu (Prosseguir) depois do aviso ERR-047 (RN-056, DEC-238). Acrescentado no IA-TEST do IMP-012. */
+  diferenca_confirmada: boolean;
+  /** Aviso imediatamente antes do addApplicationPages pendente de ERR-047 (ERR-004 ou ERR-039); null fora disso. Acrescentado no IA-TEST do IMP-012. */
+  aviso_anterior: string | null;
+  /** Versão imediatamente antes do addApplicationPages pendente de ERR-047; null fora disso. Acrescentado no IA-TEST do IMP-012. */
+  versao_anterior_id: string | null;
+  /** Data da aplicação imediatamente antes do pedido pendente (dado pessoal); null fora disso. Acrescentado no IA-TEST do IMP-012. */
+  data_anterior: string | null;
+  /** Local da aplicação imediatamente antes do pedido pendente, decifrado (dado pessoal); null fora disso. Acrescentado no IA-TEST do IMP-012. */
+  local_anterior: string | null;
+  /** lote_envio do addApplicationPages pendente de ERR-047, as folhas que o Cancelar remove; null fora disso. Acrescentado no IA-TEST do IMP-012. */
+  lote_pendente: string | null;
   /** Valores de cada item como estão no banco, decifrados (DEC-077: apagados no descarte). */
   itens: {
     pergunta_codigo: string;
@@ -389,11 +436,25 @@ export interface AplicacaoGravada {
 }
 
 export interface EliminacaoGravada {
-  motivo: 'eliminacao' | 'anonimizacao_reabertura' | 'descarte_aplicacao';
+  motivo: 'eliminacao' | 'anonimizacao_reabertura' | 'descarte_aplicacao' | 'descarte_pagina';
   respondente_id_original: string | null;
   aplicacao_id: string | null;
+  /** Folha removida pelo Cancelar do aviso ERR-047 no addApplicationPages (motivo descarte_pagina, ENT-019); null nos demais. Acrescentado no IA-TEST do IMP-012. */
+  pagina_aplicacao_id: string | null;
   eliminado_em: Date;
   valido_ate: Date;
+}
+
+/**
+ * Linha do `eliminacoes.log` append-only no disco de backup (DEC-120), fora do banco e do .mpbak: só
+ * identificadores e datas, sem dado pessoal (RN-028). Acrescentado no IA-TEST do IMP-012.
+ */
+export interface LinhaEliminacaoLog {
+  tenant_id: string;
+  motivo: string;
+  aplicacao_id: string | null;
+  pagina_aplicacao_id: string | null;
+  eliminado_em: Date;
 }
 
 export interface Harness {
@@ -533,6 +594,19 @@ export interface Harness {
     processar(): Promise<void>;
   };
 
+  /**
+   * Backup e restauração pelo caminho real (DEC-117, DEC-120), no banco e na pasta de imagens do
+   * harness. `fazer` grava o .mpbak no disco de backup do harness e devolve o nome do arquivo.
+   * `restaurar` repõe o banco e as imagens a partir do backup (padrão: o mais recente) e reaplica as
+   * eliminações do `eliminacoes.log` posteriores ao backup — o `descarte_pagina` remove a linha da
+   * folha, apaga a imagem e leva a aplicação ao estado do Cancelar — antes de reabrir o banco
+   * (CA-073, exemplo 4; Q-139, DEC-242 (4)). A reaplicação é idempotente. Acrescentado no IA-TEST do IMP-012.
+   */
+  backup: {
+    fazer(): Promise<{ arquivo: string }>;
+    restaurar(arquivo?: string): Promise<void>;
+  };
+
   inspect: {
     /** Tenants gravados, com o número de contas de cada um (CA-035). */
     tenants(): Promise<TenantGravado[]>;
@@ -551,6 +625,11 @@ export interface Harness {
     aplicacao(aplicacaoId: string): Promise<AplicacaoGravada>;
     /** ListaEliminacoes do tenant (ENT-019), em ordem de registro. */
     listaEliminacoes(tenantId: string): Promise<EliminacaoGravada[]>;
+    /**
+     * Linhas do `eliminacoes.log` no disco de backup (DEC-120), em ordem de gravação, inclusive as que
+     * ainda estão na fila local à espera do disco. Acrescentado no IA-TEST do IMP-012 (CA-073, exemplo 4).
+     */
+    eliminacoesLog(): Promise<LinhaEliminacaoLog[]>;
     /** Tudo o que a API, o worker e o motor escreveram no log desde o início do harness (RN-028). */
     logs(): Promise<string>;
     /**

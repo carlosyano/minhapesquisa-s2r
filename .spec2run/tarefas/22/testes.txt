@@ -1,0 +1,7 @@
+tests/integracao/upload/formulario-divergente.test.ts
+tests/integracao/upload/resolver-divergencia.test.ts
+tests/integracao/leitura/minimizacao-divergencia.test.ts
+tests/unit/formulario-divergente.test.ts
+tests/unit/identificacao-perguntas.test.ts
+tests/unit/motor-leitura.test.ts
+tests/integracao/leitura/localizacao.test.ts

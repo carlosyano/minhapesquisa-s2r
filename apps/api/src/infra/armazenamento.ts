@@ -120,6 +120,13 @@ export function desfalharApagar(prefixo?: string): void {
   }
 }
 
+/** Objeto guardado no armazenamento em memória, para o instantâneo do backup dos testes. */
+export interface ObjetoArmazenado {
+  chave: string;
+  bytes: Buffer;
+  tipo: string;
+}
+
 /** Implementação em memória, só para testes. */
 export class ArmazenamentoEmMemoria implements Armazenamento {
   private readonly objetos = new Map<string, { bytes: Buffer; tipo: string }>();
@@ -166,5 +173,16 @@ export class ArmazenamentoEmMemoria implements Armazenamento {
     let n = 0;
     for (const k of this.objetos.keys()) if (k.startsWith(prefixo)) n++;
     return n;
+  }
+
+  /** Cópia dos objetos para o backup do harness (CA-073, exemplo 4). */
+  instantaneo(): ObjetoArmazenado[] {
+    return [...this.objetos].map(([chave, o]) => ({ chave, bytes: Buffer.from(o.bytes), tipo: o.tipo }));
+  }
+
+  /** Repõe os objetos do backup, descartando o que veio depois dele. */
+  restaurar(itens: readonly ObjetoArmazenado[]): void {
+    this.objetos.clear();
+    for (const i of itens) this.objetos.set(i.chave, { bytes: Buffer.from(i.bytes), tipo: i.tipo });
   }
 }

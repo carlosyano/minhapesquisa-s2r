@@ -1,0 +1,110 @@
+{
+  "etapa": "GREEN",
+  "commit": "5f4f8ca8db2f086b056fcfa260cd2e7bf2216d89",
+  "nivel": "ELEVADO",
+  "passos": [
+    {
+      "nome": "PREPARAR",
+      "cmd": "npm ci --no-audit --no-fund && npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 38.0,
+      "saida_sha256": "4a8599771326b5baeeed6c7c67cf39b7d5eb54df624ed0231232f0c661597670",
+      "saida_final": "npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 775 packages in 31s\nnpm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:\nnpm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)\nnpm warn install-scripts   cpu-features@0.0.10 (install: node buildcheck.js > buildcheck.gypi && node-gyp rebuild)\nnpm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)\nnpm warn install-scripts   ssh2@1.17.0 (install: node install.js)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.\n\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "LINT",
+      "cmd": "npm run lint",
+      "codigo_saida": 0,
+      "duracao_s": 3.6,
+      "saida_sha256": "d5ac836248130e5176c0b39aaa6120a43de83274926dc92bba15df6ab1542877",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint\n> eslint .\n\n"
+    },
+    {
+      "nome": "BUILD",
+      "cmd": "npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 6.7,
+      "saida_sha256": "8f07a0ccb57f0246dcf9cec03e33cd77266386ebf40aeb225edb10e1fb5bf1b2",
+      "saida_final": "\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "TIPOS",
+      "cmd": "npm run typecheck:tests",
+      "codigo_saida": 2,
+      "duracao_s": 3.8,
+      "saida_sha256": "ab94bc860e09c9caf996f211e726b3d641b7f02027377e968d4dd5768f32ade3",
+      "saida_final": "\n> minhapesquisa@0.1.0 typecheck:tests\n> tsc -p tests\n\ntests/integracao/upload/resolver-divergencia.test.ts(132,18): error TS2339: Property 'detalhes' does not exist on type '{ acao: string; }'.\ntests/integracao/upload/resolver-divergencia.test.ts(227,18): error TS2339: Property 'detalhes' does not exist on type '{ acao: string; }'.\ntests/integracao/upload/resolver-divergencia.test.ts(261,18): error TS2339: Property 'detalhes' does not exist on type '{ acao: string; }'.\n"
+    },
+    {
+      "nome": "TESTES",
+      "cmd": "NO_COLOR=1 npx --no-install vitest run --reporter=default",
+      "codigo_saida": 0,
+      "duracao_s": 790.9,
+      "saida_sha256": "7a641736868c661c35398d7a0b93c7ac93ec81374cb5b72400a458e8406a3bd7",
+      "saida_final": "acao/leitura/pagina-inteira.test.ts (4 tests) 7416ms\n     ✓ a leitura recebe a página inteira com o gabarito das perguntas da página 1 (e a assinatura só nela)  557ms\n     ✓ CPF e data voltam com valor, confiança e região, e nenhum vai a a_revisar por estar perto do outro  746ms\n     ✓ o estado de cada item segue a confiança e a validação: CPF inválido ou confiança baixa vai a a_revisar, o vizinho não  1039ms\n ✓ tests/support/planilha.test.ts (4 tests) 11ms\n ✓ tests/integracao/leitura/falha.test.ts (7 tests) 12405ms\n     ✓ tempo_esgotado em duas tentativas e sucesso na seguinte → em_revisao  1122ms\n     ✓ erro em duas tentativas e sucesso na seguinte → em_revisao  996ms\n     ✓ malformada em duas tentativas e sucesso na seguinte → em_revisao  1129ms\n     ✓ falha persistente → erro_leitura na terceira falha, com auditoria; exatamente 3 chamadas  1012ms\n     ✓ erro_leitura → 202 em_leitura; a nova leitura termina em em_revisao  1034ms\n     ✓ retryReading fora de erro_leitura → 409 ERR-018, sem nova leitura  944ms\n     ✓ retryReading com a leitura ainda em andamento (em_leitura) → 409 ERR-018  782ms\n ✓ tests/unit/defender.test.ts (17 tests) 20ms\n ✓ tests/integracao/projetos/ciclo-coleta.test.ts (4 tests) 4198ms\n ✓ tests/integracao/auth/redefinicao-senha.test.ts (6 tests) 21430ms\n     ✓ troca a senha e encerra todas as sessões ativas  4486ms\n     ✓ a redefinição fica na auditoria e nem a auditoria nem o terminal mostram a senha  2809ms\n     ✓ nova senha curta é recusada: a senha e as sessões ficam como estavam  2789ms\n     ✓ nova senha sem maiúscula é recusada: a senha e as sessões ficam como estavam  2881ms\n     ✓ nova senha sem dígito é recusada: a senha e as sessões ficam como estavam  2913ms\n     ✓ sem instalação não há conta a redefinir  5550ms\n ✓ tests/integracao/auth/instalacao.test.ts (7 tests) 21381ms\n     ✓ cria o único tenant e a conta; a usuária já entra com a senha, sem MFA  4450ms\n     ✓ rodar a instalação de novo é recusado, sem alterar nada  2964ms\n     ✓ senha curta é recusada, sem criar nada  2765ms\n     ✓ senha sem maiúscula é recusada, sem criar nada  2795ms\n     ✓ senha sem minúscula é recusada, sem criar nada  2828ms\n     ✓ senha sem dígito é recusada, sem criar nada  2731ms\n     ✓ senha longa demais é recusada, sem criar nada  2847ms\n ✓ tests/unit/cripto.test.ts (16 tests) 81ms\n ✓ tests/support/arquivos.test.ts (4 tests) 3607ms\n     ✓ lerPdf lê o QR e o texto de cada página  614ms\n     ✓ semQr torna o QR ilegível; comQr troca o conteúdo; conteudoForjado mantém o formato  885ms\n     ✓ tamanhos e páginas dos arquivos de limite  1858ms\n ✓ tests/unit/qr.test.ts (18 tests) 20ms\n ✓ tests/unit/cpf.test.ts (17 tests) 14ms\n ✓ tests/unit/marcadores.test.ts (4 tests) 34ms\n ✓ tests/unit/autorizacao.test.ts (3 tests) 5ms\n ✓ tests/support/apoio.test.ts (2 tests) 5ms\n\n Test Files  52 passed (52)\n      Tests  827 passed (827)\n   Start at  11:52:24\n   Duration  790.19s (transform 1.19s, setup 0ms, import 10.91s, tests 772.49s, environment 6ms)\n\n"
+    },
+    {
+      "nome": "SAST",
+      "cmd": "semgrep scan --config p/typescript --config p/nodejs --config p/secrets --json --quiet --disable-nosem --metrics=off apps packages 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 6.6,
+      "saida_sha256": "cfddff97b9ef9727b0b859bff933365a268379563a3ccf0d5489a47b64d25dcf",
+      "saida_final": "acoes/0012_formulario_divergente.sql\",\"packages/db/package.json\",\"packages/db/src/index.ts\",\"packages/db/tsconfig.json\",\"packages/motor-leitura/package.json\",\"packages/motor-leitura/src/index.ts\",\"packages/motor-leitura/tsconfig.json\"]},\"time\":{\"rules\":[],\"rules_parse_time\":0.08927607536315918,\"profiling_times\":{\"config_time\":0.5368099212646484,\"core_time\":4.318100690841675,\"ignores_time\":0.00029778480529785156,\"total_time\":4.863640308380127},\"parsing_time\":{\"total_time\":1.728466510772705,\"per_file_time\":{\"mean\":0.01694575010561476,\"std_dev\":0.0023174613289543428},\"very_slow_stats\":{\"time_ratio\":0.243322012426973,\"count_ratio\":0.009803921568627451},\"very_slow_files\":[{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"ftime\":0.4205739498138428}]},\"scanning_time\":{\"total_time\":9.794782161712646,\"per_file_time\":{\"mean\":0.0409823521410571,\"std_dev\":0.025758057996362035},\"very_slow_stats\":{\"time_ratio\":0.20548910924983887,\"count_ratio\":0.0041841004184100415},\"very_slow_files\":[{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"ftime\":2.012721061706543}]},\"matching_time\":{\"total_time\":2.7009894847869873,\"per_file_and_rule_time\":{\"mean\":0.026480289066539087,\"std_dev\":0.0032100677966415527},\"very_slow_stats\":{\"time_ratio\":0.508283025581504,\"count_ratio\":0.06862745098039216},\"very_slow_rules_on_files\":[{\"fpath\":\"apps/api/src/test-harness.ts\",\"rule_id\":\"javascript.express.security.injection.raw-html-format.raw-html-format\",\"time\":0.10312294960021973},{\"fpath\":\"apps/api/src/demo/main.ts\",\"rule_id\":\"javascript.express.security.audit.express-ssrf.express-ssrf\",\"time\":0.10837292671203613},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.injection.raw-html-format.raw-html-format\",\"time\":0.1116180419921875},{\"fpath\":\"apps/api/src/scripts/cli.ts\",\"rule_id\":\"javascript.express.security.audit.xss.direct-response-write.direct-response-write\",\"time\":0.11249899864196777},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.xss.direct-response-write.direct-response-write\",\"time\":0.2690119743347168},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.express-ssrf.express-ssrf\",\"time\":0.32961106300354004},{\"fpath\":\"apps/api/src/upload/upload.controller.ts\",\"rule_id\":\"javascript.express.security.injection.raw-html-format.raw-html-format\",\"time\":0.33863115310668945}]},\"tainting_time\":{\"total_time\":0.8738186359405518,\"per_def_and_rule_time\":{\"mean\":0.0007526430972786839,\"std_dev\":5.884967507015693e-06},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_rules_on_defs\":[]},\"fixpoint_timeouts\":[],\"prefiltering\":{\"project_level_time\":0.0,\"file_level_time\":0.0,\"rules_with_project_prefilters_ratio\":0.0,\"rules_with_file_prefilters_ratio\":1.0,\"rules_selected_ratio\":0.018691588785046728,\"rules_matched_ratio\":0.018691588785046728},\"targets\":[],\"total_bytes\":0,\"max_memory_bytes\":441968960},\"engine_requested\":\"OSS\",\"skipped_rules\":[],\"profiling_results\":[]}\n",
+      "formato": "semgrep-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "SEGREDOS",
+      "cmd": "docker run --rm -v \"$PWD:/repo\" zricethezav/gitleaks:v8.28.0 git /repo --redact --exit-code 1",
+      "codigo_saida": 0,
+      "duracao_s": 3.3,
+      "saida_sha256": "81347b7e4977a0bab413c77ebb2ba166ddf85483af0ecb9ac5aa22f0be4c25e4",
+      "saida_final": "Unable to find image 'zricethezav/gitleaks:v8.28.0' locally\nv8.28.0: Pulling from zricethezav/gitleaks\n1747dece9491: Pulling fs layer\ndaed8b4062ea: Pulling fs layer\ne590f02e913a: Pulling fs layer\n91da3791a8e8: Pulling fs layer\n91da3791a8e8: Waiting\n1747dece9491: Verifying Checksum\n1747dece9491: Download complete\ndaed8b4062ea: Verifying Checksum\ndaed8b4062ea: Download complete\n91da3791a8e8: Verifying Checksum\n91da3791a8e8: Download complete\ne590f02e913a: Verifying Checksum\ne590f02e913a: Download complete\n1747dece9491: Pull complete\ndaed8b4062ea: Pull complete\ne590f02e913a: Pull complete\n91da3791a8e8: Pull complete\nDigest: sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854\nStatus: Downloaded newer image for zricethezav/gitleaks:v8.28.0\n\n    ○\n    │╲\n    │ ○\n    ○ ░\n    ░    gitleaks\n\n\u001b[90m12:05PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1m281 commits scanned.\u001b[0m\n\u001b[90m12:05PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mscanned ~6470639 bytes (6.47 MB) in 2.03s\u001b[0m\n\u001b[90m12:05PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mno leaks found\u001b[0m\n"
+    },
+    {
+      "nome": "DEPENDENCIAS",
+      "cmd": "npm audit --omit=dev --json 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 0.6,
+      "saida_sha256": "bb90e31d25ecf0d96776ce2b586a4a8c2f8ebf6718691943be964bc7a180052d",
+      "saida_final": "{\n  \"auditReportVersion\": 2,\n  \"vulnerabilities\": {},\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 0,\n      \"high\": 0,\n      \"critical\": 0,\n      \"total\": 0\n    },\n    \"dependencies\": {\n      \"prod\": 146,\n      \"dev\": 638,\n      \"optional\": 83,\n      \"peer\": 20,\n      \"peerOptional\": 0,\n      \"total\": 844\n    }\n  }\n}\n",
+      "formato": "npm-audit-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "CONSISTENCIA",
+      "cmd": "python3 -m pip install --quiet pyyaml==6.0.2 && python3 tools/gerar_registros.py --check && python3 tools/validar_consistencia.py",
+      "codigo_saida": 0,
+      "duracao_s": 1.9,
+      "saida_sha256": "6310eeb3d192c1dcf9b278381cc9433b78451ce0e5ab82b2e9eb3ce7ac9f1e81",
+      "saida_final": "OK: registros CSV coerentes com REQ e PLANO.\nOK: nenhuma inconsistência detectada pelos cruzamentos automáticos.\n"
+    },
+    {
+      "nome": "CONTRATO",
+      "cmd": "npm run lint:spec && base=\"$(mktemp -d)\" && git show origin/main:contracts/openapi.yaml > \"$base/openapi-base.yaml\" && docker run --rm -v \"$base:/base:ro\" -v \"$PWD/contracts:/head:ro\" tufin/oasdiff:v1.11.7 breaking /base/openapi-base.yaml /head/openapi.yaml --fail-on ERR --err-ignore /head/oasdiff-erros-aceitos.txt",
+      "codigo_saida": 0,
+      "duracao_s": 2.1,
+      "saida_sha256": "02043faa234b7d24d0e856291573693cbb87dbf53c894f671accceae12a3c625",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint:spec\n> spectral lint contracts/openapi.yaml\n\nNo results with a severity of 'error' found!\nUnable to find image 'tufin/oasdiff:v1.11.7' locally\nv1.11.7: Pulling from tufin/oasdiff\n9824c27679d3: Pulling fs layer\n4f4fb700ef54: Pulling fs layer\n4b5697e84f3f: Pulling fs layer\n4f4fb700ef54: Download complete\n9824c27679d3: Verifying Checksum\n9824c27679d3: Download complete\n4b5697e84f3f: Verifying Checksum\n4b5697e84f3f: Download complete\n9824c27679d3: Pull complete\n4f4fb700ef54: Pull complete\n4b5697e84f3f: Pull complete\nDigest: sha256:d6f1e645251cc1da527311955347d8ce8bd2b7ed09bcce07176b2577b8daf19c\nStatus: Downloaded newer image for tufin/oasdiff:v1.11.7\n\n"
+    },
+    {
+      "nome": "MUTACAO",
+      "cmd": "npm run test:mutacao -- --mutate apps/api/src/regras/formulario-divergente.ts,packages/motor-leitura/src/index.ts",
+      "codigo_saida": 1,
+      "duracao_s": 3.6,
+      "saida_sha256": "bb8a2f5606c1bde45b4a0ed267aa8adf1a7ba6a766e58e693b0f40224c60687b",
+      "saida_final": "\n> minhapesquisa@0.1.0 test:mutacao\n> stryker run --mutate apps/api/src/regras/formulario-divergente.ts,packages/motor-leitura/src/index.ts\n\n\u001b[32m12:05:50 (92268) INFO ProjectReader\u001b[39m Found 2 of 358 file(s) to be mutated.\n\u001b[32m12:05:50 (92268) INFO Instrumenter\u001b[39m Instrumented 2 source file(s) with 663 mutant(s)\n\u001b[32m12:05:50 (92268) INFO ConcurrencyTokenProvider\u001b[39m Creating 4 test runner process(es).\n\u001b[32m12:05:51 (92268) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n\u001b[32m12:05:52 (92268) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n\u001b[91m12:05:53 (92268) ERROR DryRunExecutor\u001b[39m One or more tests failed in the initial test run:\n\tfronteira do motor (PLANO §2.1, RN-045) não importa código do produto, banco ou sistema de arquivos e não lê process.env\n\t\t/home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/.stryker-tmp/sandbox-BFZfie/packages/motor-leitura/src/index.ts: expected '// @ts-nocheck\\n// Motor de leitura i…' not to match /process\\.env/\n\u001b[91m12:05:53 (92268) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\nfile:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:65\n                    throw new ConfigError('There were failed tests in the initial test run.');\n                          ^\n\nConfigError: There were failed tests in the initial test run.\n    at DryRunExecutor.validateResultCompleted (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:65:27)\n    at DryRunExecutor.executeDryRun (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:100:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async WorkItem.execute (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/concurrent/pool.js:32:28)\n    at async file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/concurrent/pool.js:69:13 {\n  innerError: undefined\n}\n\nNode.js v24.22.3\n"
+    }
+  ],
+  "em": "2026-12-03T12:05:53+00:00"
+}

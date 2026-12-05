@@ -1,0 +1,14 @@
+# Revisão: código (parte 3 de 4)
+
+## Achados
+- [MELHORIA] packages/db/migracoes/0012_formulario_divergente.sql: `local_anterior` é `text`, e o DESIGN e a REQ dizem `varchar(200)`. O comentário explica (valor cifrado passa de 200 caracteres), então a escolha é coerente com a DEC-041. Registrar a diferença como esclarecimento do DESIGN, para não virar divergência silenciosa.
+- [MELHORIA] stryker.config.json: entrou `"related": false` e um arquivo novo em `mutate`. Isso muda como a mutação roda, não o ciclo de testes da suíte. Mantenha só se for necessário para a regra pura ser mutada com cobertura por teste, e deixe o motivo no PR.
+- [ALTO] packages/motor-leitura/src/index.ts: `validarIdentificacao` com `exigirPerguntas = false` deriva a lista de perguntas quando o campo falta (e devolve a versão inteira se `pagina` é nula). O adaptador real passa `true`, o que está correto. Outra parte (harness/test-bed, worker) precisa garantir que nenhum caminho de produção chame com `false`, senão uma resposta sem `perguntas` seria aceita e inventaria o reconhecimento. Não vi esses arquivos.
+- [ALTO] packages/motor-leitura/src/index.ts: `ResultadoIdentificacao.perguntas` virou obrigatório e `PerguntasPorPagina` mudou de forma (objetos código e enunciado). Outra parte precisa ter ajustado todos os implementadores e chamadores (worker, demo, test-bed). Também precisa garantir que o worker não grave nem registre em log a lista `perguntas_reconhecidas`.
+- [ALTO] packages/db/migracoes/0012_formulario_divergente.sql: `aviso_anterior` e `data_anterior`/`local_anterior` ficam na aplicação. A outra parte precisa limpar esses campos no Cancelar e no Prosseguir, e cifrar `local_anterior` como `local_aplicacao`. A migração não impõe isso.
+- [ALTO] packages/db/migracoes/0012_formulario_divergente.sql: o check de `aviso` precisa aceitar `ERR-047`, como diz o DESIGN, mas a migração desta parte não o altera. Se o check existe em migração anterior com lista fechada, o UPDATE do worker para `ERR-047` falharia. Confirmar na parte que contém o worker ou nos testes de integração (não vi o schema anterior).
+- [DIVIDA] tests/integracao/leitura/localizacao.test.ts: testes aprovados reescritos (exemplos 3 e 8 e o caso da eliminação), com comentário de que foi no IA-TEST do IMP-012. Aceitável pela mudança normativa; o responsável deve confirmar que essa edição foi aprovada, por causa da DEC-053.
+
+Sem defeito provado nesta parte: a migração sobe e desce de forma coerente (índices únicos parciais, check de alvo por motivo, reversão apaga `descarte_pagina` com o gatilho desligado só na migração); o schema da identificação é fechado com `enum`; a validação rejeita código fora da lista, repetido e campo extra, sem repetir conteúdo na mensagem; o teto de tokens segue a DEC-241. Os testes de minimização cobrem entrada, saída, auditoria e apagamento do CA-076.
+
+VEREDITO: APROVADO

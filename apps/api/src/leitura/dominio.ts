@@ -392,11 +392,15 @@ export interface LinhaAplicacao {
   criada_em: Date;
   origem_qr: boolean;
   paginas_informadas: boolean;
+  /** Prosseguir depois do aviso ERR-047 (RN-056). */
+  diferenca_confirmada: boolean;
+  /** Lote do `addApplicationPages` pendente de ERR-047; null fora dele (RN-056, item 6). */
+  lote_pendente: string | null;
 }
 
 export const COLUNAS_APLICACAO = sql.raw(
   `id, tenant_id, projeto_id, versao_id, formulario_id, estado, aviso, assinatura, versao, respondente_id, respondente_anterior_id,
-   manter_cadastro, cadastro_versao, cpf_exibido_em, criada_em, origem_qr, paginas_informadas`,
+   manter_cadastro, cadastro_versao, cpf_exibido_em, criada_em, origem_qr, paginas_informadas, diferenca_confirmada, lote_pendente`,
 );
 
 /** Atributos do cadastro que o formulário pode trazer (CA-014). */
@@ -461,6 +465,7 @@ interface LinhaPagina {
   registro_ok: boolean;
   ordem_envio: number;
   nome_arquivo: string | null;
+  lote_envio: string;
 }
 
 /** CPF completo só com a revisão aberta e a aplicação ainda em revisão (RN-013, DEC-126). */
@@ -500,9 +505,10 @@ export async function candidatosNome(tx: Executor, a: LinhaAplicacao, itens: Ite
 export async function corpoAplicacao(n: Nucleo, tx: Executor, a: LinhaAplicacao, extra: { cadastro_existente?: Cadastro | null } = {}) {
   const paginas = await linhas<LinhaPagina>(
     tx,
-    sql`SELECT id, tipo, numero_pagina, registro_ok, ordem_envio, nome_arquivo FROM pagina_aplicacao
+    sql`SELECT id, tipo, numero_pagina, registro_ok, ordem_envio, nome_arquivo, lote_envio FROM pagina_aplicacao
          WHERE aplicacao_id = ${a.id} AND expurgada_em IS NULL ORDER BY ordem_envio, id`,
   );
+  const folhasPedido = a.aviso === 'ERR-047' && a.lote_pendente ? paginas.filter((p) => p.tipo === 'formulario' && p.lote_envio === a.lote_pendente).map((p) => p.ordem_envio) : null;
   const itens = await carregarItens(n, tx, a.id);
   const exibir = cpfExibido(a);
   const mascarar = (i: Item, v: string | null) => (i.tipo !== 'cpf' || exibir || v === null ? v : /^\d{11}$/.test(v) ? mascararCpf(v) : '***');
@@ -521,6 +527,9 @@ export async function corpoAplicacao(n: Nucleo, tx: Executor, a: LinhaAplicacao,
     aviso: a.aviso,
     origem_qr: a.origem_qr,
     papel_antigo: papelAntigo,
+    diferenca_confirmada: a.diferenca_confirmada,
+    cancelar_remove: a.aviso === 'ERR-047' ? (a.lote_pendente ? 'folhas' : 'aplicacao') : null,
+    folhas_pedido_pendente: folhasPedido,
     ...(candidatos ? { candidatos_nome: candidatos } : {}),
     divergencias_cadastro: div,
     paginas: paginas.map((p) => ({
