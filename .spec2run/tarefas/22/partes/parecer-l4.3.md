@@ -1,22 +1,14 @@
 ## O que mudou
-Esta parte prepara o banco de dados e a consulta à inteligência artificial para o novo aviso "este arquivo parece não ser do formulário escolhido". O banco passa a guardar três coisas:
-- a marca de que a usuária confirmou seguir mesmo assim;
-- o estado anterior da aplicação, para desfazer um acréscimo de folhas cancelado;
-- o registro de cada folha descartada.
-
-A consulta à inteligência artificial passa a devolver, para cada folha, só os códigos das perguntas que ela reconhece impressas, escolhidos da lista que o sistema enviou. Nunca devolve o que a pessoa respondeu. Os testes novos conferem que a auditoria grava só os identificadores do formulário e da versão e que, no Cancelar, as imagens são apagadas.
+Nesta parte, o banco de dados ganha os campos para guardar o aviso de "arquivo diferente do formulário escolhido": a marca de que a usuária decidiu prosseguir, o estado anterior (para o Cancelar parcial) e as perguntas reconhecidas em cada folha. O registro de eliminações passa a aceitar o descarte de uma única folha. A leitura por IA passa a devolver, por folha, só os códigos das perguntas reconhecidas, e qualquer resposta com código fora da lista enviada é tratada como falha. Há também testes que conferem que nenhum dado pessoal vai à IA nem à auditoria.
 
 ## Riscos que sobraram
-- **Atalho de teste no código principal.** O código principal ainda tem um atalho usado só pelo simulador de testes: quando a resposta simulada não traz a lista de perguntas, o sistema monta uma sozinho. Conferi que o sistema em funcionamento real não passa por esse caminho. Mesmo assim, o atalho deveria ficar só no simulador.
-- **Teste que pode não provar nada.** Um dos testes de apagamento pode passar sem conferir nada, porque não há itens lidos para verificar. Vale reforçá-lo.
-- **Reversão da atualização.** Desfazer a atualização do banco apaga os registros de folhas descartadas. Depois disso, só o arquivo de eliminações guardado no disco de backup prova esses descartes. Isso deve constar no manual de operação.
-- **Testes antigos ajustados.** Três testes antigos de identificação de páginas mudaram o resultado esperado. A mudança segue a decisão Q-129, aprovada pelo responsável.
-- **Arquivos que não vi.** Esta é a parte 3 de 4. Não li o conteúdo das outras partes:
-  - parte 1: worker de leitura, regra da divergência, log de eliminações, revisão, configuração e demonstração;
-  - parte 2: serviço do Prosseguir e Cancelar, envio de folhas e bancada de testes;
-  - parte 4: testes de envio e apoio aos testes.
-- **Arquivos que ninguém lerá.** Três arquivos de teste grandes demais não serão lidos por nenhuma parte: os testes de resolver a divergência, os testes unitários da regra e os testes de identificação de perguntas.
+Eu vi só esta parte (banco, motor de leitura, configuração de mutação e dois arquivos de teste). Não vi as outras três: o worker, o envio e a revisão (parte 1), o serviço do Prosseguir/Cancelar e o ambiente de teste (parte 2) e os testes de envio (parte 4). Também não vi três arquivos de teste grandes que ninguém revisa.
+- A migração sozinha não garante que o estado anterior (incluindo data e local, que são dados pessoais) seja limpo depois do Cancelar nem que o local seja cifrado. Isso depende do código da parte 2.
+- Não consegui confirmar que a regra de aceitar o novo aviso na aplicação existe no banco. Se não existir, o sistema falharia ao marcar o aviso. Os testes de integração devem mostrar isso.
+- A leitura simulada de teste aceita resposta sem a lista de perguntas; é preciso garantir que isso nunca valha em produção.
+- Testes antigos aprovados foram reescritos nesta entrega, por causa da mudança de regra. O responsável deve confirmar que concorda.
+Ação: conferir essas pontos ao ler as outras partes e rodar os testes de integração.
 
 ## Recomendação
-Nesta parte não há defeito que impeça o uso. O problema grave da rodada anterior (o local da aplicação, depois de cifrado, não cabia no campo) foi corrigido, e o que sobrou são melhorias.
+Não achei defeito provado nesta parte; os pontos acima dependem de arquivos de outras partes.
 RECOMENDAÇÃO: APROVAR
