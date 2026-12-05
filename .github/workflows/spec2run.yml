@@ -285,7 +285,7 @@ jobs:
             # DL-61: mede o diff real. Se passar do limite do revisor, divide em partes (uma chamada por parte, no mesmo PR).
             python -P -m spec2run plano-revisao --repo . --tarefa "$TAREFA" --base origin/main --saida-dir "$RUNNER_TEMP/revisao"
             cp "$RUNNER_TEMP/revisao/n_partes" "$RUNNER_TEMP/n_partes"
-            if [ "$(cat "$RUNNER_TEMP/n_partes")" -gt 1 ]; then
+            if [ -f "$RUNNER_TEMP/revisao/usar_partes" ]; then
               for i in $(seq 1 "$(cat "$RUNNER_TEMP/n_partes")"); do
                 python -P -m spec2run prompt --repo . --tarefa "$TAREFA" --diff-arquivo "$RUNNER_TEMP/revisao/diff-$i.txt" \
                   --plano-arquivo "$RUNNER_TEMP/revisao/plano.json" --parte "$i" > "$RUNNER_TEMP/revisao/prompt-$i.md"
@@ -293,11 +293,22 @@ jobs:
             fi
           fi
           python -P -m spec2run "${args[@]}" > "$RUNNER_TEMP/prompt.md"
+          # DL-83: tamanho (caracteres) do que vai ao agente, para o custo estimado de quem não informa custo.
+          python3 - <<'PY'
+          import json, os, glob
+          t = os.environ["RUNNER_TEMP"]
+          tam = {"geral": len(open(f"{t}/prompt.md", encoding="utf-8").read()), "partes": {}}
+          for f in glob.glob(f"{t}/revisao/prompt-*.md"):
+              tam["partes"][os.path.basename(f)[7:-3]] = len(open(f, encoding="utf-8").read())
+          json.dump(tam, open(f"{t}/tamanhos.json", "w"))
+          PY
       - name: Executar o agente (sem shell, sem token do GitHub)
         working-directory: repo
         env:
           AGENT_API_KEY: ${{ secrets.AGENT_API_KEY }}
         run: |
+          # DL-85: limite de leituras completas do revisor atingido; nenhuma chamada é feita (o publicar registra o esgotamento).
+          if [ -f "$RUNNER_TEMP/revisao/parar" ]; then echo "revisão parada antes de gastar: $(cat "$RUNNER_TEMP/revisao/parar")"; exit 0; fi
           [[ "$VARIAVEL_CHAVE" =~ ^[A-Z][A-Z0-9_]{1,63}$ ]] || { echo "variavel_chave inválida" >&2; exit 2; }
           export MODELO
           [ -n "$AGENT_API_KEY" ] || { echo "::error::segredo AGENT_API_KEY vazio no Environment do papel" >&2; exit 2; }
@@ -321,7 +332,7 @@ jobs:
           }
           set +e
           rc=0
-          if [ "$N" -le 1 ]; then
+          if [ ! -f "$RUNNER_TEMP/revisao/usar_partes" ]; then
             export PROMPT="$(cat "$RUNNER_TEMP/prompt.md")" PROMPT_ARQUIVO="$RUNNER_TEMP/prompt.md" SAIDA
             rodar_agente
             rc=$?
@@ -359,7 +370,7 @@ jobs:
         run: |
           git add -A
           git diff --cached --binary > "$RUNNER_TEMP/entrega.patch"
-          cp "$RUNNER_TEMP/entrega.patch" "$RUNNER_TEMP/saida-agente.json" "$GITHUB_WORKSPACE/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/entrega.patch" "$RUNNER_TEMP/saida-agente.json" "$RUNNER_TEMP/tamanhos.json" "$GITHUB_WORKSPACE/" 2>/dev/null || true
           [ -d "$RUNNER_TEMP/saidas-partes" ] && cp -r "$RUNNER_TEMP/saidas-partes" "$GITHUB_WORKSPACE/" || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -368,6 +379,7 @@ jobs:
           path: |
             entrega.patch
             saida-agente.json
+            tamanhos.json
             saidas-partes/*.json
           retention-days: 14
           if-no-files-found: ignore
@@ -401,7 +413,7 @@ jobs:
           PATCH="$RUNNER_TEMP/entrega/entrega.patch"
           if [ -s "$PATCH" ]; then git apply --index "$PATCH" || echo "patch não aplicável: entrega será recusada"; fi
           set +e
-          python -P -m spec2run aceitar-entrega --repo . --tarefa "$TAREFA" --saida-agente "$RUNNER_TEMP/entrega/saida-agente.json" --saidas-partes "$RUNNER_TEMP/entrega/saidas-partes"
+          python -P -m spec2run aceitar-entrega --repo . --tarefa "$TAREFA" --saida-agente "$RUNNER_TEMP/entrega/saida-agente.json" --saidas-partes "$RUNNER_TEMP/entrega/saidas-partes" --tamanhos "$RUNNER_TEMP/entrega/tamanhos.json"
           rc=$?
           set -e
           [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
