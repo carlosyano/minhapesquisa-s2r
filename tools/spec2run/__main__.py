@@ -154,6 +154,9 @@ def proximos_comandos(nx: dict, st: core.Estado) -> str:
         if esc == "tarefa_chamadas":
             return "/s2r limite <novo total de chamadas, por exemplo 40>\n\nOu, para encerrar a tarefa:\n/s2r cancelar"
         return "/s2r limite <novo limite em US$, por exemplo 5>\n/s2r aguardar\n\n(escolha uma das duas)"
+    if g == "ESGOTAMENTO":
+        repetido = (st.esgotamento or {}).get("causa") in ("mesmo_erro", "leituras_completas")
+        return ("" if repetido else "/s2r retomar   (só se algo mudou)\n") + "/s2r dividir\n/s2r cancelar\n\n(escolha uma das opções acima)"
     if g == "ESCOPO":
         return "/s2r cancelar"
     return ""
@@ -221,20 +224,30 @@ def _reviewer_codigo(args) -> tuple[dict, dict, core.Estado]:
 def cmd_plano_revisao(args):
     """Antes da revisão do código: mede o diff real e decide se cabe numa chamada ou precisa de partes (DL-61).
     Escreve plano.json, diff-<n>.txt de cada parte e n_partes (1 = fluxo de sempre) na pasta de saída."""
-    _, cfg, _ = _reviewer_codigo(args)
-    plano = core.plano_revisao(_diff_tarefa(args.repo, args.base), cfg)
+    _, cfg, st = _reviewer_codigo(args)
+    plano = core.plano_revisao(_diff_tarefa(args.repo, args.base), cfg, st.cobertura_revisao, st.leituras_completas)
     os.makedirs(args.saida_dir, exist_ok=True)
     n = 1
-    if plano and len(plano["partes"]) > 1:
+    usar_partes = bool(plano and (len(plano["partes"]) > 1 or plano.get("modo") == "incremental"))
+    if plano and plano.get("parar"):
+        # DL-85: leituras completas esgotadas. Não chama o REVIEWER; o aceitar-entrega registra o esgotamento.
+        with open(os.path.join(args.saida_dir, "parar"), "w", encoding="utf-8") as f:
+            f.write(plano["parar"]["motivo"])
+        print(f"revisão parada antes de gastar: {plano['parar']['motivo']}")
+        usar_partes = False
+    if usar_partes:
         n = len(plano["partes"])
         for i, texto in enumerate(plano.pop("textos"), 1):
             with open(os.path.join(args.saida_dir, f"diff-{i}.txt"), "w", encoding="utf-8") as f:
                 f.write(texto)
         with open(os.path.join(args.saida_dir, "plano.json"), "w", encoding="utf-8") as f:
             json.dump(plano, f, ensure_ascii=False, indent=1)
+        with open(os.path.join(args.saida_dir, "usar_partes"), "w", encoding="utf-8") as f:
+            f.write("1")
     with open(os.path.join(args.saida_dir, "n_partes"), "w", encoding="utf-8") as f:
         f.write(str(n))
-    print(f"partes={n}" + (f" ({plano['total_caracteres']} caracteres, limite {plano['limite']} por parte)" if plano else ""))
+    modo = f", leitura {plano['modo']}" + (f" ({len(plano['cobertos'])} arquivo(s) já aprovados não reenviados)" if plano.get("cobertos") else "") if plano else ""
+    print(f"partes={n}" + (f" ({plano['total_caracteres']} caracteres, limite {plano['limite']} por parte{modo})" if plano else ""))
 
 
 def _usd_das_saidas(pasta: str | None) -> list[tuple[int, str]]:
@@ -300,11 +313,20 @@ def cmd_aceitar_entrega(args):
     raw = _git(args.repo, "diff", "--cached", "--raw", "--no-renames")
     v14 = core.fluxo(cfg) == "1.4"
     saida = None
+    tam = _tamanhos(getattr(args, "tamanhos", None))
     if args.saida_agente and os.path.isfile(args.saida_agente):
         saida = core.ler(args.saida_agente)
     # Revisão em partes (DL-61): o plano é recalculado aqui, do diff real; nada do plano vem do agente.
-    plano = core.plano_revisao(_diff_tarefa(args.repo, args.base), cfg) if (v14 and papel == "REVIEWER" and alvo == "codigo") else None
-    multi = bool(plano and len(plano["partes"]) > 1)
+    plano = (core.plano_revisao(_diff_tarefa(args.repo, args.base), cfg, st0.cobertura_revisao, st0.leituras_completas)
+             if (v14 and papel == "REVIEWER" and alvo == "codigo") else None)
+    if plano and plano.get("parar"):
+        # DL-85: o limite de leituras completas do REVIEWER foi atingido. Nenhuma chamada foi feita; o PO decide.
+        _git(args.repo, "reset", "-q", "--hard", "HEAD")
+        _git(args.repo, "clean", "-fdq")
+        core.Registro(d).anexar("ESGOTAMENTO", {"papel": papel, "causa": "leituras_completas", **plano["parar"]})
+        print(f"revisão parada antes de gastar: {plano['parar']['motivo']}")
+        return
+    multi = bool(plano and (len(plano["partes"]) > 1 or plano.get("modo") == "incremental"))
     saidas = _usd_das_saidas(args.saidas_partes) if multi else []
     if multi:
         faltam = [p["n"] for p in plano["partes"]
@@ -315,7 +337,7 @@ def cmd_aceitar_entrega(args):
             # O teto da tarefa parou a revisão: não é defeito da entrega, não gasta tentativa. O custo já feito fica registrado.
             _git(args.repo, "reset", "-q", "--hard", "HEAD")
             _git(args.repo, "clean", "-fdq")
-            _custos_partes(args.repo, d, cfg, nx, saidas, plano)
+            _custos_partes(args.repo, d, cfg, nx, saidas, plano, tam, antes=True)
             if not core.estado(d, cfg).teto:
                 core.Registro(d).anexar("TETO_ATINGIDO", {"papel": papel, **teto})
             print(f"revisão em partes parada pelo teto da tarefa: {teto['motivo']}")
@@ -351,14 +373,21 @@ def cmd_aceitar_entrega(args):
             if multi:
                 usd = {n_: core.custo_da_saida(t) for n_, t in saidas}
                 dados["partes"] = [dict(p, usd=usd.get(p["n"])) for p in consolidado["partes"]]
+                dados["cobertura"] = consolidado["cobertura"]
+            elif plano and dados.get("veredito") == "APROVADO" and not nao_lidos:
+                dados["cobertura"] = {n_: h for p in plano["partes"] for n_, h in (p.get("hashes") or {}).items()}
+            dados["modo"] = (plano or {}).get("modo", "completa")
+            if dados.get("veredito") == "BLOQUEADO":
+                rev_md = core.ler(os.path.join(d, "revisao-codigo.md")) if os.path.isfile(os.path.join(d, "revisao-codigo.md")) else ""
+                dados["achados_bloqueantes"] = [l[2:].strip()[:300] for l in rev_md.splitlines() if l.startswith("- [BLOQUEANTE]")][:20]
         dados.update({"papel": papel, "alvo": alvo, "arquivos_alterados": caminhos,
                       "fornecedor": nx["fornecedor"], "modelo": nx["modelo"], "tentativa": nx["tentativa"]})
         core.Registro(d).anexar("ENTREGA_ACEITA", dados)
         if v14:
             if multi:
-                _custos_partes(args.repo, d, cfg, nx, saidas, plano)
+                _custos_partes(args.repo, d, cfg, nx, saidas, plano, tam)
             else:
-                _custo_e_teto(args.repo, d, cfg, nx, saida)
+                _custo_e_teto(args.repo, d, cfg, nx, saida, tam)
         print(f"entrega de {papel} aceita" + (f" ({len(plano['partes'])} partes)" if multi else ""))
     except ErroFL as e:
         _git(args.repo, "reset", "-q", "--hard", "HEAD")
@@ -373,30 +402,43 @@ def cmd_aceitar_entrega(args):
         core.Registro(d).anexar("ENTREGA_RECUSADA", recusa)
         if v14:
             if multi:
-                _custos_partes(args.repo, d, cfg, nx, saidas, plano)
+                _custos_partes(args.repo, d, cfg, nx, saidas, plano, tam)
             else:
-                _custo_e_teto(args.repo, d, cfg, nx, saida)
+                _custo_e_teto(args.repo, d, cfg, nx, saida, tam)
         print(f"entrega de {papel} recusada:\n{e}")
         sys.exit(3)
 
 
-def _custo_e_teto(repo: str, d: str, cfg: dict, nx: dict, saida: str | None) -> None:
+def _tamanhos(arquivo: str | None) -> dict:
+    """tamanhos.json escrito pelo job do agente: {"geral": N, "partes": {"1": N}} (caracteres enviados ao agente)."""
+    try:
+        return json.loads(core.ler(arquivo)) if arquivo and os.path.isfile(arquivo) else {}
+    except (ValueError, OSError):
+        return {}
+
+
+def _custo_e_teto(repo: str, d: str, cfg: dict, nx: dict, saida: str | None, tamanhos: dict | None = None) -> None:
     """1.4: registra o custo que a CLI informa (None se não informa) e para a tarefa se o limite do
     ciclo foi atingido. Só mede o que a CLI informa: o resto é 'gasto não medido' no relatório."""
     usd = core.custo_da_saida(saida)
-    core.Registro(d).anexar("CUSTO", {"papel": nx["papel"], "fornecedor": nx["fornecedor"], "modelo": nx["modelo"], "usd": usd})
-    _checar_teto(repo, d, cfg, nx, usd)
+    reg = core.registro_de_custo(cfg, nx, usd, core.rodada_do_papel(d, nx["papel"], nx.get("alvo")), (tamanhos or {}).get("geral"),
+                                 len(saida) if saida is not None else None)
+    core.Registro(d).anexar("CUSTO", reg)
+    _checar_teto(repo, d, cfg, nx, reg["usd"])
 
 
-def _custos_partes(repo: str, d: str, cfg: dict, nx: dict, saidas: list[tuple[int, str]], plano: dict) -> None:
+def _custos_partes(repo: str, d: str, cfg: dict, nx: dict, saidas: list[tuple[int, str]], plano: dict, tamanhos: dict | None = None, antes: bool = False) -> None:
     """Revisão em partes (DL-61): um evento CUSTO por chamada (cada parte conta como chamada no teto da tarefa), com
     o número da parte; depois confere os tetos uma vez. Cada parte a mais custa uma chamada, também para quem não informa US$."""
     ultimo = None
     for n, txt in saidas:
         usd = core.custo_da_saida(txt)
         ultimo = usd if usd is not None else ultimo
-        core.Registro(d).anexar("CUSTO", {"papel": nx["papel"], "fornecedor": nx["fornecedor"], "modelo": nx["modelo"],
-                                         "usd": usd, "parte": n, "partes": len(plano["partes"])})
+        reg = core.registro_de_custo(cfg, nx, usd, core.rodada_do_papel(d, nx["papel"], nx.get("alvo")) + (1 if antes else 0),
+                                     ((tamanhos or {}).get("partes") or {}).get(str(n)), len(txt))
+        reg.update({"parte": n, "partes": len(plano["partes"])})
+        usd = reg["usd"]
+        core.Registro(d).anexar("CUSTO", reg)
     _checar_teto(repo, d, cfg, nx, ultimo)
 
 
@@ -551,7 +593,14 @@ def cmd_previa_local(args):
 
 def cmd_painel(args):
     cfg = core.carregar_config(args.repo)
-    txt = core.para_o_po(riscos.painel(args.repo, cfg, args.so_tarefa) + "\n\n" + core.LEGENDA_RISCO)
+    custos = ""
+    raiz = os.path.join(args.repo, ".spec2run", "tarefas")
+    if os.path.isdir(raiz):
+        for n in sorted(os.listdir(raiz), key=lambda x: (len(x), x)):
+            dd = os.path.join(raiz, n)
+            if (args.so_tarefa is None or n == str(args.so_tarefa)) and os.path.isfile(os.path.join(dd, "registro.jsonl")):
+                custos += f"\n\n### Custo da tarefa {n}\n\n" + core.tabela_custos(dd)
+    txt = core.para_o_po(riscos.painel(args.repo, cfg, args.so_tarefa) + "\n\n" + core.LEGENDA_RISCO + custos)
     if args.saida:
         with open(args.saida, "w", encoding="utf-8") as f:
             f.write(txt + "\n")
@@ -677,6 +726,7 @@ def main(argv=None):
     p.add_argument("--base", default="origin/main")
     p.add_argument("--saida-agente")
     p.add_argument("--saidas-partes", help="pasta com saida-parte-<n>.json da revisão em partes")
+    p.add_argument("--tamanhos", help="tamanhos.json com os caracteres enviados ao agente (custo estimado)")
     p = novo("diff-tarefa", cmd_diff_tarefa)
     p.add_argument("--base", default="origin/main")
     p.add_argument("--saida", required=True)
