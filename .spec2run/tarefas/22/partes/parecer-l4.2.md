@@ -1,13 +1,12 @@
 ## O que mudou
-Quando a pessoa envia um arquivo sem QR e ele não parece ser do formulário escolhido, o sistema agora para e pergunta: prosseguir ou cancelar. Esta parte cobre a resposta a essa pergunta. Prosseguir segue a análise sem nova consulta à IA. Cancelar apaga o que foi enviado: a aplicação inteira, se foi o primeiro envio, ou só as folhas do último pedido, se foram acrescentadas depois. Cada escolha fica registrada na auditoria só com os identificadores do formulário e da versão, sem nome, CPF ou dado de saúde.
+Esta parte cuida de responder ao aviso "este arquivo parece não ser do formulário escolhido". A usuária pode Prosseguir: a análise continua com o formulário escolhido, sem nova consulta à IA, e a revisão fica com a marca de diferença confirmada. Ou pode Cancelar: no envio inicial a aplicação inteira é descartada, com imagens e valores apagados. Se o aviso veio depois de acrescentar folhas, só as folhas novas saem e a aplicação volta ao estado de antes. Enquanto o aviso estiver pendente, identificar de novo ou acrescentar folhas é recusado. Cada escolha é registrada na auditoria só com os códigos do formulário e da versão, sem dado pessoal. Há também um ambiente de teste novo, usado só pelos testes.
 
 ## Riscos que sobraram
-- Se o envio de folhas extras cair na fila de espera por limite de custo de IA, o Cancelar pode apagar a aplicação inteira, e não só as folhas novas. Convém conferir com quem revisou a parte do processamento.
-- O Prosseguir precisa respeitar o limite mensal de custo da IA; isso depende de código de outra parte, que não vi.
-- O registro de eliminações usado na restauração de backups é gravado depois da confirmação. Uma queda nesse intervalo pode deixar um backup antigo trazer de volta uma folha cancelada.
-- Um arquivo de apoio a testes, dentro do código do produto, altera componentes globais quando carregado. Deve ser confirmado que nada em produção o carrega.
-- Não vi os arquivos das partes 1, 3 e 4 (processamento da leitura, migração do banco, motor de leitura, testes e configuração do pacote). Também não foram lidos os testes grandes de resolver-divergencia, formulario-divergente (unidade) e identificacao-perguntas.
+- Vi só esta parte (arquivos de envio, resposta ao aviso e ambiente de teste). Não vi o worker de leitura, a migração do banco, o motor de leitura, a tela de revisão, o backup e os testes das outras partes. Parte da segurança depende deles: limpar os campos de "pedido pendente" quando não há aviso, retomar a leitura respeitando o teto de custo e a migração sem vínculo que impeça apagar folhas.
+- O ambiente de teste foi criado como um arquivo novo que altera comportamentos globais, porque o arquivo original é protegido. Isso foge do desenho aprovado. Quem aprova deve decidir se aceita e confirmar que esse arquivo nunca é carregado em produção.
+- Pequena incoerência na auditoria do Cancelar parcial: a versão gravada pode ficar vazia. Não vaza dado, mas dificulta a leitura da trilha.
+- Há lógica repetida entre a resposta ao aviso e o worker. Pode divergir no futuro.
 
 ## Recomendação
-Nenhum defeito comprovado nesta parte; os riscos acima são dúvidas que dependem de outras partes e do responsável. Aprovar esta parte.
+Não encontrei defeito provado nesta parte: autorização, corridas, validação e privacidade da auditoria estão tratadas. Os pontos acima dependem das outras partes ou de decisão de quem aprova.
 RECOMENDAÇÃO: APROVAR
