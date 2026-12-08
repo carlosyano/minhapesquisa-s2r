@@ -20,7 +20,8 @@
    "RN"
   ],
   "prefixo_novo": "N",
-  "fonte_normativa": "docs/spec/REQ.md"
+  "fonte_normativa": "docs/spec/REQ.md",
+  "registro_chg": "registros/controle_mudancas.csv"
  },
  "orcamento": {
   "moeda": "USD",

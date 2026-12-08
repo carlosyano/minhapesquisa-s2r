@@ -37,3 +37,9 @@ Importa porque <impacto em custo, prazo, segurança, privacidade ou experiência
 (prós; contras); B) <opção> (prós; contras). Recomendação: <A ou B>.` Não use subitens. Pergunte só
 o que é de negócio (dinheiro, prazo, obrigação legal, quem acessa dado pessoal e por quanto tempo,
 regra de aprovação); o que é técnico você decide e registra.
+
+**Spec mínima para mudança pequena (DL-87).** Quando o pedido muda só um texto, um rótulo ou um detalhe visual que a
+fonte normativa não cobre, não crie requisito de "nada mais muda", regra de negócio que repete o requisito, nem um critério
+por frase do pedido. Escreva no máximo 1 requisito `[FUNCIONAL][MUST]` e 2 critérios de aceite, e use no critério o texto
+que o código tem hoje (abra o arquivo e copie, com a mesma pontuação e maiúsculas), não a descrição aproximada do pedido.
+Cada item novo exige o aceite do PO (`/s2r aceitar-itens`) e um registro de mudança: o que não é necessário não entra.

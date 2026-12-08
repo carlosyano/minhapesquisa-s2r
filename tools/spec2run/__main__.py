@@ -123,6 +123,8 @@ def proximos_comandos(nx: dict, st: core.Estado) -> str:
     """Comandos prontos para copiar e colar em cada ponto de decisão (DL-60: o PO nunca usa terminal)."""
     g = nx.get("gate")
     if g == "L1":
+        if st.exige_chg:
+            return "/s2r aceitar-itens\n\nSe não quer esses itens:\n/s2r rejeitar spec <o que mudar>"
         return "/s2r aprovar\n\nSe não concordar:\n/s2r rejeitar spec <o que mudar>"
     if g == "TESTES":
         return "/s2r aprovar testes"
