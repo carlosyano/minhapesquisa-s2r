@@ -197,6 +197,32 @@ def _tags_revisao(md: str) -> dict:
     return t
 
 
+def _chg_registrado_pelo_codigo(repo: str, tarefa_dir: str, cfg: dict, base: str, caminho: str) -> bool:
+    """DL-87: o registro de mudanças é área protegida, mas o /s2r aceitar-itens grava nele um CHG. Isso não é risco se a mudança
+    do arquivo for só linhas acrescentadas ao fim, cada uma com um ID de CHG que o registro da tarefa diz ter sido gravado por esse
+    comando. Qualquer outra alteração (linha existente mudada, linha a mais, CHG que o registro não conhece) continua protegida."""
+    try:
+        alvo = core._caminho_chg(repo, cfg)
+    except ErroFL:
+        return False
+    if not alvo or os.path.relpath(alvo, repo).replace(os.sep, "/") != caminho:
+        return False
+    esperados = {((e["dados"].get("chg") or {}).get("id")) for e in core.Registro(tarefa_dir).eventos()
+                 if e["evento"] == "DECISAO" and e["dados"].get("acao") == "ACEITAR_ITENS"}
+    esperados.discard(None)
+    if not esperados:
+        return False
+    mb = _git(repo, "merge-base", base, "HEAD").strip() or base
+    antes = subprocess.run(["git", "show", f"{mb}:{caminho}"], cwd=repo, capture_output=True, text=True, errors="replace")
+    if antes.returncode != 0:
+        return False
+    depois = core.ler(alvo)
+    if not depois.startswith(antes.stdout):
+        return False
+    novas = [l for l in depois[len(antes.stdout):].splitlines() if l.strip()]
+    return bool(novas) and all(l.split(",", 1)[0] in esperados for l in novas) and len(novas) <= len(esperados)
+
+
 def coletar_contexto(repo: str, tarefa_dir: str, cfg: dict, st: "core.Estado", base: str = "origin/main") -> dict:
     """Os fatos que as regras leem. Tudo vem do registro, do git ou dos arquivos: nada vem da IA."""
     rc = cfg.get("riscos") or {}
@@ -216,7 +242,8 @@ def coletar_contexto(repo: str, tarefa_dir: str, cfg: dict, st: "core.Estado", b
     rel = os.path.relpath(tarefa_dir, repo).replace(os.sep, "/")
     mudou = [x for x in _git(repo, "diff", "--name-only", "--no-renames", f"{base}...HEAD").split() if not x.startswith(f"{rel}/")]
     prot = list(core.ZONA_PROIBIDA) + list(cfg.get("protegidos", []))
-    ctx["protegidos_alterados"] = [c for c in mudou if core.casa(c, prot) and not c.startswith(".spec2run/tarefas/")]
+    ctx["protegidos_alterados"] = [c for c in mudou if core.casa(c, prot) and not c.startswith(".spec2run/tarefas/")
+                                   and not _chg_registrado_pelo_codigo(repo, tarefa_dir, cfg, base, c)]
     num = _git(repo, "diff", "--numstat", "--no-renames", f"{base}...HEAD", "--", ".",
                *[f":(exclude){x}" for x in core.DIFF_EXCLUIR])
     linhas = 0
