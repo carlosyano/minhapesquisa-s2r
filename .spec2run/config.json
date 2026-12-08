@@ -30,7 +30,9 @@
   "ciclo_dia": 1,
   "limite_por_tarefa_usd": 3.0,
   "_leia_tarefa": "Teto por TAREFA em US$ (DL-60): vale onde a CLI informa o custo. Valor inicial a revisar depois de 5 tarefas medidas. Atingido, a tarefa para e o PO escolhe: /s2r limite <US$> ou /s2r cancelar. O corte de verdade continua no painel do fornecedor.",
-  "_leia_teto": "Quando o limite do ciclo é atingido (custo informado pela CLI) ou o fornecedor diz que o crédito acabou, a tarefa para e quem a conduz escolhe: /s2r limite <valor> ou /s2r aguardar (DL-59, decisão 4). ciclo_dia: dia do mês em que a cobrança do fornecedor reinicia."
+  "_leia_teto": "Quando o limite do ciclo é atingido (custo informado pela CLI) ou o fornecedor diz que o crédito acabou, a tarefa para e quem a conduz escolhe: /s2r limite <valor> ou /s2r aguardar (DL-59, decisão 4). ciclo_dia: dia do mês em que a cobrança do fornecedor reinicia.",
+  "precos_referencia": {},
+  "_leia_precos": "Preço de referência por modelo, só para ESTIMAR custo de quem não informa (opencode). Formato: {\"deepseek/deepseek-flash\": {\"entrada_usd_por_mtok\": 0.0, \"saida_usd_por_mtok\": 0.0}}, em US$ por milhão de tokens; tokens são estimados em 1 a cada 4 caracteres. Vazio: o custo desses papéis aparece como 'não medido'. Preencha com os preços do fornecedor; nenhum valor é assumido pela ferramenta."
  },
  "humanos": [
   "carlosyano"
@@ -76,7 +78,7 @@
    "fornecedor": "anthropic",
    "ferramenta": "claude-code",
    "versao_ferramenta": "2.1.326",
-   "modelo": "claude-opus-5-5",
+   "modelo": "claude-sonnet-5-5",
    "variavel_chave": "ANTHROPIC_API_KEY",
    "ambiente": "s2r-reviewer",
    "plano": "api_por_uso"
@@ -221,10 +223,9 @@
    "cmd_arquivos": "npm run test:mutacao -- --mutate {arquivos}",
    "mutaveis": [
     "apps/api/src/regras/**",
-    "apps/api/src/infra/cripto.ts",
-    "packages/motor-leitura/src/**"
+    "apps/api/src/infra/cripto.ts"
    ],
-   "_leia": "Com nível ELEVADO, muta o código que o BUILDER alterou dentro de 'mutaveis'; se ele não alterou nenhum desses, roda o cmd com a lista fixa do stryker.config.json."
+   "_leia": "O motor de leitura fica fora da mutação: o teste de fronteira do motor (tests/unit/motor-leitura.test.ts) exige que o código-fonte não cite process.env, e o Stryker injeta process.env ao instrumentar o arquivo. Com nível ELEVADO, muta o código que o BUILDER alterou dentro de 'mutaveis'; se ele não alterou nenhum desses, roda o cmd com a lista fixa do stryker.config.json."
   },
   "DEPLOY": {
    "cmd": ""
@@ -250,12 +251,17 @@
   "mitigacoes": 3,
   "mutacao_tentativas": 3,
   "chamadas_por_tarefa": 30,
-  "diff_max_caracteres": 60000,
+  "diff_max_caracteres": 40000,
   "arquivos_max_por_tarefa": 6,
   "revisao_em_partes": true,
   "revisao_partes_max": 4,
   "_leia_chamadas": "Teto por TAREFA em número de chamadas de IA (todas as entregas de agente, aceitas ou recusadas). Vale para qualquer fornecedor, mesmo sem custo informado. Valor inicial a revisar depois de 5 tarefas medidas.",
-  "_leia_diff": "Caracteres do diff que o REVIEWER lê numa chamada (sem registro, evidências e lockfiles). Para um fornecedor de revisor com janela diferente: diff_max_por_fornecedor: {\"anthropic\": 90000}. Acima disso, com revisao_em_partes true (DL-61), o diff real é dividido por grupos de arquivos e revisado em até revisao_partes_max chamadas dentro do mesmo PR; cada parte conta como uma chamada em chamadas_por_tarefa. O que não couber nas partes (arquivo maior que o limite ou excedente) fica sem leitura e vira risco de nível A. arquivos_max_por_tarefa é um teto de referência: o design deve listar os arquivos previstos (seção obrigatória) e, acima do teto, o L1 recebe um AVISO para você considerar pedir uma fatia menor; não recusa o design. Não há teto de critérios de aceite (DL-61). O valor inicial deve ser revisado depois de 5 tarefas medidas. Com revisao_em_partes false, volta ao comportamento da DL-60: acima do limite é risco A e o SPECIFIER deve fatiar a tarefa."
+  "_leia_diff": "Caracteres do diff que o REVIEWER lê numa chamada (sem registro, evidências e lockfiles). Para um fornecedor de revisor com janela diferente: diff_max_por_fornecedor: {\"anthropic\": 90000}. Acima disso, com revisao_em_partes true (DL-61), o diff real é dividido por grupos de arquivos e revisado em até revisao_partes_max chamadas dentro do mesmo PR; cada parte conta como uma chamada em chamadas_por_tarefa. O que não couber nas partes (arquivo maior que o limite ou excedente) fica sem leitura e vira risco de nível A. arquivos_max_por_tarefa é um teto de referência: o design deve listar os arquivos previstos (seção obrigatória) e, acima do teto, o L1 recebe um AVISO para você considerar pedir uma fatia menor; não recusa o design. Não há teto de critérios de aceite (DL-61). O valor inicial deve ser revisado depois de 5 tarefas medidas. Com revisao_em_partes false, volta ao comportamento da DL-60: acima do limite é risco A e o SPECIFIER deve fatiar a tarefa.",
+  "revisao_incremental": true,
+  "incremental_max_mudanca_pct": 50,
+  "leituras_completas_max": 2,
+  "parar_no_mesmo_erro": true,
+  "_leia_custo_revisao": "DL-82 a DL-85. revisao_incremental: depois da primeira leitura completa, o REVIEWER relê só os arquivos cujo diff mudou; se a mudança passar de incremental_max_mudanca_pct (%) do diff, ou tocar arquivo de configuração ou contrato, volta à leitura completa. leituras_completas_max: depois de tantas leituras completas, o robô para e pede a decisão do PO em vez de gastar outra. parar_no_mesmo_erro: a 2ª falha com o mesmo erro da 1ª para a tarefa (com erros diferentes, vale o limite tentativas_por_papel)."
  },
  "green_ordem": [
   "LINT",
@@ -283,9 +289,8 @@
   "po": [
    "carlosyano"
   ],
-  "delegacao": "Autoridade própria: Carlos Yano, dono e PO do MinhaPesquisa, 2026-11-27",
   "exigir_anexo_B": false,
-  "_leia": "po: quem aceita critérios e riscos (precisa estar em humanos). delegacao: identificador do documento de delegação por escrito da autoridade do PO, guardado fora do repositório; vazio = os comandos de aceite são recusados (DL-57). exigir_anexo_B: true exige parecer anexado no nível B."
+  "_leia": "po: quem aceita critérios e riscos (precisa estar em humanos). Na 2.0 (DL-70) o PO tem autoridade total: não há delegação por escrito a conferir; o campo delegacao é ignorado. exigir_anexo_B: true exige parecer anexado no risco moderado (nível B)."
  },
  "previa": {
   "modo": "docker_local",

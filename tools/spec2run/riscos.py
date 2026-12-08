@@ -191,7 +191,9 @@ def _tags_revisao(md: str) -> dict:
     for linha in md.splitlines():
         m = re.match(r"^- \[(ALTO|MELHORIA|DESEMPENHO|DIVIDA)\]\s*(.*)$", linha)
         if m:
-            t[{"ALTO": "alto", "MELHORIA": "melhorias", "DESEMPENHO": "desempenho", "DIVIDA": "divida"}[m.group(1)]].append(m.group(2)[:200])
+            # 2.0 (DL-71): o texto do apontamento [ALTO] vai inteiro (até 600 caracteres) para o PO decidir item a item
+            t[{"ALTO": "alto", "MELHORIA": "melhorias", "DESEMPENHO": "desempenho", "DIVIDA": "divida"}[m.group(1)]].append(
+                m.group(2)[:600])
     return t
 
 
@@ -360,15 +362,19 @@ def classificar(ctx: dict, cfg: dict) -> list[dict]:
     if ctx.get("planos_pessoais"):
         add("B_PLANO_PESSOAL", "papéis com plano pessoal: " + ", ".join(ctx["planos_pessoais"]), len(ctx["planos_pessoais"]))
     rev = ctx.get("revisao") or {}
-    if rev.get("alto"):
-        add("B_REVISAO_ALTO", f"{len(rev['alto'])} apontamento(s) [ALTO] da revisão", len(rev["alto"]))
+    for n, ap in enumerate(rev.get("alto") or [], 1):
+        # 2.0 (DL-71): um risco por apontamento, para o PO aceitar ou recusar cada um (R-03.1, R-03.2...)
+        add("B_REVISAO_ALTO", f"apontamento {n} de {len(rev['alto'])} da revisão independente: {ap}", 1,
+            chave=f"B_REVISAO_ALTO:{n:02d}")
+        out[-1]["grupo"] = "B_REVISAO_ALTO"
     # ---- C
-    if rev.get("melhorias"):
-        add("C_REVISAO_MELHORIAS", f"{len(rev['melhorias'])} sugestão(ões) da revisão", len(rev["melhorias"]))
-    if rev.get("desempenho"):
-        add("C_REVISAO_DESEMPENHO", f"{len(rev['desempenho'])} apontamento(s)", len(rev["desempenho"]))
-    if rev.get("divida"):
-        add("C_REVISAO_DIVIDA", f"{len(rev['divida'])} apontamento(s)", len(rev["divida"]))
+    # 2.0 (DL-80): mesmo os riscos leves são detalhados um a um (R-04.1, R-04.2...); o PO pode aceitá-los em lote,
+    # mas só depois de ver cada um
+    for regra, chave_rev, rotulo in (("C_REVISAO_MELHORIAS", "melhorias", "sugestão"), ("C_REVISAO_DESEMPENHO", "desempenho", "apontamento"),
+                                     ("C_REVISAO_DIVIDA", "divida", "apontamento")):
+        for n, ap in enumerate(rev.get(chave_rev) or [], 1):
+            add(regra, f"{rotulo} {n} de {len(rev[chave_rev])} da revisão independente: {ap}", 1, chave=f"{regra}:{n:02d}")
+            out[-1]["grupo"] = regra
     t = ctx.get("tamanho") or {}
     if t.get("linhas", 0) > int(rc.get("alteracao_grande_linhas", 800)):
         add("C_ALTERACAO_GRANDE", f"{t['linhas']} linhas alteradas em {t.get('arquivos')} arquivo(s)")
@@ -387,8 +393,16 @@ def classificar(ctx: dict, cfg: dict) -> list[dict]:
         if it["chave"] in (ctx.get("mitigacao_nao_eficaz") or []):
             it["evidencia"] += " | mitigação tentada e não eficaz"
     out.sort(key=lambda i: (ORDEM_NIVEL[i["nivel"]], i["chave"]))
-    for n, it in enumerate(out, 1):
-        it["id"] = f"R-{n:02d}"
+    n, sub_n, grupo_atual = 0, 0, None
+    for it in out:
+        g = it.get("grupo")
+        if g and g == grupo_atual:
+            sub_n += 1
+        else:
+            n += 1
+            sub_n, grupo_atual = (1 if g else 0), g
+        it["id"] = f"R-{n:02d}" + (f".{sub_n}" if g else "")
+        it["pai"] = f"R-{n:02d}"
     return out
 
 
@@ -446,9 +460,13 @@ def ler_relatorio(md: str, itens: list[dict]) -> None:
         raise ErroFL("relatorio-riscos.md ausente ou vazio")
     if len(md) > 20000:
         raise ErroFL("relatorio-riscos.md passa de 20000 caracteres: seja mais curto, quem lê não é programador")
-    por_id = {i["id"]: i for i in itens}
+    # o relatório da IA é por risco (o pai); os apontamentos R-03.1, R-03.2... são decididos pelo PO um a um
+    por_id = {}
+    for i in itens:
+        por_id.setdefault(i.get("pai", i["id"]), i)
+    ids_validos = set(por_id) | {i["id"] for i in itens}
     secoes = {m.group(1): m for m in re.finditer(r"^##\s+(R-\d+)\b.*$", md, re.M)}
-    inventados = sorted(set(re.findall(r"\bR-\d+\b", md)) - set(por_id))
+    inventados = sorted(set(re.findall(r"\bR-\d+(?:\.\d+)?\b", md)) - ids_validos)
     if inventados:
         raise ErroFL("o relatório cita risco que a lista não tem: " + ", ".join(inventados))
     faltam = [i for i in por_id if i not in secoes]
@@ -524,12 +542,17 @@ def verificar_mitigacao(repo: str, tarefa_dir: str, cfg: dict, base: str = "orig
                    "riscos_antes": st.alvo_mitigacao, "hash_lista": lista["hash_lista"]}
 
 
-def painel(repo: str, cfg: dict) -> str:
+NOME_GRAVIDADE = {"A": "grave (o mais sério)", "B": "moderado (exige atenção do PO)", "C": "leve (o PO aceita sozinho)"}
+
+
+def painel(repo: str, cfg: dict, so_tarefa: str | None = None) -> str:
     """Painel de riscos aceitos, gerado só do registro de todas as tarefas."""
     raiz = os.path.join(repo, ".spec2run", "tarefas")
     linhas, abertas = [], []
     if os.path.isdir(raiz):
         for n in sorted(os.listdir(raiz), key=lambda x: (len(x), x)):
+            if so_tarefa is not None and n != str(so_tarefa):
+                continue
             d = os.path.join(raiz, n)
             if not os.path.isfile(os.path.join(d, "registro.jsonl")):
                 continue
@@ -537,17 +560,17 @@ def painel(repo: str, cfg: dict) -> str:
             for e in core.Registro(d).eventos():
                 if e["evento"] == "DECISAO" and e["dados"].get("acao") in ("ACEITAR_RISCOS", "ACEITAR_RISCO"):
                     for r in e["dados"].get("riscos", []):
-                        decl = e["dados"].get("declaracao")
-                        linhas.append((n, r["nivel"], r["regra"], e["dados"].get("nome", e["dados"]["autor"]), e["em"][:10],
-                                       (f"consultou {decl['area']} ({decl['nome_cargo']}, {decl['data']})" if decl else "sem consulta (nível C)"),
+                        just = e["dados"].get("justificativa")
+                        linhas.append((n, NOME_GRAVIDADE.get(r["nivel"], r["nivel"]), r["regra"], e["dados"].get("nome", e["dados"]["autor"]), e["em"][:10],
+                                       (just[:120].replace("|", "/") if just else "(risco leve, sem justificativa)"),
                                        e["dados"].get("hash_codigo", "")[:12]))
-            pend = [i for i in st.riscos_itens if i["nivel"] != "A" and i["chave"] not in st.aceitos]
+            pend = [i for i in st.riscos_itens if i["chave"] not in st.aceitos]
             if st.fase == "RISCOS" and pend:
-                abertas.append((n, ", ".join(f"{i['id']} ({i['nivel']})" for i in pend)))
+                abertas.append((n, ", ".join(f"{i['id']} ({NOME_GRAVIDADE.get(i['nivel'], i['nivel'])})" for i in pend)))
             if st.fase == "RISCO_A":
-                abertas.append((n, "risco de nível A bloqueando"))
-    out = ["## Painel de riscos aceitos (Spec2Run 1.4)", "",
-           "| Tarefa | Nível | Regra | Aceito por | Data | Consulta | Versão do código |", "|---|---|---|---|---|---|---|"]
+                abertas.append((n, "situação que ninguém pode aceitar (perda de prova do registro): veja /s2r diagnostico"))
+    out = ["## Painel de riscos aceitos", "",
+           "| Tarefa | Gravidade | Regra | Aceito por | Data | Justificativa | Versão do código |", "|---|---|---|---|---|---|---|"]
     out += [f"| #{a} | {b} | {c} | {d} | {e} | {f} | `{g}` |" for a, b, c, d, e, f, g in linhas] or ["| (nenhum) | | | | | | |"]
     out += ["", "**Em aberto:** " + ("; ".join(f"#{n}: {t}" for n, t in abertas) if abertas else "nada")]
     return "\n".join(out)
@@ -557,8 +580,12 @@ def mensagem_riscos(tarefa_dir: str, st: "core.Estado") -> str:
     """Comentário do gate RISCOS: relatório da IA (explicação) mais a lista que o código montou (a verdade)."""
     c = os.path.join(tarefa_dir, "relatorio-riscos.md")
     rel = ler(c)[:30000] if os.path.exists(c) else "(o RISK_REPORTER não entregou relatório)"
-    tabela = ["| Id | Nível | O que é | Evidência (da máquina) | Consultar (nível B) |", "|---|---|---|---|---|"]
-    tabela += [f"| {i['id']} | {i['nivel']} | {i['titulo']} | {i['evidencia']} | "
-               f"{', '.join(i['consultar']) if i['nivel'] == 'B' else '-'} |" for i in st.riscos_itens]
-    return ("\n\n**Lista de riscos (montada e classificada por código, não pela IA):**\n\n" + "\n".join(tabela)
+    pend = [i for i in st.riscos_itens if i["chave"] not in st.aceitos]
+    aceitos = [i["id"] for i in st.riscos_itens if i["chave"] in st.aceitos]
+    tabela = ["| Id | Gravidade | O que é | Evidência (da máquina) |", "|---|---|---|---|"]
+    tabela += [f"| {i['id']} | {NOME_GRAVIDADE.get(i['nivel'], i['nivel'])} | {i['titulo']} | {i['evidencia']} |" for i in pend]
+    if not pend:
+        tabela.append("| (nenhum) | | | |")
+    ja = ("\n\n**Já aceitos por você (saem da lista):** " + ", ".join(aceitos)) if aceitos else ""
+    return ("\n\n**Riscos que faltam decidir (lista montada e classificada por código, não pela IA):**\n\n" + "\n".join(tabela) + ja + "\n\n" + core.LEGENDA_RISCO
             + "\n\n**Relatório em linguagem simples (escrito pela IA; a lista acima prevalece):**\n\n" + rel)
