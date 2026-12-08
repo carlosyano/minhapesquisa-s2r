@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps ./apps
 COPY packages ./packages
+# O núcleo da API lê o contrato e o catálogo de erros em tempo de execução (apps/api/src/infra/contrato.ts).
+COPY contracts/openapi.yaml ./contracts/openapi.yaml
+COPY registros/catalogo_erros.csv ./registros/catalogo_erros.csv
 RUN npm ci
 RUN npm run build
 # O modo de demonstração recusa NODE_ENV=production (DEC-104).
