@@ -6,6 +6,9 @@ COPY apps ./apps
 COPY packages ./packages
 RUN npm ci
 RUN npm run build
+# Contrato e catálogo de erros lidos pela API em tempo de execução (infra/contrato.ts).
+COPY contracts ./contracts
+COPY registros ./registros
 # O modo de demonstração recusa NODE_ENV=production (DEC-104).
 ENV NODE_ENV=development
 USER node
