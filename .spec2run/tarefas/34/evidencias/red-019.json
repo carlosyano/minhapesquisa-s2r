@@ -1,0 +1,24 @@
+{
+  "etapa": "RED",
+  "commit": "1881cfe459f3431361444a55474024f83e4c1f90",
+  "nivel": "ELEVADO",
+  "passos": [
+    {
+      "nome": "PREPARAR",
+      "cmd": "npm ci --no-audit --no-fund && npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 29.1,
+      "saida_sha256": "1d1e4f5a0a41fa526fe441514e6cb32b67258ef98b541ec34878496a977879ce",
+      "saida_final": "npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead\nnpm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 775 packages in 22s\nnpm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:\nnpm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)\nnpm warn install-scripts   cpu-features@0.0.10 (install: node buildcheck.js > buildcheck.gypi && node-gyp rebuild)\nnpm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)\nnpm warn install-scripts   ssh2@1.17.0 (install: node install.js)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.\n\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "TESTES",
+      "cmd": "NO_COLOR=1 npx --no-install vitest run --reporter=default tests/unit/pagina-demo-titulo.test.ts",
+      "codigo_saida": 1,
+      "duracao_s": 0.9,
+      "saida_sha256": "0f53aa404f070a275c01009d082a2800990001365ca62f84ce08ef4df2cd14c1",
+      "saida_final": "\n RUN  v4.1.12 /home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo\n\n ❯ tests/unit/pagina-demo-titulo.test.ts (2 tests | 2 failed) 11ms\n     × NCA-001 título da aba é exatamente o texto novo e não contém o texto antigo 8ms\n     × NCA-002 cabeçalho da tela é exatamente o texto novo e não contém o texto antigo 1ms\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  tests/unit/pagina-demo-titulo.test.ts > PAGINA_DEMO: título da aplicação (NRF-001) > NCA-001 título da aba é exatamente o texto novo e não contém o texto antigo\nAssertionError: expected 'MinhaPesquisa — demonstração' to be 'MinhaPesquisa - Gestor de Formulários…' // Object.is equality\n\nExpected: \"MinhaPesquisa - Gestor de Formulários de Pesquisa\"\nReceived: \"MinhaPesquisa — demonstração\"\n\n ❯ tests/unit/pagina-demo-titulo.test.ts:19:20\n     17|     // @trace NRF-001, NCA-001\n     18|     const titulo = conteudoDaTag('title');\n     19|     expect(titulo).toBe(TITULO_NOVO);\n       |                    ^\n     20|     const minusculas = titulo.toLowerCase();\n     21|     expect(minusculas).not.toContain('minhapesquisa — demonstração');\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯\n\n FAIL  tests/unit/pagina-demo-titulo.test.ts > PAGINA_DEMO: título da aplicação (NRF-001) > NCA-002 cabeçalho da tela é exatamente o texto novo e não contém o texto antigo\nAssertionError: expected 'MinhaPesquisa — modo de demonstração' to be 'MinhaPesquisa - Gestor de Formulários…' // Object.is equality\n\nExpected: \"MinhaPesquisa - Gestor de Formulários de Pesquisa\"\nReceived: \"MinhaPesquisa — modo de demonstração\"\n\n ❯ tests/unit/pagina-demo-titulo.test.ts:32:23\n     30|     // @trace NRF-001, NCA-002\n     31|     const cabecalho = conteudoDaTag('h1');\n     32|     expect(cabecalho).toBe(TITULO_NOVO);\n       |                       ^\n     33|     const minusculas = cabecalho.toLowerCase();\n     34|     expect(minusculas).not.toContain('minhapesquisa — modo de demonstr…\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯\n\n\n Test Files  1 failed (1)\n      Tests  2 failed (2)\n   Start at  01:48:37\n   Duration  208ms (transform 30ms, setup 0ms, import 45ms, tests 11ms, environment 0ms)\n\n"
+    }
+  ],
+  "em": "2026-12-09T01:48:37+00:00"
+}

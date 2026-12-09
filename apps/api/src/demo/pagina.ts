@@ -7,7 +7,7 @@ export const PAGINA_DEMO = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MinhaPesquisa — demonstração</title>
+<title>MinhaPesquisa - Gestor de Formulários de Pesquisa</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
   h1 { font-size: 1.3rem; } h2 { font-size: 1.05rem; margin-top: 28px; }
@@ -27,7 +27,7 @@ export const PAGINA_DEMO = `<!doctype html>
 </style>
 </head>
 <body>
-<h1>MinhaPesquisa — modo de demonstração</h1>
+<h1>MinhaPesquisa - Gestor de Formulários de Pesquisa</h1>
 <p class="aviso">Ambiente local; os dados ficam entre as execuções. Use só dados sintéticos no formulário (GX-001): nada de nome, CPF ou resposta de pessoa real.</p>
 
 <section id="entrar">
