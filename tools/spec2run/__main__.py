@@ -165,7 +165,7 @@ def proximos_comandos(nx: dict, st: core.Estado) -> str:
 
 
 def passo_atual(nx: dict, st: core.Estado) -> str:
-    """DL-88: uma frase dizendo o que a tarefa espera agora, para toda recusa de comando dizer o próximo passo."""
+    """DL-91: uma frase dizendo o que a tarefa espera agora, para toda recusa de comando dizer o próximo passo."""
     t = nx.get("tipo")
     if st.bloqueio and t != "FIM":
         return f"A tarefa está bloqueada ({st.bloqueio[:300]}). Comente /s2r retomar depois de corrigir, ou /s2r cancelar."
