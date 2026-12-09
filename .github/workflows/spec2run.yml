@@ -225,8 +225,14 @@ jobs:
           # obrigatórios da main (os jobs do ci.yml) nunca apareceriam no PR. O ci.yml precisa
           # ter o gatilho workflow_dispatch (Guia, seção da adaptação ao MinhaPesquisa).
           CI=$(python3 -P -c "import json;print(json.load(open('.spec2run/config.json')).get('ci_do_repositorio',''))")
-          # Na aprovação do merge só reexecuta o CI se a branch foi atualizada agora (commit novo).
-          if [ -n "$CI" ] && { [ "$GATE" = L4 ] || [ "$ATUALIZADA" = true ]; }; then gh workflow run "$CI" --ref "s2r/tarefa-$TAREFA"; fi
+          # DL-88: dispara o CI também quando o commit atual da branch ainda não tem execução do CI que tenha de fato rodado
+          # (execução "action_required", que espera aprovação manual, não conta). Sem isso, o merge automático ficava esperando
+          # checks que nunca vinham, porque cada commit do robô muda o SHA que a regra da main confere.
+          if [ -n "$CI" ]; then
+            RODOU=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$CI/runs?head_sha=$SHA&per_page=100" \
+              --jq '[.workflow_runs[] | select(.conclusion != "action_required")] | length' 2>/dev/null || echo 0)
+            if [ "$GATE" = L4 ] || [ "$ATUALIZADA" = true ] || [ "${RODOU:-0}" = 0 ]; then gh workflow run "$CI" --ref "s2r/tarefa-$TAREFA"; fi
+          fi
           if [ "$GATE" = MERGE ]; then
             if [ "$S" = success ]; then
               # Merge automático: o GitHub faz o merge sozinho quando os checks obrigatórios da main passam.

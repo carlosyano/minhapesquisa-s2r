@@ -925,7 +925,8 @@ class Estado:
         tipo, alvo, extra = PROXIMA[self.fase]
         if tipo == "FIM":
             return {"tipo": "FIM", "gate": alvo, "motivo": "merge aprovado por você: o bot ativa o merge automático "
-                    "e o PR entra na main sozinho quando todos os checks passarem"}
+                    "e o PR entra na main sozinho quando todos os checks passarem. Você não precisa comentar mais nada. Se o PR mostrar "
+                    "\"Workflows awaiting approval\", clique uma vez em \"Approve and run workflows\" no fim da página do PR"}
         if tipo == "AGENTE":
             return {"tipo": tipo, "papel": alvo, "alvo": extra, "tentativa": self.tentativas[alvo] + 1,
                     "feedback": self.feedback}

@@ -164,6 +164,25 @@ def proximos_comandos(nx: dict, st: core.Estado) -> str:
     return ""
 
 
+def passo_atual(nx: dict, st: core.Estado) -> str:
+    """DL-88: uma frase dizendo o que a tarefa espera agora, para toda recusa de comando dizer o próximo passo."""
+    t = nx.get("tipo")
+    if st.bloqueio and t != "FIM":
+        return f"A tarefa está bloqueada ({st.bloqueio[:300]}). Comente /s2r retomar depois de corrigir, ou /s2r cancelar."
+    if t == "HUMANO":
+        cola = proximos_comandos(nx, st)
+        return (f"Aguardando você ({nx.get('gate')}): {nx.get('pedido', '')[:600]}"
+                + (f"\n\nComente:\n```\n{cola}\n```" if cola else ""))
+    if t == "FIM":
+        if nx.get("gate") == "MERGE":
+            return ("Nada a decidir por você. Aguardando os checks do GitHub e o merge automático do pedido de mesclagem (PR). "
+                    "Se o PR mostrar \"Workflows awaiting approval\", clique uma vez em \"Approve and run workflows\" no fim da página do PR.")
+        return "A tarefa terminou; não há comando a dar."
+    if t == "AGENTE":
+        return f"O robô está trabalhando (próxima etapa: {nx.get('papel')}, {nx.get('alvo')}). Nada a fazer agora; ele avisa aqui quando precisar de você."
+    return f"O robô está trabalhando (próxima etapa: {nx.get('etapa')}). Nada a fazer agora; ele avisa aqui quando precisar de você."
+
+
 def mensagem(nx: dict, st: core.Estado) -> str:
     """Texto do comentário na issue: o que aconteceu e o que a pessoa precisa fazer."""
     if nx["tipo"] == "HUMANO":
@@ -627,8 +646,13 @@ def cmd_comandos(args):
     recibos: list[str] = []
     msgs = core.processar_comentarios(d, cfg, [json.loads(l) for l in linhas], recibos)
     if args.recusas_arquivo and msgs:
+        try:
+            nx, _, st = _proxima(args)
+            passo = "\n\n**O que a tarefa espera agora:** " + passo_atual(nx, st)
+        except ErroFL:
+            passo = ""
         with open(args.recusas_arquivo, "w", encoding="utf-8") as f:
-            f.write(core.para_o_po("**Spec2Run Light:** comando não aceito.\n\n" + "\n\n".join(f"```\n{m[:3000]}\n```" for m in msgs)))
+            f.write(core.para_o_po("**Spec2Run Light:** comando não aceito.\n\n" + "\n\n".join(f"```\n{m[:3000]}\n```" for m in msgs) + passo))
     if getattr(args, "recibos_arquivo", None) and recibos:
         with open(args.recibos_arquivo, "w", encoding="utf-8") as f:
             f.write(core.para_o_po("\n\n".join(recibos)))
