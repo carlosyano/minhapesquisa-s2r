@@ -4,26 +4,21 @@ Nível: ELEVADO
 Dados: SINTETICO
 
 ## Contexto
-A aplicação MinhaPesquisa, no modo de demonstração, exibe hoje o título "MinhaPesquisa - Modo de Demonstração" no cabeçalho da tela e na aba do navegador. O título deve passar a refletir a função da aplicação: "MinhaPesquisa - Gestor de Formulários de Pesquisa". A mudança é apenas do texto do título; nenhuma outra tela, texto, funcionalidade, regra ou comportamento é alterado.
+A página do modo de demonstração, em `apps/api/src/demo/pagina.ts`, exibe hoje o título da aba como "MinhaPesquisa — demonstração" (`<title>`, linha 10) e o cabeçalho da tela como "MinhaPesquisa — modo de demonstração" (`<h1>`, linha 30), ambos com travessão. O pedido troca os dois lugares para o texto "MinhaPesquisa - Gestor de Formulários de Pesquisa" (hífen simples). A mudança é só do texto visível do título; comentários, logs e documentação que citam o "modo de demonstração" continuam como estão.
 
 ## Requisitos
-- NRF-001 [FUNCIONAL][MUST][USUARIO] A aplicação exibe o título "MinhaPesquisa - Gestor de Formulários de Pesquisa" no cabeçalho da tela e na aba do navegador.
-- NRF-002 [FUNCIONAL][MUST][USUARIO] O texto "Modo de Demonstração" deixa de aparecer como título no cabeçalho da tela e na aba do navegador.
-- NRF-003 [FUNCIONAL][MUST][USUARIO] A troca do título não altera nenhuma outra tela, texto, funcionalidade, regra, contrato ou comportamento da aplicação.
+- NRF-001 [FUNCIONAL][MUST][USUARIO] A aplicação exibe o título "MinhaPesquisa - Gestor de Formulários de Pesquisa" no título da aba e no cabeçalho da tela.
 
 ## Regras de negócio
-- NRN-001 O título exibido é o texto exato "MinhaPesquisa - Gestor de Formulários de Pesquisa", idêntico no cabeçalho da tela e na aba do navegador.
 
 ## Critérios de aceite
-- NCA-001 (NRF-001) Dado que a aplicação está em execução e a página é aberta no navegador Quando a página carrega Então o cabeçalho da tela exibe o texto "MinhaPesquisa - Gestor de Formulários de Pesquisa".
-- NCA-002 (NRF-001) Dado que a aplicação está em execução e a página é aberta no navegador Quando a página carrega Então a aba do navegador exibe o título "MinhaPesquisa - Gestor de Formulários de Pesquisa".
-- NCA-003 (NRF-002) Dado que a aplicação está em execução e a página é aberta no navegador Quando a página carrega Então o texto "Modo de Demonstração" não aparece no cabeçalho da tela nem na aba do navegador.
-- NCA-004 (NRF-003) Dado que a aplicação está em execução e a página é aberta no navegador Quando o título é trocado Então o restante da página, as demais telas, textos, funcionalidades e o comportamento da aplicação permanecem inalterados.
+- NCA-001 (NRF-001) Dado que a página do modo de demonstração é aberta no navegador Quando a página carrega Então o título da aba (`<title>`) é exatamente "MinhaPesquisa - Gestor de Formulários de Pesquisa" e o texto anterior "MinhaPesquisa — demonstração" não aparece mais no título da aba.
+- NCA-002 (NRF-001) Dado que a página do modo de demonstração é aberta no navegador Quando a página carrega Então o cabeçalho da tela (`<h1>`) é exatamente "MinhaPesquisa - Gestor de Formulários de Pesquisa" e o texto anterior "MinhaPesquisa — modo de demonstração" não aparece mais no cabeçalho da tela.
 
 ## Casos de erro
 
 ## Fora do escopo
-Qualquer alteração que não seja o texto do título no cabeçalho da tela e na aba do navegador: demais telas, textos, funcionalidades, regras de negócio, contrato da API, dados e comportamento. As ocorrências de "modo de demonstração" fora do título (por exemplo, em mensagens de log) permanecem inalteradas, pois o pedido pede a troca apenas do título.
+Qualquer texto que não seja o título da aba (`<title>`) e o cabeçalho da tela (`<h1>`) de `apps/api/src/demo/pagina.ts`: o comentário de cabeçalho do arquivo, o aviso de dados sintéticos, o CSS, o script, `main.ts`, os logs e a documentação (ARCHITECTURE.md §9), que continuam citando "modo de demonstração". Se algum teste existente confirmar o título antigo, ele pode ser atualizado apenas nesse trecho.
 
 ## Perguntas abertas
 Nenhuma.
