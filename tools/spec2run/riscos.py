@@ -45,7 +45,7 @@ CATALOGO = {
     "A_REQ_SEM_TESTE": ("A", "Requisito obrigatório sem teste",
         "Há critério de aceite obrigatório (MUST) que nenhum teste cita.", []),
     "A_DIFF_ACIMA_LIMITE": ("A", "Diff maior do que o revisor consegue ler",
-        "Parte do código não foi lida pelo revisor independente, mesmo com a revisão em partes (um arquivo é maior do que o limite de leitura, ou a mudança precisaria de mais partes do que o permitido). Ninguém aceita esse risco; a tarefa precisa ser fatiada em partes menores.", []),
+        "Parte do código não foi lida pelo revisor independente, mesmo com a revisão em partes (um arquivo é maior do que o limite de leitura, ou a mudança precisaria de mais partes do que o permitido). Ninguém aceita esse risco, porque a revisão completa é obrigatória: o construtor precisa entregar menos código de uma vez ou a tarefa precisa ser dividida.", []),
     "A_TETO_GASTO": ("A", "Teto de gasto de IA atingido",
         "O limite de gasto com IA foi atingido; a tarefa fica parada até quem a conduz definir outro limite ou esperar o próximo ciclo.", []),
     "A_VULN_CRITICA": ("A", "Vulnerabilidade de severidade crítica",
@@ -89,8 +89,6 @@ CATALOGO = {
     # --- C: o que não foi verificado (calculado por código, aparece sempre que valer)
     "NV_PASSOS_NAO_RODADOS": ("C", "Verificações que não rodaram",
         "Estas verificações não existem ou não rodaram nesta tarefa, então ninguém conferiu essa parte.", []),
-    "NV_DIFF_NAO_LIDO": ("C", "Código que a revisão independente não leu",
-        "Parte da alteração era grande demais e a revisão independente não a leu. Nenhuma IA ou pessoa viu esses arquivos.", []),
     "NV_MUTACAO_NAO_RODADA": ("C", "Teste de mutação não rodou",
         "O teste de mutação (que mede se os testes pegam falhas no código) não rodou nesta tarefa.", []),
     "NV_GASTO_NAO_MEDIDO": ("C", "Gasto com IA não medido",

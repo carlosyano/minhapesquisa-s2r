@@ -22,7 +22,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-VERSAO = "1.4"
+VERSAO = "2.0"
 NOME = "Spec2Run Light"
 PAPEIS = ("SPECIFIER", "ARCHITECT", "TEST_DESIGNER", "BUILDER", "REVIEWER")
 PAPEL_RELATOR = "RISK_REPORTER"   # 1.4: escreve o relatório de riscos (só existe no fluxo 1.4)
@@ -72,7 +72,7 @@ MAX_DIFF = 60000   # padrão; configurável em limites.diff_max_caracteres (e po
 # e as evidências do próprio Spec2Run e os lockfiles (gerados, enormes e sem lógica a revisar).
 DIFF_EXCLUIR = (".spec2run/tarefas", "package-lock.json", "**/package-lock.json", "npm-shrinkwrap.json",
                 "yarn.lock", "pnpm-lock.yaml")
-MAX_PARTES_REVISAO = 4  # padrão de limites.revisao_partes_max: quantas chamadas ao REVIEWER um diff grande pode custar
+MAX_PARTES_REVISAO = 6  # padrão de limites.revisao_partes_max: quantas chamadas ao REVIEWER um diff grande pode custar
 MAX_PROMPT = 100000  # bytes: o prompt vai como argumento da CLI, e o Linux limita cada argumento a 128 KiB
 # Marcadores que calam uma ferramenta de análise ou desligam teste. Em linha ACRESCENTADA pelo
 # papel, a entrega é recusada: o verde tem de vir do comportamento, não de silenciar o alerta.
@@ -1059,10 +1059,7 @@ def _proxima_v14(self) -> dict:
             "(e cada apontamento, como R-03.1) é aceito um a um, com justificativa escrita: /s2r aceitar R-03.1 <por que aceita>; "
             "ou /s2r nao-aceitar R-xx <motivo> (a IA tenta mitigar)")}
     if f == "RISCO_A":
-        return {"tipo": "HUMANO", "gate": "RISCO_A", "pedido": (
-            "há uma situação que ninguém pode aceitar, porque o registro da auditoria perdeu o valor de prova (cadeia do registro "
-            "quebrada, especificação ou desenho diferentes do aprovado, ou a IA alterou arquivo protegido). Comente /s2r diagnostico "
-            "e leve o texto ao assistente; ou /s2r rejeitar codigo <o que corrigir> (volta ao construtor) ou /s2r cancelar")}
+        return {"tipo": "HUMANO", "gate": "RISCO_A", "pedido": texto_risco_a(riscos_inaceitaveis(self.riscos_itens))}
     return {"tipo": "HUMANO", "gate": "MITIGACAO", "pedido": (
         f"a IA tentou mitigar {self.mitigacoes} vez(es) e o risco continua. Decida: /s2r seguir (aceita o risco que sobrou, "
         "com o texto atualizado) ou /s2r cancelar")}
@@ -1075,9 +1072,10 @@ def hash_l1(tarefa_dir: str) -> str:
     return sha256(b"".join(open(os.path.join(tarefa_dir, n), "rb").read() for n in ("spec.md", "design.md")))
 
 
-# 2.0 (DL-71): o PO aceita qualquer risco, menos os que indicam perda de prova do registro ou mexida no mecanismo de
-# controle (cadeia do registro ou SPEC/DESIGN diferentes do aprovado; IA alterou arquivo protegido). O bot nem pergunta.
-NAO_ACEITAVEIS = ("A_HASH", "A_AREA_PROTEGIDA")
+# 2.0 (DL-71, DL-91): o PO aceita qualquer risco, menos os que indicam perda de prova do registro ou mexida no mecanismo de
+# controle (cadeia do registro ou SPEC/DESIGN diferentes do aprovado; IA alterou arquivo protegido) e o código que nenhuma
+# revisão independente leu (A_DIFF_ACIMA_LIMITE: a revisão completa é obrigatória). O bot nem pergunta.
+NAO_ACEITAVEIS = ("A_HASH", "A_AREA_PROTEGIDA", "A_DIFF_ACIMA_LIMITE")
 RE_ID_RISCO = r"R-\d+(?:\.\d+)?"
 
 
@@ -1088,6 +1086,31 @@ def _norm_ids(txt: str) -> str:
 
 def riscos_inaceitaveis(itens: list) -> list:
     return [i for i in itens if i.get("regra") in NAO_ACEITAVEIS]
+
+
+OPCOES_DIFF_GRANDE = (
+    "O que fazer (escolha uma opção):\n"
+    "1) Pedir ao construtor que entregue menos código de uma vez: comente /s2r rejeitar codigo <peça para dividir ou reduzir "
+    "os arquivos grandes>. A tarefa volta ao construtor e a revisão recomeça.\n"
+    "2) Dividir o trabalho: comente /s2r cancelar e abra novas tarefas, cada uma com uma parte menor do pedido.\n"
+    "3) Cancelar a tarefa: comente /s2r cancelar.")
+
+
+def texto_risco_a(itens: list) -> str:
+    """Mensagem ao PO quando há risco que ninguém aceita: diz a causa de cada tipo e as saídas possíveis (DL-91)."""
+    regras = {i.get("regra") for i in itens}
+    partes = []
+    if "A_DIFF_ACIMA_LIMITE" in regras:
+        partes.append(
+            "Parte do código não foi lida por nenhuma revisão independente: ficou grande demais para o revisor de IA, mesmo "
+            "dividida em partes. Código que ninguém leu não pode ser aceito, nem por você, porque a revisão completa é obrigatória. "
+            + OPCOES_DIFF_GRANDE)
+    if regras & {"A_HASH", "A_AREA_PROTEGIDA"} or not regras:
+        partes.append(
+            "Há uma situação que ninguém pode aceitar, porque o registro da auditoria perdeu o valor de prova (cadeia do registro "
+            "quebrada, especificação ou desenho diferentes do aprovado, ou a IA alterou arquivo protegido). Comente /s2r diagnostico "
+            "e leve o texto ao assistente; ou /s2r rejeitar codigo <o que corrigir> (volta ao construtor) ou /s2r cancelar.")
+    return "\n\n".join(partes)
 
 
 FASES_COM_PREVIA = ("ACEITE_PO", "ACEITE_OK", "RELATORIO", "RISCOS", "RISCO_A", "MERGE_APROVADO")
@@ -1178,9 +1201,8 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                         em_partes = (f" Mesmo com a revisão em partes (até {max_partes(cfg)} partes de {d.get('diff_limite', MAX_DIFF)} "
                                      "caracteres) estes arquivos não couberam em nenhuma." if revisao_em_partes(cfg) else "")
                         st.bloqueio = (f"risco de nível A: o REVIEWER não leu tudo (o diff tem {d.get('diff_caracteres')} caracteres e o "
-                                       f"limite é {d.get('diff_limite', MAX_DIFF)}); ficaram de fora: {lista}.{em_partes} Ninguém aceita esse risco. "
-                                       "Fatie a tarefa em partes menores: /s2r cancelar e abra novas tarefas, ou "
-                                       "/s2r rejeitar codigo <reduza a mudança> para o construtor diminuir o tamanho")
+                                       f"limite é {d.get('diff_limite', MAX_DIFF)}); ficaram de fora: {lista}.{em_partes} Ninguém aceita esse risco: "
+                                       "a revisão completa é obrigatória. " + OPCOES_DIFF_GRANDE)
                     elif d["veredito"] == "APROVADO" and d.get("diff_cortado") and st.fluxo == "1.1":
                         # O REVIEWER aprovou sem ler tudo: a máquina não libera o merge sozinha.
                         lista = ", ".join(d.get("arquivos_nao_lidos", [])[:15]) or "?"
@@ -2215,8 +2237,7 @@ def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: st
                     raise ErroFL(f"linha {n} (/s2r {c1} {r1[:60]}): {e}.{feitas}")
             return ultimo
         if st.fase == "RISCO_A":
-            raise ErroFL("há uma situação que ninguém pode aceitar, porque o registro da auditoria perdeu o valor de prova. "
-                         "Comente /s2r diagnostico e leve o texto ao assistente, ou use /s2r rejeitar codigo <o que corrigir> ou /s2r cancelar")
+            raise ErroFL(texto_risco_a(riscos_inaceitaveis(st.riscos_itens)))
         if st.fase != "RISCOS":
             raise ErroFL(f"não há risco para aceitar agora (fase {st.fase})")
         if hash_codigo(repo) != st.riscos_versao:
@@ -2281,7 +2302,7 @@ def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: st
         i = por_id[m.group(1)]
         just = re.sub(r"^justificativa\s*:\s*", "", m.group(2).strip(), flags=re.I).strip()
         if i["regra"] in NAO_ACEITAVEIS:
-            raise ErroFL(f"{i['id']} indica perda de prova do registro: ninguém pode aceitar. Comente /s2r diagnostico")
+            raise ErroFL(f"{i['id']}: ninguém pode aceitar este risco. " + texto_risco_a([i]))
         if i["nivel"] in ("A", "B") and len(just) < 10:
             raise ErroFL(f"{i['id']} é risco {'grave' if i['nivel'] == 'A' else 'moderado'}: escreva por que você o aceita "
                          f"(pelo menos uma frase), assim: /s2r aceitar {i['id']} <por que você aceita este risco>")
