@@ -859,6 +859,7 @@ class Estado:
     arquivos_builder: list = field(default_factory=list)   # tudo que o BUILDER alterou na tarefa
     testes_modificados: list = field(default_factory=list) # testes que já existiam e o TEST_DESIGNER mudou
     exige_chg: bool = False                                # SPEC com item novo e fonte normativa
+    itens_aceitos: list = field(default_factory=list)      # itens novos que o PO aceitou com /s2r aceitar-itens (a SPEC refeita zera)
     parecer: bool = False                                  # o REVIEWER entregou parecer-l4.md
     passos_green: dict = field(default_factory=dict)       # passo -> passou, do último GREEN ok
     ultimo_erro: str | None = None                         # motivo da última recusa, para o aviso de limite
@@ -938,9 +939,8 @@ class Estado:
                        "para aceitá-los comente /s2r aprovar inferidos")
         if alvo == "L1" and self.novos and self.exige_chg:
             pedido = (f"a SPEC traz itens novos, que ainda não estão na fonte normativa: {', '.join(self.novos)}. "
-                      "Registre-os por CHG na main, traga a main para a branch da tarefa "
-                      "(git merge origin/main) e comente /s2r rejeitar spec <use os IDs do CHG>. "
-                      "Se eles não deviam existir, comente /s2r rejeitar spec <motivo>")
+                      "Para aceitá-los, comente /s2r aceitar-itens: o robô registra a mudança (CHG) por você, sem terminal "
+                      "e sem mexer na main. Se eles não deviam existir, comente /s2r rejeitar spec <motivo>")
         elif alvo == "L1" and self.novos:
             pedido += f". Itens novos (não estão na fonte normativa): {', '.join(self.novos)}"
         if alvo == "TESTES" and self.testes_modificados:
@@ -1265,6 +1265,12 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                         st.fase, st.aceitos, st.relatorio_ok = "ACEITE_OK", {}, False
                 elif acao in ("TOQUE", "DIAGNOSTICO"):
                     pass  # só acionam o orquestrador ou pedem o diagnóstico; não mudam o estado
+                elif acao == "ACEITAR_ITENS":
+                    # DL-87: o PO aceitou os itens novos da SPEC pela issue; o código registrou o CHG. Vale só para esses IDs e esta SPEC.
+                    if st.fase != "DESIGN":
+                        raise ErroFL(f"aceite de itens novos fora de ordem (fase {st.fase})")
+                    st.itens_aceitos = sorted(d["itens"])
+                    st.exige_chg = bool(set(st.novos) - set(st.itens_aceitos))
                 elif acao == "ACEITE_CA":
                     if st.fase != "ACEITE_PO":
                         raise ErroFL(f"aceite de critério fora de ordem (fase {st.fase})")
@@ -1330,6 +1336,8 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     st.feedback = f"A pessoa rejeitou os TESTES: {d['motivo']}"
                 elif acao == "REJEITAR":
                     avancar("DESIGN", "NOVA" if d["alvo"] == "spec" else "SPEC_REVISADA")
+                    if d["alvo"] == "spec":
+                        st.itens_aceitos = []  # SPEC refeita = texto novo: o aceite dos itens vale só para a SPEC anterior
                     st.feedback = f"A pessoa rejeitou {d['alvo'].upper()}: {d['motivo']}"
                 elif acao == "TESTES_CORRIGIDOS":
                     # o PO assume um teste aprovado corrigido depois do RED: a máquina passa a proteger o hash novo
@@ -1938,7 +1946,7 @@ def limite_vigente(cfg: dict, st: "Estado", papel: str) -> float | None:
 
 
 # ----------------------------------------------------------------------------- decisões humanas
-RE_CMD = re.compile(r"^/s2r\s+(aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|testes-corrigidos|dividir)\b(.*)$", re.M)
+RE_CMD = re.compile(r"^/s2r\s+(aceitar-itens|aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|testes-corrigidos|dividir)\b(.*)$", re.M)
 RE_ACEITE = re.compile(r"^/s2r\s+aceite\s+(\S+)\s+(atende|nao-atende)\b(.*)$", re.M)
 CMDS_V14 = ("aceite", "aceitar", "nao-aceitar", "seguir", "limite", "aguardar", "nova-previa", "refazer-riscos")
 ASSOCIACOES_OK = ("OWNER", "MEMBER", "COLLABORATOR")
@@ -1963,6 +1971,8 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
         # diagnostico pede o texto de ajuda (sem segredo) que o PO leva ao assistente.
         dados["acao"] = "TOQUE" if cmd == "continuar" else "DIAGNOSTICO"
         return Registro(tarefa_dir).anexar("DECISAO", dados)
+    if cmd == "aceitar-itens":
+        return _aceitar_itens(tarefa_dir, cfg, st, autor, dados)
     if cmd == "testes-corrigidos":
         _exigir_po(cfg, autor)
         if st.fase not in ("L2", "CODIGO"):
@@ -2003,8 +2013,8 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
         if st.fase != "DESIGN" or st.bloqueio:
             raise ErroFL(f"nada a aprovar agora (fase {st.fase})")
         if st.exige_chg:
-            raise ErroFL(f"{', '.join(st.novos)} não existem na fonte normativa: registre por CHG, traga a main "
-                         "para a branch e comente /s2r rejeitar spec <use os IDs do CHG>")
+            raise ErroFL(f"{', '.join(st.novos)} não existem na fonte normativa: comente /s2r aceitar-itens para o robô "
+                         "registrar a mudança (CHG), ou /s2r rejeitar spec <motivo> se eles não deviam existir")
         if st.must_ia and not resto.startswith("inferidos"):
             raise ErroFL(f"{', '.join(st.must_ia)} são MUST vindos da IA. Para aceitar, comente /s2r aprovar inferidos")
         dados.update({"acao": "APROVAR", "gate": "L1", "hash": hash_l1(tarefa_dir),
@@ -2037,6 +2047,83 @@ def _exigir_po(cfg: dict, autor: str) -> None:
     """2.0 (DL-70): o PO tem autoridade total; não há delegação por escrito a conferir. Cada decisão grava a autoridade."""
     if autor not in (cfg.get("aceite") or {}).get("po", cfg["humanos"]):
         raise ErroFL(f"@{autor} não é o PO (aceite.po do config.json): só o PO aceita critério e risco")
+
+
+CAMPOS_CHG = ("id", "data", "fase_origem", "classificacao", "descricao", "impacto", "resolucao", "versao_anterior",
+              "versao_nova", "aprovador", "teste", "trabalho_bloqueado", "status")
+
+
+def _caminho_chg(repo: str, cfg: dict) -> str | None:
+    """Caminho do registro de mudanças (ids.registro_chg do config.json), ou None se o repositório não tem um.
+    Recusa caminho fora do repositório: o config.json é protegido, mas a conferência é barata."""
+    rel = ids_de(cfg).get("registro_chg")
+    if not rel:
+        return None
+    raiz = os.path.realpath(repo)
+    c = os.path.realpath(os.path.join(raiz, rel))
+    if os.path.commonpath([raiz, c]) != raiz or not c.endswith(".csv"):
+        raise ErroFL("ids.registro_chg do config.json aponta para fora do repositório ou não é .csv")
+    return c
+
+
+def registrar_chg_itens(repo: str, tarefa_dir: str, cfg: dict, itens: list[str], autor: str, url: str) -> dict | None:
+    """DL-87: grava no registro de mudanças da branch da tarefa o CHG dos itens novos que o PO aceitou. Só acrescenta uma linha
+    (nunca reescreve as existentes), com texto montado pelo código a partir de IDs e do login (nada de texto livre da SPEC ou
+    do comentário vai para o CSV). Não propaga para a fonte normativa: isso fica dito no próprio CHG. Idempotente por tarefa e IDs.
+    """
+    import csv
+    caminho = _caminho_chg(repo, cfg)
+    if not caminho:
+        return None
+    tarefa = os.path.basename(os.path.abspath(tarefa_dir))
+    if not re.fullmatch(r"\d{1,9}", tarefa) or not all(re.fullmatch(r"[A-Z]{2,12}-\d{3,}", i) for i in itens):
+        raise ErroFL("itens ou número da tarefa fora do formato esperado")
+    marca = f"tarefa #{tarefa} do Spec2Run"
+    lista = ", ".join(sorted(itens))
+    with open(caminho, encoding="utf-8", newline="") as f:
+        linhas = list(csv.reader(f))
+    if not linhas or tuple(linhas[0]) != CAMPOS_CHG:
+        raise ErroFL("o registro de mudanças não tem as colunas esperadas: nada foi gravado")
+    for l in linhas[1:]:
+        if len(l) == len(CAMPOS_CHG) and marca in l[2] and f": {lista}. Aceitos" in l[4]:
+            return {"id": l[0], "arquivo": os.path.relpath(caminho, repo).replace(os.sep, "/"), "ja_existia": True}
+    nums = [int(m.group(1)) for l in linhas[1:] if l and (m := re.fullmatch(r"CHG-(\d+)", l[0]))]
+    novo_id = f"CHG-{(max(nums) if nums else 0) + 1:03d}"
+    hoje = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    linha = [novo_id, hoje, f"{marca} (issue #{tarefa}): a SPEC trouxe itens que a fonte normativa não tem", "normativa",
+             f"Itens novos da SPEC da tarefa #{tarefa}: {lista}. Aceitos pelo PO na issue com /s2r aceitar-itens.",
+             f"Os itens ficam só em .spec2run/tarefas/{tarefa}/spec.md. A fonte normativa (REQ), o PLANO e a matriz de rastreabilidade NÃO foram alterados.",
+             "Propagação para a REQ, o PLANO e a matriz pendente: precisa de nova versão normativa, a pedir ao assistente depois do merge da tarefa.",
+             "", "", autor, f"Critérios de aceite da SPEC da tarefa #{tarefa}, aceitos pelo PO na prévia", f"Só a tarefa #{tarefa}; o resto segue",
+             "aceita, propagação pendente"]
+    sufixo = ""
+    with open(caminho, "rb") as f:
+        dados = f.read()
+    if dados and not dados.endswith(b"\n"):
+        sufixo = "\n"
+    with open(caminho, "a", encoding="utf-8", newline="") as f:
+        f.write(sufixo)
+        csv.writer(f, lineterminator="\n").writerow(linha)
+    rel = os.path.relpath(caminho, repo).replace(os.sep, "/")
+    # Deixa a linha pronta para o commit dos comandos da issue (o workflow só faz 'git add' da pasta da tarefa).
+    subprocess.run(["git", "add", "--", rel], cwd=repo, capture_output=True, text=True)
+    return {"id": novo_id, "arquivo": rel, "ja_existia": False}
+
+
+def _aceitar_itens(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, dados: dict) -> dict:
+    """/s2r aceitar-itens (DL-87): o PO aceita pela issue os itens novos da SPEC e o código registra o CHG, sem terminal nem git."""
+    _exigir_po(cfg, autor)
+    if st.bloqueio:
+        raise ErroFL(f"tarefa bloqueada ({st.bloqueio}); corrija e comente /s2r retomar")
+    if st.fase != "DESIGN":
+        raise ErroFL(f"não há itens novos a aceitar agora (fase {st.fase}); esse comando vale quando o robô pede a sua aprovação da SPEC")
+    if not st.exige_chg:
+        raise ErroFL("a SPEC não tem itens novos esperando aceite; para seguir comente /s2r aprovar")
+    chg = registrar_chg_itens(_repo_da_tarefa(tarefa_dir), tarefa_dir, cfg, list(st.novos), autor, dados.get("comentario", ""))
+    dados.update({"acao": "ACEITAR_ITENS", "itens": sorted(st.novos), "chg": chg,
+                  "autoridade": "PO com autoridade total (DL-70)",
+                  "propagacao": "pendente: REQ, PLANO e matriz não foram alterados" if chg else "sem registro de mudanças configurado"})
+    return Registro(tarefa_dir).anexar("DECISAO", dados)
 
 
 def _decidir_v14(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, texto: str, cmd: str, resto: str, dados: dict):
@@ -2256,6 +2343,7 @@ DESCRICAO_ACAO = {
     "NAO_ACEITAR": "recusa de risco (a IA vai tentar mitigar)", "SEGUIR": "decisão de seguir com o risco que sobrou",
     "LIMITE": "novo limite de gasto", "AGUARDAR": "espera pelo próximo ciclo de cobrança",
     "NOVA_PREVIA": "pedido de nova prévia", "REFAZER_RISCOS": "pedido para refazer a lista de riscos", "TESTES_CORRIGIDOS": "correção de teste aprovado (risco moderado)", "TOQUE": "pedido para continuar (sem decisão)", "DIAGNOSTICO": "pedido de diagnóstico",
+    "ACEITAR_ITENS": "aceite dos itens novos da SPEC",
 }
 
 
@@ -2267,6 +2355,13 @@ def recibo(e: dict, c: dict, tarefa_dir: str, cfg: dict) -> str:
            f"Registrado como evento nº {e['seq']}. Selo do registro (hash da cadeia): `{e['hash'][:16]}`.")
     if d.get("acao") == "DIAGNOSTICO":
         txt += "\n\n" + texto_diagnostico(tarefa_dir, cfg)
+    if d.get("acao") == "ACEITAR_ITENS":
+        chg = d.get("chg")
+        txt += (f"\n\nItens aceitos: {', '.join(d['itens'])}. "
+                + (f"Registrei {chg['id']} em {chg['arquivo']} na branch da tarefa; ele chega à main junto com o PR da tarefa. "
+                   "Atenção: a fonte normativa (REQ), o PLANO e a matriz não foram alterados; essa propagação fica pendente "
+                   "e deve ser pedida ao assistente depois do merge. Agora comente /s2r aprovar."
+                   if chg else "Este repositório não tem registro de mudanças configurado, então nada foi gravado em arquivo. Agora comente /s2r aprovar."))
     return txt
 
 
