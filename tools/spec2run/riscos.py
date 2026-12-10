@@ -72,6 +72,9 @@ CATALOGO = {
     "B_TESTE_CORRIGIDO": ("B", "Teste aprovado corrigido pelo PO depois do início do código",
         "Um teste que já estava aprovado foi alterado pelo PO (comando /s2r testes-corrigidos) porque tinha defeito. O PO já aceitou este risco ao dar o comando, "
         "com o motivo escrito; ele aparece aqui para a lista ficar completa. A IA não pode alterar testes aprovados.", []),
+    "B_TESTE_ANTIGO_ALTERADO": ("B", "Teste que já existia foi alterado pela IA",
+        "O desenhista de testes (IA) alterou um teste que já existia antes desta tarefa. Como o PO não aprova mais os testes antes do código (DL-79), "
+        "este é o ponto de atenção: confira se o teste não foi enfraquecido para o código passar.", []),
     "B_VULN_AGREGADA": ("B", "Muitas vulnerabilidades baixas ou médias",
         "Cada vulnerabilidade baixa ou média seria um aceite simples, mas o conjunto passou do limite e pede consulta.", ["SegInfo"]),
     # --- C: o PO aceita sozinho
@@ -313,6 +316,7 @@ def coletar_contexto(repo: str, tarefa_dir: str, cfg: dict, st: "core.Estado", b
     com_custo = {e["dados"]["papel"] for e in evs if e["evento"] == "CUSTO" and e["dados"].get("usd") is not None}
     ctx["gasto_nao_medido"] = [p for p in papeis_usados if p not in com_custo]
     ctx["mitigacao_nao_eficaz"] = list(st.seguir_chaves)
+    ctx["testes_antigos_alterados"] = sorted(st.testes_modificados)
     # DL-92: cada /s2r testes-corrigidos vira um risco moderado já aceito (o comando é o aceite, com o motivo do PO)
     ctx["testes_corrigidos"] = [{"nome": e["dados"].get("autor"), "motivo": e["dados"].get("motivo", ""), "quando": e["em"]}
                                 for e in evs if e["evento"] == "DECISAO" and e["dados"].get("acao") == "TESTES_CORRIGIDOS"]
@@ -360,6 +364,8 @@ def classificar(ctx: dict, cfg: dict) -> list[dict]:
         add("B_TESTE_CORRIGIDO", f"correção {n} de {len(ctx['testes_corrigidos'])}: {tc['motivo'][:300]} (PO: {tc['nome']})",
             chave=f"B_TESTE_CORRIGIDO:{n:02d}")
         out[-1]["aceite_previo"] = {"nome": tc["nome"], "justificativa": tc["motivo"][:2000], "quando": tc["quando"]}
+    for nome in ctx.get("testes_antigos_alterados") or []:
+        add("B_TESTE_ANTIGO_ALTERADO", f"teste: {nome}", chave=f"B_TESTE_ANTIGO_ALTERADO:{nome}")
     # ---- medições (severidade)
     soma = {"critica": 0, "alta": 0, "media": 0, "baixa": 0}
     ilegiveis = []
