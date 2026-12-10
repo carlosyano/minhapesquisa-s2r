@@ -183,10 +183,12 @@ def passo_atual(nx: dict, st: core.Estado) -> str:
     return f"O robô está trabalhando (próxima etapa: {nx.get('etapa')}). Nada a fazer agora; ele avisa aqui quando precisar de você."
 
 
-def mensagem(nx: dict, st: core.Estado) -> str:
+def mensagem(nx: dict, st: core.Estado, aviso: str = "") -> str:
     """Texto do comentário na issue: o que aconteceu e o que a pessoa precisa fazer."""
     if nx["tipo"] == "HUMANO":
         txt = f"**Spec2Run Light, sua vez ({nx['gate']}):** {nx['pedido']}"
+        if aviso:
+            txt += "\n\n" + aviso
         cola = proximos_comandos(nx, st)
         if cola:
             txt += ("\n\nTudo se faz pelo navegador, comentando nesta issue. Copie, ajuste o que estiver entre < > e cole "
@@ -234,8 +236,15 @@ def _previa_local(repo: str, st, tarefa: str) -> str:
             "desliga tudo e apaga a pasta temporária.\n\n```powershell\n" + bloco + "\n```")
 
 
+def _aviso_propagacao(repo: str, tarefa_dir: str, cfg: dict) -> str:
+    """DL-93: no primeiro pedido de aprovação da tarefa (SPEC e DESIGN), lembra a propagação pendente de tarefas anteriores."""
+    tarefa = os.path.basename(os.path.abspath(tarefa_dir))
+    spec = os.path.join(tarefa_dir, "spec.md")
+    return core.texto_propagacao(core.propagacoes_pendentes(repo, cfg, tarefa), core.ler(spec) if os.path.isfile(spec) else "")
+
+
 def cmd_estado(args):
-    nx, _, st = _proxima(args)
+    nx, cfg_, st = _proxima(args)
     _, d = _tarefa(args)
     nx["fase"] = st.fase
     if args.formato == "github":
@@ -250,7 +259,7 @@ def cmd_estado(args):
             elif nx.get("gate") in ("RISCOS", "RISCO_A", "MITIGACAO"):
                 extra = riscos.mensagem_riscos(d, st)
             with open(args.mensagem_arquivo, "w", encoding="utf-8") as f:
-                f.write(core.para_o_po(mensagem(nx, st) + extra))
+                f.write(core.para_o_po(mensagem(nx, st, _aviso_propagacao(args.repo, d, cfg_) if nx.get("gate") == "L1" else "") + extra))
     else:
         print(json.dumps(nx, ensure_ascii=False, indent=2))
 
@@ -745,7 +754,7 @@ def cmd_pos_merge(args):
                "(verificacao_pos_merge no config.json); nada foi conferido além do CI.")
         ok = True
     else:
-        txt, ok = core.texto_pos_merge(args.tarefa, core.verificar_pos_merge(args.repo, cfg), cfg)
+        txt, ok = core.texto_pos_merge(args.tarefa, core.verificar_pos_merge(args.repo, cfg), cfg, args.repo)
     with open(args.saida, "w", encoding="utf-8") as f:
         f.write(txt + "\n")
     print(txt)
