@@ -16,7 +16,7 @@ import re
 import subprocess
 import sys
 
-from . import core, riscos
+from . import core, previa_local, riscos
 from .core import ErroFL
 
 RAIZ_TAREFAS = ".spec2run/tarefas"
@@ -203,6 +203,37 @@ def mensagem(nx: dict, st: core.Estado) -> str:
     return f"Spec2Run Light: próxima etapa de máquina {nx['etapa']} ({nx['descricao']})."
 
 
+def _repo_slug(repo: str) -> str:
+    s = os.environ.get("GITHUB_REPOSITORY", "")
+    if not s:
+        m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?\s*$", _git(repo, "remote", "get-url", "origin").strip())
+        s = m.group(1) if m else ""
+    return s
+
+
+def _previa_local(repo: str, st, tarefa: str) -> str:
+    """DL-72/73: bloco de PowerShell da prévia local, ou a recusa em português se a composição não passar na conferência."""
+    if st.previa_modo != "docker_local" or not st.previa_commit:
+        return ""
+    try:
+        compose = _git(repo, "show", f"{st.previa_commit}:{previa_local.ARQUIVO_COMPOSE}")
+    except subprocess.CalledProcessError:
+        return (f"A prévia local não pode ser montada: o arquivo {previa_local.ARQUIVO_COMPOSE} não existe neste commit. "
+                "Comente /s2r diagnostico e leve o texto ao assistente.")
+    motivos = previa_local.recusas_compose(compose)
+    if motivos:
+        return ("**A prévia local foi RECUSADA e nenhum comando foi gerado**, porque o arquivo da prévia pede acesso ao seu computador:\n"
+                + "\n".join(f"- {m}" for m in motivos[:10])
+                + "\n\nNão rode a prévia assim. Comente /s2r diagnostico e leve o texto ao assistente, ou /s2r cancelar.")
+    try:
+        bloco = previa_local.bloco_powershell(tarefa, _repo_slug(repo), st.previa_commit, previa_local.porta_local(compose))
+    except ValueError as e:
+        return f"A prévia local não pode ser montada: {e}. Comente /s2r diagnostico e leve o texto ao assistente."
+    return ("Para ver a prévia: abra o Docker Desktop, abra o PowerShell, cole o bloco abaixo e aperte Enter. "
+            "Ele baixa o código exato desta tarefa, sobe a prévia, abre o endereço no navegador e, quando você apertar Enter de novo, "
+            "desliga tudo e apaga a pasta temporária.\n\n```powershell\n" + bloco + "\n```")
+
+
 def cmd_estado(args):
     nx, _, st = _proxima(args)
     _, d = _tarefa(args)
@@ -214,7 +245,8 @@ def cmd_estado(args):
             if nx.get("gate") == "L4":
                 extra = core.texto_l4(d, st)
             elif nx.get("gate") == "ACEITE":
-                extra = "\n\n" + riscos.texto_roteiro(st.cas, st.previa_url, st.previa_instrucao, st.previa_modo)
+                extra = "\n\n" + riscos.texto_roteiro(st.cas, st.previa_url, st.previa_instrucao, st.previa_modo,
+                                                       _previa_local(args.repo, st, args.tarefa))
             elif nx.get("gate") in ("RISCOS", "RISCO_A", "MITIGACAO"):
                 extra = riscos.mensagem_riscos(d, st)
             with open(args.mensagem_arquivo, "w", encoding="utf-8") as f:

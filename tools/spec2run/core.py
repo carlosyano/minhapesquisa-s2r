@@ -877,6 +877,7 @@ class Estado:
     fluxo: str = "1.1"
     previa_modo: str = "docker_local"
     previa_hash: str | None = None       # hash do código que está na prévia (o que o PO testa)
+    previa_commit: str | None = None     # commit exato da prévia (o bloco de PowerShell baixa este)
     previa_url: str | None = None
     previa_instrucao: str = ""
     cas: list = field(default_factory=list)       # [{id, must, texto}] do roteiro de aceite
@@ -1132,7 +1133,7 @@ def _invalidar_previa(st: "Estado") -> None:
     if st.fase not in FASES_COM_PREVIA:
         raise ErroFL(f"prévia invalidada fora de ordem (fase {st.fase})")
     st.fase = "REVISADO"
-    st.previa_hash, st.previa_url, st.previa_instrucao = None, None, ""
+    st.previa_hash, st.previa_url, st.previa_instrucao, st.previa_commit = None, None, "", None
     st.cas, st.aceites, st.aceitos = [], {}, {}
     st.riscos_itens, st.riscos_hash, st.riscos_versao, st.riscos_a = [], None, None, 0
     st.relatorio_ok, st.feedback = False, None
@@ -1253,7 +1254,7 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                                          parar="MUTACAO" not in d["resumo"])   # mutação abaixo da meta tem regra própria (3 tentativas, depois risco moderado)
             elif t == "PREVIA_PUBLICADA":
                 avancar("REVISADO", "ACEITE_PO")
-                st.previa_hash, st.previa_url = d["hash_codigo"], d.get("url")
+                st.previa_hash, st.previa_url, st.previa_commit = d["hash_codigo"], d.get("url"), d.get("commit")
                 st.previa_instrucao = d.get("instrucao", "")
                 st.cas, st.aceites = list(d.get("cas", [])), {}
             elif t == "PREVIA_INVALIDADA":
