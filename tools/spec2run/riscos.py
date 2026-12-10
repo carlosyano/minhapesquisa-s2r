@@ -550,10 +550,14 @@ def roteiro(repo: str, tarefa_dir: str, cfg: dict) -> list[dict]:
     return out
 
 
-def texto_roteiro(cas: list[dict], url: str | None, instrucao: str, modo: str) -> str:
+def texto_roteiro(cas: list[dict], url: str | None, instrucao: str, modo: str, previa_local: str = "") -> str:
+    """previa_local: texto pronto (bloco de PowerShell ou recusa) montado por previa_local.py; só no modo docker_local."""
     cab = {"docker_local": "Rode a prévia no seu notebook (Docker) e confira que é o commit desta tarefa com: python -P -m spec2run previa-local",
            "homologacao": "Abra a prévia em homologação"}[modo]
-    linhas = [f"**Roteiro de aceite** ({cab})" + (f": {url}" if url else "") + (f"\n\nComando: `{instrucao}`" if instrucao else "")]
+    if modo == "docker_local" and previa_local:
+        linhas = ["**Roteiro de aceite** (prévia no seu computador)", "", previa_local]
+    else:
+        linhas = [f"**Roteiro de aceite** ({cab})" + (f": {url}" if url else "") + (f"\n\nComando: `{instrucao}`" if instrucao else "")]
     linhas += [f"- [{'MUST' if c['must'] else 'opcional'}] **{c['id']}**: {c['texto']}" for c in cas]
     linhas.append("\nPara cada critério comente, por exemplo:\n```\n" + "\n".join(
         f"/s2r aceite {c['id']} atende" for c in cas[:6]) + "\n```\nSe algo não atende: `/s2r aceite <CA> nao-atende defeito <o que viu>` "

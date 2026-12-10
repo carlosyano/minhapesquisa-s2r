@@ -161,6 +161,7 @@
   ".gitleaks.toml",
   ".gitleaksignore",
   ".npmrc",
+  "docker-compose.previa.yml",
   ".spectral.yaml",
   "contracts/oasdiff-erros-aceitos.txt",
   "eslint.config.js",
