@@ -177,7 +177,7 @@
   "semgrep": "1.182.1"
  },
  "verificacao_pos_merge": {
-  "_leia": "DL-81: depois de cada merge de tarefa, o robô constrói e testa a main inteira e escreve o resultado na issue. 'Chamar a aplicação rodando' (teste de fumaça) ainda não está configurado: a validar com o Carlos, pois exige o PostgreSQL da demonstração.",
+  "_leia": "DL-81: depois de cada merge de tarefa, o robô constrói e testa a main inteira e escreve o resultado na issue. O teste de fumaça sobe a demonstração (docker-compose.previa.yml, com PostgreSQL 17) e chama a página inicial; roda no Actions, sem o notebook do PO.",
   "timeout_s": 1500,
   "passos": [
    {
@@ -191,6 +191,12 @@
     "descricao": "Rodar todos os testes da aplicação completa",
     "cmd": "npm test",
     "powershell": ["npm test"]
+   },
+   {
+    "nome": "FUMACA",
+    "descricao": "Subir a aplicação de demonstração com o banco PostgreSQL e chamá-la (teste de fumaça)",
+    "cmd": "trap 'docker compose -f docker-compose.previa.yml down -v' EXIT; docker compose -f docker-compose.previa.yml up --build -d && for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8080/ >/dev/null && exit 0; sleep 3; done; docker compose -f docker-compose.previa.yml logs --tail 40; exit 1",
+    "powershell": ["docker compose -f docker-compose.previa.yml up --build -d", "Start-Sleep -Seconds 30", "Invoke-WebRequest http://127.0.0.1:8080/ -UseBasicParsing | Select-Object StatusCode", "docker compose -f docker-compose.previa.yml down -v"]
    }
   ]
  },

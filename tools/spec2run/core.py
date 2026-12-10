@@ -1673,8 +1673,8 @@ def texto_pos_merge(tarefa: str, resultados: list[dict], cfg: dict) -> tuple[str
     if falha:
         linhas += ["", "Fim da saída do passo que falhou:", "```", (falha.get("saida_final") or "")[-1500:].strip(), "```"]
         linhas += ["", "Próximo passo: comente /s2r diagnostico nesta issue e leve o texto ao assistente, ou abra uma nova tarefa para corrigir a main."]
-    else:
-        linhas += ["", "Não foi conferido: a chamada à aplicação rodando (teste de fumaça); ela ainda não está configurada para este projeto."]
+    elif not any(p["nome"] == "FUMACA" for p in passos):
+        linhas += ["", "Não foi conferido: a chamada à aplicação rodando (teste de fumaça); ela não está configurada para este projeto."]
     ps = [l for p in passos for l in (p.get("powershell") or [])]
     if ps:
         linhas += ["", "Para repetir no seu notebook, cole no PowerShell, dentro da pasta do projeto atualizada com a main:", "```powershell", *ps, "```"]
