@@ -176,6 +176,24 @@
  "ferramentas_maquina": {
   "semgrep": "1.182.1"
  },
+ "verificacao_pos_merge": {
+  "_leia": "DL-81: depois de cada merge de tarefa, o robô constrói e testa a main inteira e escreve o resultado na issue. 'Chamar a aplicação rodando' (teste de fumaça) ainda não está configurado: a validar com o Carlos, pois exige o PostgreSQL da demonstração.",
+  "timeout_s": 1500,
+  "passos": [
+   {
+    "nome": "CONSTRUIR",
+    "descricao": "Instalar as dependências e construir a aplicação completa",
+    "cmd": "npm ci --no-audit --no-fund && npm run build",
+    "powershell": ["npm ci --no-audit --no-fund", "npm run build"]
+   },
+   {
+    "nome": "TESTAR",
+    "descricao": "Rodar todos os testes da aplicação completa",
+    "cmd": "npm test",
+    "powershell": ["npm test"]
+   }
+  ]
+ },
  "comandos": {
   "PREPARAR": {
    "cmd": "npm ci --no-audit --no-fund && npm run build"
