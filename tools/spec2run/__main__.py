@@ -706,6 +706,21 @@ def cmd_verificar_pr(args):
     print("merge liberado")
 
 
+def cmd_pos_merge(args):
+    cfg = core.carregar_config(args.repo)
+    if not cfg.get("verificacao_pos_merge"):
+        txt = (f"**Spec2Run, depois do merge (tarefa #{args.tarefa}):** nenhuma verificação da aplicação completa está configurada "
+               "(verificacao_pos_merge no config.json); nada foi conferido além do CI.")
+        ok = True
+    else:
+        txt, ok = core.texto_pos_merge(args.tarefa, core.verificar_pos_merge(args.repo, cfg), cfg)
+    with open(args.saida, "w", encoding="utf-8") as f:
+        f.write(txt + "\n")
+    print(txt)
+    if not ok:
+        raise ErroFL("a verificação depois do merge não passou")
+
+
 def cmd_verificar(args):
     _, d = _tarefa(args)
     n = len(core.Registro(d).verificar())
@@ -763,6 +778,7 @@ def main(argv=None):
         p.add_argument(a, required=True)
     novo("verificar-pr", cmd_verificar_pr).add_argument("--base", default="origin/main")
     novo("verificar", cmd_verificar)
+    novo("pos-merge", cmd_pos_merge).add_argument("--saida", required=True)
     p = novo("revalidar", cmd_revalidar)
     p.add_argument("--mensagem-arquivo")
     novo("resumo-final", cmd_resumo_final).add_argument("--saida", required=True)

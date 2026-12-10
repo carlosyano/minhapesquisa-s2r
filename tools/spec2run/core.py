@@ -398,6 +398,16 @@ def _validar_v14(cfg: dict, erros: list) -> None:
     lt = (cfg.get("orcamento") or {}).get("limite_por_tarefa_usd")
     if lt is not None and (isinstance(lt, bool) or not isinstance(lt, (int, float)) or lt <= 0):
         erros.append("orcamento.limite_por_tarefa_usd deve ser um número maior que zero (ou ausente)")
+    vp = cfg.get("verificacao_pos_merge")
+    if vp is not None:
+        passos = (vp or {}).get("passos") if isinstance(vp, dict) else None
+        if not isinstance(passos, list) or not passos or not all(
+                isinstance(x, dict) and isinstance(x.get("nome"), str) and isinstance(x.get("cmd"), str) and x["cmd"].strip()
+                and isinstance(x.get("descricao"), str) and isinstance((x.get("powershell") or []), list) for x in passos):
+            erros.append("verificacao_pos_merge.passos deve ser uma lista de {nome, descricao, cmd, powershell (lista de linhas, opcional)}")
+        t = vp.get("timeout_s") if isinstance(vp, dict) else None
+        if t is not None and (isinstance(t, bool) or not isinstance(t, int) or t < 60):
+            erros.append("verificacao_pos_merge.timeout_s deve ser um inteiro de pelo menos 60 (ou ausente)")
     ch = lim.get("chamadas_por_tarefa")
     if ch is not None and (isinstance(ch, bool) or not isinstance(ch, int) or ch < 1):
         erros.append("limites.chamadas_por_tarefa deve ser um inteiro maior que zero (ou ausente)")
@@ -1631,6 +1641,44 @@ def _rodar(nome: str, cmd: str, repo: str, timeout: int, guardar: int = MAX_SAID
         r["formato"] = formato
         r["contagem"] = riscos.parse_medicao(formato, saida)
     return r
+
+
+def verificar_pos_merge(repo: str, cfg: dict) -> list[dict]:
+    """DL-81: roda, no código já mesclado na main, os passos de verificacao_pos_merge.passos (o config é da main, protegido)."""
+    vp = cfg.get("verificacao_pos_merge") or {}
+    tmo = int(vp.get("timeout_s", 1200))
+    out = []
+    for p in vp.get("passos", []):
+        r = _rodar(p["nome"], p["cmd"], repo, tmo)
+        r["descricao"] = p["descricao"]
+        out.append(r)
+        if r["codigo_saida"] != 0:
+            break   # o resto depende do que falhou (construir antes de testar)
+    return out
+
+
+def texto_pos_merge(tarefa: str, resultados: list[dict], cfg: dict) -> tuple[str, bool]:
+    """Mensagem em português para a issue depois do merge: o que foi conferido, o resultado e um bloco de PowerShell para repetir."""
+    passos = (cfg.get("verificacao_pos_merge") or {}).get("passos", [])
+    feitos = {r["nome"]: r for r in resultados}
+    ok = bool(passos) and len(resultados) == len(passos) and all(r["codigo_saida"] == 0 for r in resultados)
+    linhas = [f"**Spec2Run, verificação depois do merge (tarefa #{tarefa}):** " +
+              ("a aplicação completa passou em tudo o que foi conferido." if ok else
+               "a verificação da aplicação completa NÃO passou. O merge não foi desfeito; esta tarefa continua em aberto até a correção."), ""]
+    for p in passos:
+        r = feitos.get(p["nome"])
+        marca = "não rodou (um passo anterior falhou)" if r is None else ("passou" if r["codigo_saida"] == 0 else f"FALHOU (código {r['codigo_saida']})")
+        linhas.append(f"- {p['descricao']}: {marca}")
+    falha = next((r for r in resultados if r["codigo_saida"] != 0), None)
+    if falha:
+        linhas += ["", "Fim da saída do passo que falhou:", "```", (falha.get("saida_final") or "")[-1500:].strip(), "```"]
+        linhas += ["", "Próximo passo: comente /s2r diagnostico nesta issue e leve o texto ao assistente, ou abra uma nova tarefa para corrigir a main."]
+    else:
+        linhas += ["", "Não foi conferido: a chamada à aplicação rodando (teste de fumaça); ela ainda não está configurada para este projeto."]
+    ps = [l for p in passos for l in (p.get("powershell") or [])]
+    if ps:
+        linhas += ["", "Para repetir no seu notebook, cole no PowerShell, dentro da pasta do projeto atualizada com a main:", "```powershell", *ps, "```"]
+    return "\n".join(linhas), ok
 
 
 def _matar_grupo(p) -> None:

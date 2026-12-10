@@ -649,6 +649,55 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$S" -f context="spec2run/gate" -f description="$D" >/dev/null
           [ "$S" = success ]
 
+  verificar_main:
+    # DL-81: depois de cada merge de tarefa, constrói e testa a main inteira e escreve o resultado na issue.
+    # Falha reabre a issue (o merge não é desfeito sozinho). Se a issue ainda estiver aberta e tudo passou, fecha.
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 's2r/tarefa-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+    env:
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: _fl, ref: main, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: repo, ref: "${{ github.event.pull_request.merge_commit_sha }}", persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "24"}
+      - name: Construir e testar a main (sem token, pois o código mesclado roda aqui)
+        id: ver
+        working-directory: repo
+        run: |
+          N="${HEAD_REF#s2r/tarefa-}"
+          [[ "$N" =~ ^[0-9]{1,9}$ ]] || exit 2
+          rc=0
+          python -P -m spec2run pos-merge --repo . --tarefa "$N" --saida "$RUNNER_TEMP/pos-merge.md" || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+      - name: Contar o resultado na issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RC: ${{ steps.ver.outputs.rc }}
+        run: |
+          N="${HEAD_REF#s2r/tarefa-}"
+          [[ "$N" =~ ^[0-9]{1,9}$ ]] || exit 2
+          [ -s "$RUNNER_TEMP/pos-merge.md" ] || echo "Spec2Run: a verificação depois do merge não produziu resultado. Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > "$RUNNER_TEMP/pos-merge.md"
+          gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/pos-merge.md"
+          ESTADO=$(gh issue view "$N" --repo "$GITHUB_REPOSITORY" --json state -q .state)
+          if [ "$RC" != 0 ]; then
+            [ "$ESTADO" = OPEN ] || gh issue reopen "$N" --repo "$GITHUB_REPOSITORY"
+            exit 1
+          fi
+          [ "$ESTADO" != OPEN ] || gh issue close "$N" --repo "$GITHUB_REPOSITORY" --reason completed
+
   implantar:
     if: >-
       github.event_name == 'pull_request' && github.event.action == 'closed' &&
