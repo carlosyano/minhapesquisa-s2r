@@ -1302,7 +1302,7 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     # 2.0 (DL-71): o código recalcula a lista de riscos (mesmo código) e a IA refaz o relatório; os aceites de risco caem
                     if st.fase in ("RISCOS", "RELATORIO", "RISCO_A"):
                         st.fase, st.aceitos, st.relatorio_ok = "ACEITE_OK", {}, False
-                elif acao in ("TOQUE", "DIAGNOSTICO"):
+                elif acao in ("TOQUE", "DIAGNOSTICO", "PREREQUISITOS"):
                     pass  # só acionam o orquestrador ou pedem o diagnóstico; não mudam o estado
                 elif acao == "ACEITAR_ITENS":
                     # DL-87: o PO aceitou os itens novos da SPEC pela issue; o código registrou o CHG. Vale só para esses IDs e esta SPEC.
@@ -2023,7 +2023,7 @@ def limite_vigente(cfg: dict, st: "Estado", papel: str) -> float | None:
 
 
 # ----------------------------------------------------------------------------- decisões humanas
-RE_CMD = re.compile(r"^/s2r\s+(aceitar-itens|aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|testes-corrigidos|dividir)\b(.*)$", re.M)
+RE_CMD = re.compile(r"^/s2r\s+(aceitar-itens|aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|pre-requisitos|testes-corrigidos|dividir)\b(.*)$", re.M)
 RE_ACEITE = re.compile(r"^/s2r\s+aceite\s+(\S+)\s+(atende|nao-atende)\b(.*)$", re.M)
 CMDS_V14 = ("aceite", "aceitar", "nao-aceitar", "seguir", "limite", "aguardar", "nova-previa", "refazer-riscos")
 ASSOCIACOES_OK = ("OWNER", "MEMBER", "COLLABORATOR")
@@ -2043,10 +2043,10 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
     if comentario_id is not None:
         dados["comentario_id"] = int(comentario_id)
     dados.update(meta or {})
-    if cmd in ("continuar", "diagnostico"):
+    if cmd in ("continuar", "diagnostico", "pre-requisitos"):
         # Qualquer pessoa de 'humanos'. Não decidem nada: continuar só aciona o orquestrador (no lugar de "Run workflow");
-        # diagnostico pede o texto de ajuda (sem segredo) que o PO leva ao assistente.
-        dados["acao"] = "TOQUE" if cmd == "continuar" else "DIAGNOSTICO"
+        # diagnostico pede o texto de ajuda (sem segredo) que o PO leva ao assistente; pre-requisitos pede a lista única (DL-77).
+        dados["acao"] = {"continuar": "TOQUE", "diagnostico": "DIAGNOSTICO"}.get(cmd, "PREREQUISITOS")
         return Registro(tarefa_dir).anexar("DECISAO", dados)
     if cmd == "aceitar-itens":
         return _aceitar_itens(tarefa_dir, cfg, st, autor, dados)
@@ -2418,7 +2418,7 @@ DESCRICAO_ACAO = {
     "ACEITE_CA": "aceite de critério na prévia", "ACEITAR_RISCOS": "aceitação de riscos", "ACEITAR_RISCO": "aceitação de risco",
     "NAO_ACEITAR": "recusa de risco (a IA vai tentar mitigar)", "SEGUIR": "decisão de seguir com o risco que sobrou",
     "LIMITE": "novo limite de gasto", "AGUARDAR": "espera pelo próximo ciclo de cobrança",
-    "NOVA_PREVIA": "pedido de nova prévia", "REFAZER_RISCOS": "pedido para refazer a lista de riscos", "TESTES_CORRIGIDOS": "correção de teste aprovado (risco moderado)", "TOQUE": "pedido para continuar (sem decisão)", "DIAGNOSTICO": "pedido de diagnóstico",
+    "NOVA_PREVIA": "pedido de nova prévia", "REFAZER_RISCOS": "pedido para refazer a lista de riscos", "TESTES_CORRIGIDOS": "correção de teste aprovado (risco moderado)", "TOQUE": "pedido para continuar (sem decisão)", "DIAGNOSTICO": "pedido de diagnóstico", "PREREQUISITOS": "pedido da lista de pré-requisitos",
     "ACEITAR_ITENS": "aceite dos itens novos da SPEC",
 }
 
@@ -2431,6 +2431,10 @@ def recibo(e: dict, c: dict, tarefa_dir: str, cfg: dict) -> str:
            f"Registrado como evento nº {e['seq']}. Selo do registro (hash da cadeia): `{e['hash'][:16]}`.")
     if d.get("acao") == "DIAGNOSTICO":
         txt += "\n\n" + texto_diagnostico(tarefa_dir, cfg)
+    if d.get("acao") == "PREREQUISITOS":
+        from . import prerequisitos
+        repo = _repo_da_tarefa(tarefa_dir)
+        txt += "\n\n" + prerequisitos.texto_pre_requisitos(repo, cfg, prerequisitos.repo_slug(repo), prerequisitos.commit_da_main(repo))
     if d.get("acao") == "ACEITAR_ITENS":
         chg = d.get("chg")
         txt += (f"\n\nItens aceitos: {', '.join(d['itens'])}. "
