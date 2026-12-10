@@ -1255,6 +1255,11 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 st.riscos_itens, st.riscos_hash = list(d["itens"]), d["hash_lista"]
                 st.riscos_versao, st.riscos_a = d["hash_codigo"], len(riscos_inaceitaveis(d["itens"]))
                 st.aceitos, st.relatorio_ok = {}, False
+                for i in st.riscos_itens:   # DL-92: o PO já aceitou a correção de teste ao dar o comando
+                    if i.get("aceite_previo"):
+                        ap = i["aceite_previo"]
+                        st.aceitos[i["chave"]] = {"acao": "ACEITAR_RISCO", "chaves": [i["chave"]], "nome": ap.get("nome"),
+                                                  "justificativa": ap.get("justificativa"), "aceite_previo": True}
             elif t == "MITIGACAO_VERIFICADA":
                 avancar("REVISADO", "REVISADO")
                 st.mitigacoes += 1
