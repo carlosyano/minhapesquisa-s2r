@@ -1658,7 +1658,7 @@ def verificar_pos_merge(repo: str, cfg: dict) -> list[dict]:
     return out
 
 
-def texto_pos_merge(tarefa: str, resultados: list[dict], cfg: dict) -> tuple[str, bool]:
+def texto_pos_merge(tarefa: str, resultados: list[dict], cfg: dict, repo: str | None = None) -> tuple[str, bool]:
     """Mensagem em português para a issue depois do merge: o que foi conferido, o resultado e um bloco de PowerShell para repetir."""
     passos = (cfg.get("verificacao_pos_merge") or {}).get("passos", [])
     feitos = {r["nome"]: r for r in resultados}
@@ -1676,6 +1676,10 @@ def texto_pos_merge(tarefa: str, resultados: list[dict], cfg: dict) -> tuple[str
         linhas += ["", "Próximo passo: comente /s2r diagnostico nesta issue e leve o texto ao assistente, ou abra uma nova tarefa para corrigir a main."]
     elif not any(p["nome"] == "FUMACA" for p in passos):
         linhas += ["", "Não foi conferido: a chamada à aplicação rodando (teste de fumaça); ela não está configurada para este projeto."]
+    if repo:
+        aviso = texto_propagacao(propagacoes_pendentes(repo, cfg))
+        if aviso:
+            linhas += ["", aviso]
     ps = [l for p in passos for l in (p.get("powershell") or [])]
     if ps:
         linhas += ["", "Para repetir no seu notebook, cole no PowerShell, dentro da pasta do projeto atualizada com a main:", "```powershell", *ps, "```"]
@@ -2185,6 +2189,45 @@ def registrar_chg_itens(repo: str, tarefa_dir: str, cfg: dict, itens: list[str],
     # Deixa a linha pronta para o commit dos comandos da issue (o workflow só faz 'git add' da pasta da tarefa).
     subprocess.run(["git", "add", "--", rel], cwd=repo, capture_output=True, text=True)
     return {"id": novo_id, "arquivo": rel, "ja_existia": False}
+
+
+def propagacoes_pendentes(repo: str, cfg: dict, excluir_tarefa: str | None = None) -> list[dict]:
+    """DL-93: mudanças aceitas com `/s2r aceitar-itens` cuja propagação para a REQ, o PLANO e a matriz ainda está pendente.
+    Lê o registro de mudanças (coluna status); não propaga nada (DL-87)."""
+    import csv
+    try:
+        caminho = _caminho_chg(repo, cfg)
+    except ErroFL:
+        return []
+    if not caminho or not os.path.isfile(caminho):
+        return []
+    with open(caminho, encoding="utf-8", newline="") as f:
+        linhas = list(csv.reader(f))
+    if not linhas or tuple(linhas[0]) != CAMPOS_CHG:
+        return []
+    out = []
+    for l in linhas[1:]:
+        if len(l) != len(CAMPOS_CHG) or "propagação pendente" not in l[12]:
+            continue
+        m = re.search(r"tarefa #(\d+) do Spec2Run", l[2])
+        if excluir_tarefa and m and m.group(1) == str(excluir_tarefa):
+            continue
+        itens = re.findall(r"[A-Z]{2,12}-\d{3,}", l[4].split(". Aceitos", 1)[0].split(": ", 1)[-1])
+        out.append({"id": l[0], "tarefa": m.group(1) if m else None, "itens": itens})
+    return out
+
+
+def texto_propagacao(pend: list[dict], spec_texto: str = "") -> str:
+    """Aviso ao PO (DL-93). Se a SPEC desta tarefa cita um item com propagação pendente, o aviso pede para propagar antes."""
+    if not pend:
+        return ""
+    lista = "; ".join(f"{p['id']}" + (f" (tarefa #{p['tarefa']})" if p["tarefa"] else "") + (f": {', '.join(p['itens'])}" if p["itens"] else "") for p in pend)
+    usa = sorted({i for p in pend for i in p["itens"] if spec_texto and re.search(rf"\b{re.escape(i)}\b", spec_texto)})
+    txt = (f"**Atenção, propagação pendente:** há mudança aceita que ainda não chegou à fonte normativa (REQ), ao PLANO e à matriz de rastreabilidade: {lista}. "
+           "O robô não faz essa propagação sozinho. Peça ao assistente uma nova versão normativa.")
+    if usa:
+        txt += (f" **Esta tarefa usa os mesmos itens ({', '.join(usa)}): propague antes de seguir.**")
+    return txt
 
 
 def _aceitar_itens(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, dados: dict) -> dict:
