@@ -522,8 +522,13 @@ export async function criarHarness() {
         const su = new pg.Client({ connectionString: banco.superUrl });
         await su.connect();
         try {
-          const desfeita = await reverterUltima(su);
-          if (desfeita !== '0011_codigos_formulario_envio.sql') throw new Error(`a última migração é ${desfeita}, não a 0011`);
+          // Desfaz as migrações posteriores à 0011 (ex.: a 0012 da CHG-025) e depois a própria 0011;
+          // aplicarMigracoes, abaixo, refaz todas na ordem.
+          let desfeita: string | null;
+          do {
+            desfeita = await reverterUltima(su);
+            if (!desfeita || desfeita < '0011_codigos_formulario_envio.sql') throw new Error(`a migração 0011 não foi encontrada (última desfeita: ${desfeita})`);
+          } while (desfeita !== '0011_codigos_formulario_envio.sql');
           const saida: { projetoId: string; formularioIds: string[] }[] = [];
           for (const p of d.projetos) {
             const projetoId = n.id();
