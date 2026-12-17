@@ -57,6 +57,7 @@ interface LinhaImportacao {
   estado: string;
   total_paginas: number;
   criada_por: string;
+  criada_em: Date;
   papel_antigo?: boolean;
   sessao_id?: string | null;
 }
@@ -221,6 +222,27 @@ export class WorkerImportacao {
     this.n.log(`importacao_aguardando_cota importacao=${importacaoId} motivo=${motivo}`);
   }
 
+  private async sessaoMaisNovaAtiva(
+    tx: Executor,
+    tenantId: string,
+    usuarioId: string,
+    criadaEm: Date,
+    agora: Date,
+  ): Promise<string | undefined> {
+    const limite = new Date(agora.getTime() - SESSAO_INATIVIDADE);
+    const s = await linha<{ id: string }>(
+      tx,
+      sql`SELECT id FROM sessao
+           WHERE tenant_id = ${tenantId} AND usuario_id = ${usuarioId} AND tipo = 'plena'
+             AND criada_em > ${criadaEm}
+             AND revogada_em IS NULL
+             AND expira_absoluta_em > ${agora}
+             AND ultima_atividade_em > ${limite}
+           ORDER BY criada_em DESC, id DESC LIMIT 1`,
+    );
+    return s?.id;
+  }
+
   /** Todas as páginas lidas: guarda a estrutura para conferência (ao menos uma pergunta) ou falha (ERR-044). */
   private async concluirSeCompleta(tx: Executor, tenantId: string, importacaoId: string): Promise<AlvoDescarte | undefined> {
     const tarefas = await linhas<{ pagina: number; situacao: string; resultado: { perguntas: PerguntaLida[] } | null }>(
@@ -230,7 +252,7 @@ export class WorkerImportacao {
     if (tarefas.some((x) => x.situacao !== 'concluida')) return undefined;
     const imp = (await linha<LinhaImportacao>(
       tx,
-      sql`SELECT id, projeto_id, nome_formulario, estado, total_paginas, criada_por, papel_antigo, sessao_id FROM importacao_formulario WHERE id = ${importacaoId}`,
+      sql`SELECT id, projeto_id, nome_formulario, estado, total_paginas, criada_por, criada_em, papel_antigo, sessao_id FROM importacao_formulario WHERE id = ${importacaoId}`,
     ))!;
     const fonte = await fonteDeMedida();
     const lidas = tarefas.map((x) => x.resultado?.perguntas ?? []);
@@ -247,20 +269,23 @@ export class WorkerImportacao {
       await this.encerrar(tx, tenantId, importacaoId, 'IMPORTACAO_FALHOU', { paginas: imp.total_paginas, perguntas: 0 });
       return undefined;
     }
-    // Sessão que iniciou a leitura já encerrada: descarta sem guardar a estrutura (NRF-006).
+    let sessaoId = imp.sessao_id ?? null;
     if (imp.sessao_id) {
+      const agora = this.n.agora();
       const s = await linha<LinhaSessao>(
         tx,
         sql`SELECT tipo, revogada_em, expira_absoluta_em, ultima_atividade_em FROM sessao WHERE id = ${imp.sessao_id}`,
       );
-      if (sessaoEncerrada(s, this.n.agora())) {
-        return descartarImportacao(this.n, tx, { tenantId, usuarioId: null, ip: null }, imp, 'expiracao');
+      if (sessaoEncerrada(s, agora)) {
+        const nova = await this.sessaoMaisNovaAtiva(tx, tenantId, imp.criada_por, new Date(imp.criada_em), agora);
+        if (!nova) return descartarImportacao(this.n, tx, { tenantId, usuarioId: null, ip: null }, imp, 'expiracao');
+        sessaoId = nova;
       }
     }
     await tx.execute(sql`
       UPDATE importacao_formulario
          SET estado = 'aguardando_conferencia', aviso = NULL, estrutura = ${JSON.stringify(v.perguntas)}::jsonb,
-             avisos = ${JSON.stringify(v.avisos)}::jsonb, concluida_em = NULL
+             avisos = ${JSON.stringify(v.avisos)}::jsonb, concluida_em = NULL, sessao_id = ${sessaoId}
        WHERE id = ${importacaoId}`);
     await tx.execute(sql`DELETE FROM tarefa_importacao WHERE importacao_id = ${importacaoId}`);
     this.n.log(`importacao_aguardando_conferencia importacao=${importacaoId} perguntas=${v.perguntas.length} avisos=${v.avisos.length}`);
@@ -287,16 +312,22 @@ export class WorkerImportacao {
     for (const i of orfas) {
       try {
         const alvo = await this.n.banco.noTenant(i.tenant_id, async (tx) => {
-          const imp = await linha<{ id: string; estado: string; total_paginas: number; sessao_id: string | null }>(
+          const imp = await linha<{ id: string; estado: string; total_paginas: number; sessao_id: string | null; criada_por: string; criada_em: Date }>(
             tx,
-            sql`SELECT id, estado, total_paginas, sessao_id FROM importacao_formulario WHERE id = ${i.id} FOR UPDATE`,
+            sql`SELECT id, estado, total_paginas, sessao_id, criada_por, criada_em FROM importacao_formulario WHERE id = ${i.id} FOR UPDATE`,
           );
           if (!imp || imp.estado !== 'aguardando_conferencia' || !imp.sessao_id) return undefined;
+          const agora = this.n.agora();
           const s = await linha<LinhaSessao>(
             tx,
             sql`SELECT tipo, revogada_em, expira_absoluta_em, ultima_atividade_em FROM sessao WHERE id = ${imp.sessao_id}`,
           );
-          if (!sessaoEncerrada(s, this.n.agora())) return undefined;
+          if (!sessaoEncerrada(s, agora)) return undefined;
+          const nova = await this.sessaoMaisNovaAtiva(tx, i.tenant_id, imp.criada_por, new Date(imp.criada_em), agora);
+          if (nova) {
+            await tx.execute(sql`UPDATE importacao_formulario SET sessao_id = ${nova} WHERE id = ${imp.id}`);
+            return undefined;
+          }
           return descartarImportacao(this.n, tx, { tenantId: i.tenant_id, usuarioId: null, ip: null }, imp, 'expiracao');
         });
         if (alvo) await apagarArquivosImportacao(this.n, alvo);
