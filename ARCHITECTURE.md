@@ -1,7 +1,7 @@
 # Arquitetura do Projeto MinhaPesquisa
 
 > Mapa do repositório para pessoas e agentes de IA. Resume o que está decidido em
-> `docs/architecture/PLANO.md` (v3.26) e aponta a fonte de verdade de cada artefato.
+> `docs/architecture/PLANO.md` (v3.27) e aponta a fonte de verdade de cada artefato.
 > Em conflito, vale a precedência do PLANO: decisões de negócio → REQ → PLANO/DEC técnicas → Bloco P.
 
 ## 1. Situação atual
@@ -98,7 +98,7 @@ Registros CSV                          não editar; rodar tools/gerar_registros.
 Regras para agentes de IA              AGENTS.md
 ```
 
-## 9. Modo de demonstração local (DEC-104, DEC-125, DEC-168)
+## 9. Modo de demonstração local (DEC-104, DEC-125, DEC-168, DEC-244)
 
 Para testar o upload com foto real antes das telas: `npm ci` e `npm run demo` (precisa de Docker,
 ou de `MP_DEMO_DATABASE_URL` apontando para um PostgreSQL 17). O terminal mostra a página
@@ -118,3 +118,6 @@ Os dados ficam entre as execuções (DEC-168): o banco no contêiner `minhapesqu
 `%LOCALAPPDATA%\MinhaPesquisaDemo`, separados da instalação do notebook. A senha é a mesma de uma
 execução para a outra. `MP_DEMO_ZERAR=true` apaga tudo e recomeça; com `MP_DEMO_DATABASE_URL` a
 demonstração volta a ser descartável. Não é ambiente de piloto: o e-mail só aparece no terminal.
+
+A página tem o título "MinhaPesquisa - Gestor de Formulários de Pesquisa", na aba e no cabeçalho
+(tarefa #34 do Spec2Run, CHG-023, DEC-244).
