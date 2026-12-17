@@ -1,9 +1,9 @@
 REQ.md — MinhaPesquisa
 Especificação funcional (fonte da verdade para as IAs)
 
-Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas)
-Versão: 2.12
-Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta)
+Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run)
+Versão: 2.13
+Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025)
 Nível de rigor: Completo (DEC-001)
 Perfil de plataforma: Bloco P — Web SaaS com dados pessoais (confirmado), aplicado no que couber à aplicação local da DEC-107
 Responsável: Carlos Yano
@@ -25,6 +25,8 @@ Nota da v2.9 (CHG-019, Change Request de 10/11/2026 em `docs/historico/`): nos t
 Nota da v2.11 (CHG-021, proposta em 27/11/2026 e aceita pelo responsável em 28/11/2026): sem QR legível, nada conferia se o arquivo enviado é do formulário escolhido; só o QR de outro projeto ou formulário era recusado (ERR-045, DEC-215). O responsável decidiu (Q-119 a Q-125, DEC-238): ao detectar que o arquivo não traz o mesmo conjunto de perguntas do formulário escolhido, o sistema avisa (ERR-047) e a usuária escolhe Prosseguir ou Cancelar; a confirmação é auditada e deixa uma marca na aplicação, visível na revisão. Com QR legível, a regra do ERR-045 não muda. O requisito novo é o RF-017, com incremento próprio (IMP-012); a mudança está na REQ, no PLANO e no contrato (operação `resolveFormMismatch` e ERR-047 no enum), foi revista em cinco rodadas independentes (REV-REQ-027 a REV-REQ-031) e aceita; testes e código seguem no IMP-012.
 
 Nota da v2.12 (CHG-022, proposta e aceita pelo responsável em 01/12/2026): a tarefa do Spec2Run do IMP-012 (issue #22) declarou, como o nível de rigor `Dados: SENSIVEL` exige, um requisito de privacidade e o critério que o verifica. Nada de comportamento muda: o RNF-015 e o CA-076 só reúnem, para a conferência do formulário (RF-017), o que a RN-028, a RN-029, a RN-032, a RN-033, a RN-045, a RN-056, a DEC-077, a DEC-216 e a DEC-241 já aprovaram (a identificação envia a página inteira com, por pergunta, o código e o enunciado, sem nome de projeto, tenant nem respondente; devolve só códigos; a auditoria grava só `formulario_id` e `versao_id`; o Cancelar apaga imagens e valores lidos). O requisito novo é o RNF-015 e o critério novo é o CA-076, ambos do RF-017 e do IMP-012; a REQ ganha também a DEC-243.
+
+Nota da v2.13 (CHG-025, aceita pelo responsável na issue #47 do Spec2Run em 17/12/2026): a importação de formulário deixa de criar o formulário sozinha ao fim da leitura. Ela passa a parar no estado novo `aguardando_conferencia`, em que a usuária vê, só para leitura, todas as perguntas lidas e os avisos da RN-049, e então confirma (o formulário e a versão 1 em rascunho são criados como antes) ou cancela (tudo é descartado na hora, estado final novo `cancelada`). Sair sem confirmar nem cancelar descarta a conferência ao fim da sessão (RN-057, DEC-245). Entram o RF-018, a RN-057, os CA-077 a CA-088 e o incremento IMP-013; mudam o RF-011, a FL-004, a ENT-031, a RN-053 e os CA-045 e CA-047 (exemplo 8). Alterar ou remover pergunta na conferência fica para outra tarefa (DEC-245).
 
 Nota da v2.10 (CHG-020, proposta em 19/11/2026 e aceita em 21/11/2026): o achado F-21 do PLANO (§12.3) previa o job diário que apaga os arquivos que sobram de importações de formulário terminadas, adiado para o job de expurgo da RN-030. O responsável decidiu mantê-lo separado do expurgo (DEC-237). A REQ passa a ter o RF-016, as regras RN-053 a RN-055, os critérios de aceite CA-064 a CA-070 e o ERR-046. O expurgo da RN-030 e a lista de eliminações não mudam e seguem no IMP-004. Nenhuma regra de negócio existente muda: o job só limpa o resto que a RN-028 e a DEC-142 já mandavam apagar. As regras novas da limpeza (RN-053 a RN-055: lista fechada de estados, sem auditoria quando não há o que apagar, nova tentativa no dia seguinte, ação de auditoria nova, banco indisponível) valem pelo aceite da CHG-020 pelo responsável em 21/11/2026, sem Q nova (AGENTS §5, passo 5).
 
@@ -327,6 +329,7 @@ Regra de precedência: em caso de conflito entre o texto desta REQ e esta tabela
 | DEC-240 | 27/11/2026 | negócio | Alcance, precedência e efeitos da RN-056 (CHG-021, Q-126 a Q-134, REV-REQ-027) | Opções A e B de cada Q | (1) A RN-056 não vale no `attachSignaturePage` (vale a confirmação da DEC-183) nem no `identifyApplication` (a página informada é a confirmação humana); vale no envio e no `addApplicationPages`, só quando nenhuma folha tem QR legível; QR legível de versão inválida segue só pelo ERR-039. (2) A comparação usa a união das folhas da aplicação, só com as perguntas da versão da aplicação que não são `nao_consta`, de páginas com perguntas; sem versão na aplicação ao fim da identificação a regra não vale (ERR-004, DEC-169); a versão trazida pelo `addApplicationPages` conta (Q-137, DEC-242). (3) O ERR-047 vem antes do ERR-004. (4) No `addApplicationPages` o Cancelar remove as folhas do pedido e devolve a aplicação a `identificacao_pendente` com o aviso anterior; no envio inicial leva a `descartada` (`descarte_aplicacao`). (5) Com o aviso pendente, `identifyApplication` e `addApplicationPages` são recusados (ERR-018) e `discardApplication` vale como Cancelar. (6) As folhas apagadas pelo Cancelar no `addApplicationPages` entram na ListaEliminacoes com o motivo `descarte_pagina`. (7) A comparação depende de a identificação devolver as perguntas reconhecidas (DEC-241) | Resposta do responsável: "Aceito todas as suas sugestões" (Carlos Yano, 27/11/2026) | definitivo | Alto | DEC-077, DEC-171, DEC-183, DEC-188, DEC-238, DEC-239, DEC-241, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, RN-056, FL-001, ERR-018, ERR-047, CA-071, CA-072, CA-073, CA-074, CA-075 |
 | DEC-242 | 27/11/2026 | negócio | Cancelar com folhas acrescentadas, injeção pela imagem, versão trazida no `addApplicationPages` e backup com o aviso pendente (CHG-021, Q-135, Q-136, Q-137, Q-139, REV-REQ-028 e REV-REQ-029) | Opções A e B de cada Q | (1) O Cancelar depois de um `addApplicationPages` desfaz o pedido inteiro: remove as folhas e restaura o aviso anterior, a versão, a data e o local de antes (Q-135). (2) O risco de texto na imagem induzir a IA a listar todas as perguntas é aceito: o único efeito é o aviso não aparecer, e a leitura segue com a revisão humana (Q-136). (3) A RN-056 vale sempre que a aplicação tem versão ao fim da identificação, inclusive a trazida pelo `addApplicationPages` (Q-137). (4) A reaplicação do `descarte_pagina` depois de restaurar um backup leva a aplicação ao estado do Cancelar (Q-139). (5) O envio sem QR com número de páginas diferente do total da versão segue direto ao ERR-004, sem identificação e sem ERR-047; o ERR-047 vale quando o número de páginas confere (Q-140). (6) O padrão de data e local do projeto, mudado por um pedido cancelado, não volta (Q-141). (7) No Cancelar parcial o motivo do `discardApplication` não é gravado em lugar nenhum; o campo é aceito e a operação segue (Q-142) | Resposta do responsável: "A em todas" (Q-135 a Q-139) e "B; A" (Q-140 e Q-141) (Carlos Yano, 27/11/2026) | definitivo | Médio | DEC-077, DEC-120, DEC-148, DEC-169, DEC-192, DEC-196, DEC-240, DEC-241, Q-135, Q-136, Q-137, Q-139, Q-140, Q-141, RN-056, CA-073, CA-074 |
 | DEC-243 | 01/12/2026 | negócio | Requisito de privacidade e critério da conferência do formulário (CHG-022, tarefa do Spec2Run, issue #22) | Declarar só o RF-017; acrescentar RNF-015 e CA-076 que reúnem as garantias já aprovadas | Acrescentar o RNF-015 (minimização e proteção do dado de saúde na conferência do formulário) e o CA-076, sem regra nova: reúnem a RN-028, a RN-029, a RN-032, a RN-033, a RN-045, a RN-056, a DEC-077, a DEC-216 e a DEC-241. O CA-076 é do RF-017 e entra no IMP-012 | O nível de rigor da tarefa (`Dados: SENSIVEL`) exige um requisito de privacidade verificável; sem ele a SPEC é recusada pelo orquestrador (aceite do responsável: "aprovado", Carlos Yano, 01/12/2026) | definitivo | Baixo | DEC-077, DEC-216, DEC-241, RN-028, RN-029, RN-033, RN-045, RN-056, RNF-015, CA-076 |
+| DEC-245 | 17/12/2026 | negócio | Conferência da importação de formulário (CHG-025, issue #47 do Spec2Run) | Criar o formulário direto ao fim da leitura, como antes; conferência completa com alterar e remover pergunta; conferência só para leitura com confirmar e cancelar | (1) A importação para em `aguardando_conferencia` e só cria o formulário quando a usuária confirma; cancelar descarta tudo na hora (`cancelada`). (2) Nesta versão a conferência é só para leitura; alterar e remover pergunta ficam para outra mudança. (3) Sair sem confirmar nem cancelar descarta a conferência ao fim da sessão (RN-048). (4) A estrutura lida não vai a log, métrica, auditoria nem erro. (5) Quem confere: com uma única usuária (DEC-109) não há distinção entre quem importou e quem confere | Pedido do PO na issue #47 e respostas de 17/12/2026; fatia escolhida pelo responsável para caber numa tarefa; itens (3) e (4) propostos pela IA e aceitos pelo PO com `/s2r aprovar inferidos` | definitivo | Médio | RF-011, RF-018, RN-057, FL-004, ENT-031, DEC-109, Q-143 |
 
 3.1 Decisões ainda pendentes (viram Q ou GX)
 
@@ -581,8 +584,8 @@ RN-052 — Identificação da página, leitura da página inteira e papel antigo
 5. Revogado pela DEC-216 (CHG-019): não há mais teste de sobreposição de regiões; perguntas vizinhas, inclusive o CPF em caixas e a data da aplicação, são lidas na mesma página inteira e distinguidas pelo gabarito.
 
 RN-053 — Quais importações o job diário limpa (DEC-237)
-1. O job apaga os arquivos que sobraram só das importações em estado final, `concluida` ou `falhou` (FL-004). Os dois estados não voltam atrás: uma nova tentativa é um novo envio, com outro identificador.
-2. O job nunca apaga arquivo de importação em `enfileirada`, `aguardando_cota` ou `em_andamento`. A importação em `aguardando_cota` pode ficar parada por dias, até a virada do mês (FL-004), e continua intacta.
+1. O job apaga os arquivos que sobraram só das importações em estado final, `concluida`, `cancelada` ou `falhou` (FL-004). Esses estados não voltam atrás: uma nova tentativa é um novo envio, com outro identificador.
+2. O job nunca apaga arquivo de importação em `enfileirada`, `aguardando_cota`, `em_andamento` ou `aguardando_conferencia`. A importação em `aguardando_cota` pode ficar parada por dias, até a virada do mês (FL-004), e continua intacta.
 3. Só entra a importação cujo estado final está gravado no banco. A lista de estados que o job apaga é fechada: um estado novo ou inesperado nunca é apagado.
 4. Depois de apagar tudo da importação, o job grava `chave_storage` NULL se ainda não estiver. Não muda o estado, `concluida_em`, o aviso nem o formulário criado.
 
@@ -606,6 +609,15 @@ RN-056 — Arquivo diferente do formulário escolhido (DEC-238, DEC-240, Q-119 a
 6. Cancelar: descarta o formulário respondido. No envio inicial, a aplicação vai a `descartada` (DEC-077, registro `descarte_aplicacao`). No `addApplicationPages`, as folhas do pedido são removidas, a aplicação volta a `identificacao_pendente` com o `aviso_anterior`, `versao_id`, data e local restaurados (Q-135), o objeto de cada folha é apagado do armazenamento na mesma operação, e cada folha removida gera um registro `descarte_pagina` na ListaEliminacoes (a reaplicação depois de restaurar backup remove a linha da folha e apaga a imagem, ENT-019). Imagens e valores lidos são apagados (DEC-077). As folhas que ficam perdem `numero_pagina`, `perguntas_reconhecidas` e `confianca_identificacao` quando a versão restaurada difere da versão do pedido, e são identificadas de novo no próximo pedido (RN-052, item 3b). O padrão de data e local do projeto, mudado pelo pedido cancelado, não volta (Q-141). No Cancelar parcial nenhum ItemResposta é apagado, porque nada foi lido. Os campos `aviso_anterior`, `versao_anterior_id`, `data_anterior`, `local_anterior` e `lote_pendente` voltam a NULL. O Cancelar pelo `resolveFormMismatch` não pede motivo e não grava `motivo_descarte`; o motivo informado no `discardApplication` só é gravado em `motivo_descarte` quando a aplicação vai a `descartada`; no Cancelar parcial não é gravado, nem na auditoria, que leva só identificadores; o campo é aceito e a operação segue (Q-142, DEC-242 (7)). Na auditoria `FORMULARIO_DIVERGENTE_CANCELOU` o `versao_id` é o da aplicação depois da restauração. A ação `FORMULARIO_DIVERGENTE_CANCELOU` é auditada.
 7. A marca `diferenca_confirmada` aparece na revisão. Não vai à exportação.
 8. A espera da resposta não tem prazo nem descarte automático nesta versão; se o expurgo da RN-030 alcança essas aplicações é a pendência F-22 do PLANO.
+
+RN-057 — Conferência da importação de formulário (CHG-025, DEC-245)
+1. Ao fim da leitura de todas as páginas com ao menos uma pergunta aproveitada, a importação vai a `aguardando_conferencia` e guarda a estrutura lida (perguntas, opções, linhas de matriz, faixas e avisos da RN-049), sem criar formulário nem versão. Sem nenhuma pergunta aproveitada, continua indo a `falhou` (ERR-044), sem conferência.
+2. Na conferência a usuária vê, só para leitura, por pergunta: página, código, enunciado, tipo, obrigatoriedade, opções, linhas de matriz e faixa; e os avisos com a página e a posição no original. Alterar ou remover pergunta não é possível nesta versão (DEC-245): a curadoria continua no editor (TL-004) depois da confirmação.
+3. Confirmar é uma ação explícita: cria o formulário e a versão 1 em rascunho na mesma transação de antes (RN-049, RN-050) e leva a importação a `concluida`. Se a criação falhar, nada é criado, a importação continua em `aguardando_conferencia` e a usuária recebe a mensagem do erro do catálogo (ERR-001 ou ERR-044) e pode tentar de novo.
+4. Cancelar descarta a estrutura lida e apaga os arquivos na hora, sem criar formulário; a importação vai ao estado final `cancelada`.
+5. Se a usuária sair sem confirmar nem cancelar, a conferência é descartada ao fim da sessão que iniciou a importação (logout ou expiração da RN-048), como no item 4.
+6. Ver, confirmar ou cancelar exige sessão válida e importação do projeto da operação em `aguardando_conferencia`; importação inexistente ou de outro tenant → ERR-002; em estado final → ERR-018 com o estado atual, sem alterar nada. Confirmar e cancelar exigem `Idempotency-Key` (seção 6.5).
+7. A estrutura lida só existe enquanto a importação está em `aguardando_conferencia`: nos estados finais ela é apagada. Nenhuma pergunta, enunciado ou aviso vai a log, métrica, auditoria ou mensagem de erro (RN-028).
 
 5. Modelo e dicionário de dados
 
@@ -1108,13 +1120,15 @@ Sem `tenant_id`: o login acontece antes de conhecer o tenant (DEC-054). ENT-030 
 | tenant_id | tenant | uuid | sim | 36 | UUID v4 | — | — | não | Tenant.id | não |
 | projeto_id | projeto que recebe o formulário | uuid | sim | 36 | UUID v4 | — | — | não | Projeto.id | não |
 | nome_formulario | nome do formulário a criar | varchar | sim | 200 | — | — | — | não | — | não |
-| estado | situação da importação (FL-004) | enum | sim | — | — | enfileirada; aguardando_cota; em_andamento; concluida; falhou | enfileirada | não | — | não |
+| estado | situação da importação (FL-004) | enum | sim | — | — | enfileirada; aguardando_cota; em_andamento; aguardando_conferencia; concluida; cancelada; falhou | enfileirada | não | — | não |
 | total_paginas | páginas do envio | int | sim | — | — | 1..50 | — | não | — | não |
 | chave_storage | pasta dos arquivos enviados (NULL ao fim da importação, antes de os arquivos serem apagados, RN-049; o job da RN-054.3 não depende dele) | varchar | não | 500 | — | — | NULL | não | — | não |
 | formulario_id | formulário criado (só em concluida) | uuid | não | 36 | UUID v4 | — | NULL | não | Formulario.id | não |
 | avisos | ajustes da RN-049 por página e posição no original, sem texto lido | jsonb | não | — | JSON | — | NULL | não | — | não |
+| estrutura | estrutura lida para a conferência (RN-057), só em aguardando_conferencia; apagada nos estados finais | jsonb | não | — | JSON | — | NULL | não | — | não |
+| sessao_id | sessão que iniciou a importação, para o descarte ao fim da sessão (RN-057, item 5) | uuid | não | 36 | UUID v4 | — | NULL | não | Sessao.id | não |
 | criada_em | data do pedido | timestamp | sim | — | ISO 8601 UTC | — | now() | não | — | não |
-| concluida_em | data em que terminou (concluida ou falhou) | timestamp | não | — | ISO 8601 UTC | — | NULL | não | — | não |
+| concluida_em | data em que terminou (concluida, cancelada ou falhou) | timestamp | não | — | ISO 8601 UTC | — | NULL | não | — | não |
 
 O arquivo enviado é um modelo sem dado pessoal (DEC-133) e é apagado ao fim da importação; a eliminação do titular não alcança esta entidade.
 
@@ -1253,11 +1267,11 @@ Quem executa: A usuária; a leitura da estrutura é feita pelo worker assíncron
 Quando pode: Com sessão e o projeto ativo; o arquivo é um formulário em branco ou com dados fictícios (DEC-133).
 Quando não pode: Projeto arquivado (ERR-001, DEC-146); sem a declaração `sem_dados_reais` (ERR-001); arquivo fora da RN-049 (ERR-029).
 Entradas: projeto, nome do formulário, arquivo(s) e a declaração `sem_dados_reais`.
-Sucesso: formulário novo com a versão 1 em rascunho (RN-049), com os 5 campos da RN-050, pronto para a curadoria no editor (TL-004). O RF-011 também responde pelos campos padronizados em todo rascunho (RN-050, DEC-135, DEC-145), pela verificação de altura das perguntas (DEC-143), pela recusa de formulário novo em projeto arquivado (DEC-146) e pelos dados do ciclo de coleta do projeto (DEC-137); esses usam as operações do RF-003 e do RF-004 (`createProject`, `updateProject`, `createForm`, `createVersion`, `updateVersion`, `publishVersion`).
-Erro e timeout: ERR-001 (validação), ERR-029 (arquivo recusado), ERR-003 (aviso de cota, importação em `aguardando_cota`), ERR-044 (falha da importação); timeout de 60 s por chamada à IA, com 3 chamadas por página no total (seção 6.6).
+Sucesso: depois da conferência e da confirmação da usuária (RF-018, RN-057), formulário novo com a versão 1 em rascunho (RN-049), com os 5 campos da RN-050, pronto para a curadoria no editor (TL-004). O RF-011 também responde pelos campos padronizados em todo rascunho (RN-050, DEC-135, DEC-145), pela verificação de altura das perguntas (DEC-143), pela recusa de formulário novo em projeto arquivado (DEC-146) e pelos dados do ciclo de coleta do projeto (DEC-137); esses usam as operações do RF-003 e do RF-004 (`createProject`, `updateProject`, `createForm`, `createVersion`, `updateVersion`, `publishVersion`).
+Erro e timeout: ERR-001 (validação), ERR-029 (arquivo recusado), ERR-003 (aviso de cota, importação em `aguardando_cota`), ERR-044 (falha da importação), ERR-018 e ERR-019 na conferência (RF-018); timeout de 60 s por chamada à IA, com 3 chamadas por página no total (seção 6.6).
 Registros alterados: ImportacaoFormulario, Formulario, Versao, Pergunta, Opcao, LinhaMatriz, Projeto, Auditoria.
 Mensagens: "Formulário importado" ou a mensagem do ERR-044.
-Estado final: importação em `concluida` (formulário em rascunho) ou `falhou` (nada criado).
+Estado final: importação em `aguardando_conferencia` ao fim da leitura (RF-018); depois, `concluida` (formulário em rascunho), `cancelada` ou `falhou` (nada criado).
 
 **RF-012 — Exportação em formato longo (CHG-015)**
 Quem executa: A usuária; o arquivo é gerado pelo worker assíncrono.
@@ -1324,6 +1338,17 @@ Erro e timeout: ERR-001 (`acao` ausente ou fora da lista), ERR-018 (aplicação 
 Registros alterados: Aplicacao (`diferenca_confirmada`, `estado`, `aviso`, `aviso_anterior`, `versao_id`, `data_aplicacao`, `local_aplicacao`, `versao_anterior_id`, `data_anterior`, `local_anterior`, `lote_pendente`), PaginaAplicacao (`perguntas_reconhecidas`, `confianca_identificacao`, `lote_envio`; apagadas no Cancelar do envio inicial e as do pedido no parcial, DEC-077), ItemResposta (apagados só no Cancelar do envio inicial; no parcial nada foi lido), ListaEliminacoes (`descarte_aplicacao` ou `descarte_pagina`), Auditoria.
 Mensagens: a do ERR-047, com os botões Prosseguir e Cancelar.
 Estado final: os da FL-001.
+
+**RF-018 — Conferência da importação de formulário (CHG-025, DEC-245)**
+Quem executa: a usuária; o descarte ao fim da sessão é feito pelo sistema.
+Quando pode: com sessão, numa importação do projeto em `aguardando_conferencia` (RN-057).
+Quando não pode: importação inexistente ou de outro tenant (ERR-002); em estado final (ERR-018, com o estado atual).
+Entradas: a importação; a ação de confirmar ou de cancelar, com `Idempotency-Key` (`getFormImportReview`, `confirmFormImport`, `cancelFormImport`, operações listadas na matriz no RF-011).
+Sucesso: a usuária vê todas as perguntas lidas e os avisos, só para leitura; confirmar cria o formulário e a versão 1 em rascunho e informa OK; cancelar descarta tudo na hora.
+Erro e timeout: ERR-001 (validação na criação), ERR-044 (falha inesperada na criação; a importação continua em `aguardando_conferencia`), ERR-018 (estado final), ERR-019 (Idempotency-Key reusada com outro conteúdo), ERR-002.
+Registros alterados: ImportacaoFormulario (`estado`, `estrutura`, `concluida_em`), Formulario, Versao, Pergunta, Opcao, LinhaMatriz, Auditoria.
+Mensagens: "Formulário importado" (OK) ou a mensagem do erro do catálogo (Not OK).
+Estado final: `concluida`, `cancelada` ou, depois de falha na criação, `aguardando_conferencia` (FL-004).
 
 6.2 Requisitos não funcionais (RNF)
 
@@ -1539,10 +1564,13 @@ Execução por tipo: `acesso` e `portabilidade` geram CSV ou JSON (CA-024); `cor
 | — | usuária envia o arquivo | projeto ativo, arquivo e declaração válidos (RN-049) | grava o arquivo, cria uma tarefa por página, enfileira | enfileirada | usuária |
 | enfileirada / aguardando_cota | tarefa começa | cota disponível | reserva o custo da página antes da chamada (RN-036) | em_andamento | sistema (job) |
 | enfileirada / em_andamento | reserva recusada | teto atingido | suspende as tarefas restantes; as páginas já lidas são mantidas; retoma quando a cota voltar (virada do mês ou teto maior), sem cancelamento pela usuária | aguardando_cota | sistema (job) |
-| em_andamento | todas as páginas lidas | ao menos uma pergunta aproveitada | cria o formulário e a versão 1 em rascunho (RN-049, RN-050), apaga o arquivo, audita | concluida | sistema (job) |
+| em_andamento | todas as páginas lidas | ao menos uma pergunta aproveitada | guarda a estrutura lida, sem criar formulário (RN-057) | aguardando_conferencia | sistema (job) |
+| aguardando_conferencia | usuária confirma (`confirmFormImport`) | criação bem-sucedida | cria o formulário e a versão 1 em rascunho (RN-049, RN-050), apaga a estrutura e o arquivo, audita | concluida | usuária |
+| aguardando_conferencia | usuária confirma | a criação falha (ERR-001 ou ERR-044) | nada é criado; a usuária recebe o erro e pode tentar de novo | aguardando_conferencia | usuária |
+| aguardando_conferencia | usuária cancela (`cancelFormImport`) ou a sessão que iniciou a importação termina | — | apaga a estrutura e os arquivos, sem criar formulário, audita | cancelada | usuária / sistema |
 | em_andamento | todas as páginas lidas | nenhuma pergunta aproveitada | apaga o arquivo, audita (ERR-044) | falhou | sistema (job) |
 | enfileirada / em_andamento / aguardando_cota | 3ª falha na mesma página (chamada, ou página que não se lê do disco ou não se converte em imagem) | — | cancela as tarefas restantes, libera as reservas não usadas, apaga o arquivo, audita (ERR-044) | falhou | sistema (job) |
-| concluida / falhou | — | estados finais; para tentar de novo, a usuária envia o arquivo outra vez | — | — | — |
+| concluida / cancelada / falhou | — | estados finais (confirmar e cancelar neles → ERR-018); para tentar de novo, a usuária envia o arquivo outra vez | — | — | — |
 
 O arquivamento do projeto depois do envio não interrompe a importação (DEC-146).
 
@@ -1551,7 +1579,7 @@ O arquivamento do projeto depois do envio não interrompe a importação (DEC-14
 | Situação | Tratamento |
 |---|---|
 | Edição simultânea de aplicação (duas abas) | Sem reserva (DEC-112); ETag/If-Match obrigatório, divergência → ERR-017 |
-| Clique duplo em upload e em mutações críticas | Header `Idempotency-Key` obrigatório em todas as operações que o contrato declara com ele (upload, importação de formulário, identificação, conclusão, assinatura, nova leitura, descarte, reabertura, grupo, exportação, pedidos do titular, acréscimo de folhas e resposta ao aviso de formulário diferente); reuso com conteúdo diferente → ERR-019 |
+| Clique duplo em upload e em mutações críticas | Header `Idempotency-Key` obrigatório em todas as operações que o contrato declara com ele (upload, importação de formulário, identificação, conclusão, assinatura, nova leitura, descarte, reabertura, grupo, exportação, pedidos do titular, acréscimo de folhas, resposta ao aviso de formulário diferente e confirmação e cancelamento da conferência da importação); reuso com conteúdo diferente → ERR-019 |
 | Edição concorrente de projeto, versão em rascunho e revisão | ETag/If-Match obrigatório; divergência → ERR-017 |
 | Requisição repetida de leitura | Deduplicação por `aplicacao_id` + `pagina` no worker |
 | Queda de rede no meio da operação | Outbox transacional (pg-boss) garante entrega |
@@ -1969,12 +1997,12 @@ E o resultado segue a tabela
 | 6 | Página 1 com `00001.002.01.1/3` (total diferente do `total_paginas` 2 da versão) | ERR-039 (DEC-227); permanece em `sem_assinatura`, sem folha nova |
 
 **US-011 — Como usuária, quero criar um formulário a partir de um formulário em papel que já tenho, sem digitar pergunta por pergunta.**
-Relacionado a: RF-011, RF-013, CA-045, CA-046, CA-047, CA-048, CA-058
+Relacionado a: RF-011, RF-013, RF-018, CA-045, CA-046, CA-047, CA-048, CA-058, CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088
 
 CA-045 — Importação cria o formulário em rascunho
 Dado que o projeto "Saúde 60+" está ativo
 E a usuária envia "questionario.pdf" (2 páginas, em branco) com o nome "Hábitos" e a declaração `sem_dados_reais`
-Quando a importação termina
+Quando a importação termina e a usuária confirma a conferência (RN-057)
 Então a importação fica em `concluida` e existe o formulário "Hábitos" com a versão 1 em `rascunho`
 E os 5 campos da RN-050 estão no início da página 1, seguidos das perguntas do original, na ordem do original, com os códigos da RN-049
 E toda pergunta de múltipla escolha tem a opção `nenhuma_das_anteriores`
@@ -2014,7 +2042,7 @@ Então o resultado segue a tabela
 | 5 | Teto de custo atingido | Importação em `aguardando_cota`; retoma quando a cota voltar, sem chamada à IA antes disso | aviso ERR-003 — O processamento está pausado: o teto mensal de custo de IA foi atingido. |
 | 6 | A IA não devolve nenhuma pergunta aproveitável | Importação em `falhou`; nenhum formulário criado; arquivo apagado | ERR-044 — Não foi possível ler o formulário. Confira o arquivo e tente de novo, ou cadastre as perguntas à mão. |
 | 7 | 3 chamadas falham na página 2 | Importação em `falhou`; tarefas restantes canceladas; nenhum formulário criado; arquivo apagado | ERR-044 — Não foi possível ler o formulário. Confira o arquivo e tente de novo, ou cadastre as perguntas à mão. |
-| 8 | Uma matriz lida é mais alta que uma página inteira | Importação em `concluida`, sem essa pergunta | aviso `nao_cabe` na página e posição da matriz |
+| 8 | Uma matriz lida é mais alta que uma página inteira | Importação em `aguardando_conferencia` e, depois de confirmada, em `concluida`, sem essa pergunta | aviso `nao_cabe` na página e posição da matriz |
 
 CA-048 — Rascunho com os campos obrigatórios padronizados
 Dado que a usuária cria o formulário "Sono" à mão (`createForm`) no projeto ativo "Saúde 60+"
@@ -2045,6 +2073,70 @@ E a auditoria registra a alteração sem o nome do coordenador (RN-027)
 | 2 | createProject | — | 2026-12-01 | — | Gravado |
 | 3 | updateProject | — | 2027-03-31 | 2026-12-01 | Recusado com ERR-001 (`campos`: `coleta_fim`) |
 | 4 | updateProject, num projeto que tinha "Ana Souza" | `null` | — | — | Gravado; o nome é apagado (DEC-137) |
+
+CA-077 — Leitura com perguntas para em aguardando_conferencia (RF-018, RN-057; tarefa #47: NCA-001)
+Dado que a leitura de todas as páginas de uma importação terminou com ao menos uma pergunta aproveitada
+Quando a última página é processada
+Então a importação fica no estado `aguardando_conferencia`, a estrutura lida (perguntas, opções, linhas de matriz, faixas e avisos da RN-049) fica guardada e nenhum formulário nem versão é criado
+
+CA-078 — Leitura sem perguntas aproveitadas vai a falhou, sem conferência (RF-018, RN-057; tarefa #47: NCA-002)
+Dado que a leitura de todas as páginas terminou sem nenhuma pergunta aproveitada
+Quando a última página é processada
+Então a importação vai a `falhou` com ERR-044, o arquivo é apagado e nenhum formulário é criado, sem etapa de conferência
+
+CA-079 — A conferência mostra todas as perguntas e os avisos, só para leitura (RF-018, RN-057; tarefa #47: NCA-003)
+Dado que uma importação está em `aguardando_conferencia` com perguntas lidas e avisos da RN-049
+Quando o usuário abre a conferência
+Então cada pergunta mostra página, código, enunciado, tipo, obrigatoriedade, opções, linhas de matriz e faixa, e cada aviso mostra a página e a posição no original, com opções, linhas de matriz e faixa vazios quando a pergunta não os tem
+
+CA-080 — Conferência de importação em estado final, com erro ao carregar ou sem sessão (RF-018, RN-057; tarefa #47: NCA-004)
+Dado que o usuário abre a conferência de uma importação em `concluida`, `cancelada` ou `falhou`
+Quando a tela carrega
+Então ela mostra o estado final da importação e não mostra a conferência; com erro ao carregar mostra uma mensagem de erro, e sem sessão válida a abertura é recusada (NRF-007)
+
+CA-081 — Confirmar cria o formulário e a versão 1 em rascunho (RF-018, RN-057; tarefa #47: NCA-009)
+Dado que a importação está em `aguardando_conferencia` e o usuário confirma
+Quando a criação do formulário e da versão 1 em rascunho é concluída
+Então a importação passa a `concluida` e o usuário recebe OK
+E confirmar uma importação em `concluida`, `cancelada` ou `falhou` é recusado com ERR-018, informa o estado atual e nada é criado de novo (tarefa #47: NERR-001)
+E reusar a `Idempotency-Key` da confirmação com outro conteúdo devolve ERR-019 e nada é gravado (tarefa #47: NERR-002)
+
+CA-082 — Falha na criação mantém a conferência (RF-018, RN-057; tarefa #47: NCA-010)
+Dado que a importação está em `aguardando_conferencia` e a criação falha
+Quando o usuário confirma
+Então a importação permanece em `aguardando_conferencia`, nada é criado e o usuário recebe Not OK com a mensagem do erro do catálogo (ERR-001 ou ERR-044)
+
+CA-083 — Confirmação repetida com a mesma Idempotency-Key (RF-018, RN-057; tarefa #47: NCA-011)
+Dado que o usuário confirma duas vezes com a mesma `Idempotency-Key` e o mesmo conteúdo
+Quando a segunda confirmação chega depois do sucesso
+Então o sistema devolve o mesmo resultado, sem criar um segundo formulário
+
+CA-084 — Confirmar e cancelar ao mesmo tempo (RF-018, RN-057; tarefa #47: NCA-012)
+Dado que confirmar e cancelar chegam ao mesmo tempo para a mesma importação
+Quando o sistema processa as duas
+Então a importação termina em um único estado final (`concluida` ou `cancelada`) e nenhum formulário é criado em dobro
+
+CA-085 — Cancelar descarta tudo na hora (RF-018, RN-057; tarefa #47: NCA-013)
+Dado que a importação está em `aguardando_conferencia`
+Quando o usuário cancela
+Então a estrutura lida é descartada e os arquivos são apagados na hora, nenhum formulário é criado e a importação passa ao estado final `cancelada`
+E cancelar uma importação em `concluida` é recusado com ERR-018 e o formulário criado não é apagado (tarefa #47: NERR-003)
+
+CA-086 — Fim da sessão descarta a conferência (RF-018, RN-057; tarefa #47: NCA-014)
+Dado que o usuário saiu da conferência sem confirmar nem cancelar
+Quando a sessão termina (logout ou expiração da RN-048)
+Então a estrutura lida é descartada e a importação passa ao estado final `cancelada`
+
+CA-087 — Acesso recusado à conferência (RF-018, RN-057; tarefa #47: NCA-015)
+Dado que uma requisição para ver, confirmar ou cancelar a estrutura lida vem sem sessão válida, para uma importação inexistente, de outro projeto ou em estado final
+Quando ela é processada
+Então a requisição é recusada e nada é alterado
+E importação inexistente ou de outro tenant devolve ERR-002; sem sessão, ERR-015; em estado final, ERR-018 (tarefa #47: NERR-006)
+
+CA-088 — O descarte não deixa resto nem vazamento (RF-018, RN-057; tarefa #47: NCA-016)
+Dado que uma importação é cancelada ou a sessão termina
+Quando o descarte é concluído
+Então a estrutura lida e os arquivos saem de fato do armazenamento, e nenhuma pergunta, enunciado ou aviso aparece em log, métrica ou mensagem de erro, nem fica cópia permanente em backup ou fila
 
 **US-012 — Como usuária, quero exportar os dados em formato longo, uma linha por item, para analisar na planilha sem transformar os dados.**
 Relacionado a: RF-012, CA-021, CA-050, CA-051
@@ -2511,13 +2603,14 @@ A matriz completa é mantida em `registros/matriz_rastreabilidade.csv`, idêntic
 | RF-008 | RN-016, RN-043, RN-044 | ENT-009, ENT-010, ENT-011, ENT-023 | FL-001, FL-002 | US-002, US-003, US-007 | CA-007, CA-008, CA-020, CA-021, CA-033, CA-042, CA-044 | — | listReviewQueue, getApplication, openReview, getItemImage, saveReview, confirmApplication, attachSignaturePage, retryReading, discardApplication, reopenApplication | CMP-Revisao | IMP-003 |
 | RF-009 | RN-026 | ENT-011, ENT-012 | FL-001 | US-004, US-007, US-008 | CA-009, CA-011, CA-017, CA-021, CA-031, CA-056, CA-059 | — | getDashboardAggregated, listGroups, createGroup, deleteGroup, findRespondent, getIndividualRecord | CMP-Dashboard | IMP-004 |
 | RF-010 | RN-027, RN-030, RN-031 | ENT-009, ENT-013, ENT-018, ENT-019, ENT-023, ENT-025, ENT-026 | FL-001, FL-003 | US-005, US-009 | CA-021, CA-022, CA-023, CA-024, CA-056 | TS-005, TS-008 | exportData, getExport, createDataSubjectRequest, listDataSubjectRequests, getDataSubjectRequest, executeDataSubjectRequest, cancelDataSubjectRequest, listAuditEvents | CMP-LGPD | IMP-004 |
-| RF-011 | RN-017, RN-018, RN-019, RN-036, RN-037, RN-038, RN-047, RN-049, RN-050 | ENT-004, ENT-005, ENT-006, ENT-007, ENT-008, ENT-024, ENT-031 | FL-004 | US-006, US-011 | CA-045, CA-046, CA-047, CA-048, CA-049 | — | importForm, listFormImports, getFormImport, extractFormStructure (interna) | CMP-Forms | IMP-006 |
+| RF-011 | RN-017, RN-018, RN-019, RN-036, RN-037, RN-038, RN-047, RN-049, RN-050 | ENT-004, ENT-005, ENT-006, ENT-007, ENT-008, ENT-024, ENT-031 | FL-004 | US-006, US-011 | CA-045, CA-046, CA-047, CA-048, CA-049 | — | importForm, listFormImports, getFormImport, getFormImportReview, confirmFormImport, cancelFormImport, extractFormStructure (interna) | CMP-Forms | IMP-006 |
 | RF-012 | RN-020, RN-030, RN-037, RN-051 | ENT-009, ENT-010, ENT-011, ENT-013, ENT-026 | FL-001 | US-009, US-012 | CA-021, CA-050, CA-051 | — | exportData, getExport | CMP-LGPD | IMP-007 |
 | RF-013 | RN-016, RN-017, RN-036, RN-038, RN-041, RN-045, RN-049, RN-050, RN-052 | ENT-004, ENT-006, ENT-007, ENT-009, ENT-010, ENT-025, ENT-031 | FL-001, FL-002 | US-001, US-003, US-011 | CA-052, CA-053, CA-054, CA-055, CA-057, CA-058 | — | uploadImages, identifyApplication, addApplicationPages, getPageImage, getItemImage, openReview, getApplication, saveReview, retryReading, confirmApplication, attachSignaturePage, createVersion, updateVersion, publishVersion, generatePdf, importForm, processAIReading (interna) | CMP-Upload, CMP-MotorIA, CMP-Forms | IMP-008 |
 | RF-014 | RN-009, RN-028, RN-030, RN-037, RN-045, RN-047, RN-049, RN-051 | ENT-008, ENT-011, ENT-025 | FL-001, FL-002 | US-013 | CA-059, CA-060 | — | createVersion, updateVersion, generatePdf, importForm, uploadImages, addApplicationPages, attachSignaturePage, getApplication, openReview, getItemImage, saveReview, confirmApplication, reopenApplication, exportData, getIndividualRecord, executeDataSubjectRequest, processAIReading (interna) | CMP-Forms, CMP-Upload, CMP-MotorIA, CMP-Revisao, CMP-LGPD | IMP-009 |
 | RF-015 | RN-033, RN-036, RN-037, RN-038, RN-041, RN-045, RN-052 | ENT-004, ENT-005, ENT-006, ENT-010, ENT-011, ENT-013, ENT-025 | FL-001, FL-002 | US-014 | CA-061, CA-062, CA-063 | — | createProject, createForm, createVersion, publishVersion, generatePdf, uploadImages, identifyApplication, addApplicationPages, attachSignaturePage, getPageImage, getItemImage, processAIReading (interna) | CMP-Projects, CMP-Forms, CMP-Upload, CMP-MotorIA | IMP-010 |
 | RF-016 | RN-053, RN-054, RN-055 | ENT-031 | FL-004 | — | CA-064, CA-065, CA-066, CA-067, CA-068, CA-069, CA-070 | — | — | CMP-LGPD | IMP-011 |
 | RF-017 | RN-056 | ENT-010, ENT-013, ENT-019, ENT-025 | FL-001 | US-001 | CA-071, CA-072, CA-073, CA-074, CA-075, CA-076 | — | resolveFormMismatch, getApplication, getPageImage, uploadImages, identifyApplication, addApplicationPages, discardApplication, processAIReading (interna) | CMP-Upload, CMP-MotorIA, CMP-Revisao | IMP-012 |
+| RF-018 | RN-053, RN-057 | ENT-031 | FL-004 | US-011 | CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088 | — | — | CMP-Forms | IMP-013 |
 
 8.2 Catálogo de Erros (ERR)
 
@@ -2707,6 +2800,7 @@ Q-001 a Q-004 foram incorporadas na v1.2. Q-005 a Q-011, abertas pela CHG-002, f
 | Q-140 | 27/11/2026 | Arquivo de outro formulário com número de folhas diferente do total da versão | Pela FL-001, linha 4, o envio sem QR com número de páginas diferente do total da versão vai direto ao ERR-004, sem identificação, e nunca recebe o ERR-047; a RN-056 não vale no `identifyApplication`. O caso provável de formulário errado com folhas a mais ou a menos escapa do aviso (REV-REQ-030, R4-01) | A: com versão e sem QR, esse envio também passa pela identificação e o ERR-047 vem antes do ERR-004 | B: aceitar a exceção: o ERR-004 já diz que o número de páginas difere, sem chamada de IA | — | B | Vale a B, porque evita custo de IA em arquivos que já são recusados e o aviso do ERR-004 mostra o problema; só o formulário errado com o mesmo número de páginas recebe o ERR-047 | "B; A" (Carlos Yano, 27/11/2026): B na Q-140 e A na Q-141. Incorporada como DEC-242 (5) | respondida | RN-056, DEC-169, DEC-196, FL-001, CA-053, CA-074, Q-128 |
 | Q-141 | 27/11/2026 | Padrão de data e local do projeto depois do Cancelar | O pedido cancelado pode ter mudado o padrão do projeto (DEC-192); a DEC-242 (1) restaura só os campos da aplicação (REV-REQ-030, M6) | A: o padrão do projeto não volta (é só sugestão para os próximos envios) | B: o Cancelar restaura também o padrão do projeto | — | A | Vale a A, porque o padrão é do projeto e pode já ter sido usado por outras aplicações depois do pedido | "B; A" (Carlos Yano, 27/11/2026): B na Q-140 e A na Q-141. Incorporada como DEC-242 (6) | respondida | DEC-192, DEC-242, RN-056, Q-135 |
 | Q-142 | 27/11/2026 | Motivo do `discardApplication` no Cancelar parcial | O `discardApplication` exige um motivo de texto livre (até 2000 caracteres, dado pessoal indireto). No Cancelar parcial a aplicação continua, e a auditoria `FORMULARIO_DIVERGENTE_CANCELOU` só aceita identificadores (RN-028); não está dito onde o motivo fica (REV-REQ-031, R5-05) | A: no Cancelar parcial o motivo não é gravado em lugar nenhum (o campo é aceito, a operação segue) | B: grava em `motivo_descarte` da aplicação, que a eliminação sobrescreve (CA-023) | — | A | Proposta da IA: A, porque evita texto livre sem destino e a aplicação não foi descartada | "A" (Carlos Yano, 28/11/2026). Incorporada como DEC-242 (7) | respondida | RN-028, RN-056, DEC-077, CA-033, CA-075, Q-133 |
+| Q-143 | 17/12/2026 | Leitura que termina depois do fim da sessão que iniciou a importação | Uma leitura longa pode terminar com a sessão já encerrada; pela RN-057, item 5, a conferência seria descartada e o custo da leitura, perdido | A: descartar (vai a `cancelada`) | B: manter a conferência até a próxima sessão da usuária, com prazo | — | A (mais simples e sem guardar dado além da sessão) | Provisório: a importação vai direto a `cancelada` e o custo da leitura é perdido. | — | aberta | RN-057, RF-018, DEC-245 |
 
 10. Gates externos (GX)
 
@@ -2735,7 +2829,7 @@ Testes sentinela são casos de teste de alto nível que validam os riscos críti
 
 Reavaliado na v1.3. Itens verificáveis por script são checados no CI por `tools/validar_consistencia.py`; o resultado do script prevalece sobre este texto.
 
-- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-017, RNF-001 a RNF-015, RN-001 a RN-056, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 71 CAs (CA-001 a CA-076 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-243, Q-001 a Q-142 e GX-001. Verificado por script (IDs citados existem nos registros).
+- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-018, RNF-001 a RNF-015, RN-001 a RN-057, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 83 CAs (CA-001 a CA-088 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-243, Q-001 a Q-142 e GX-001. Verificado por script (IDs citados existem nos registros).
 - [x] 2. BDD com dados concretos: tabelas de exemplos nos CAs de alto risco CA-002, CA-008, CA-012, CA-023, CA-029, CA-030 e CA-032 (adicionadas na v1.3; na v1.2 só o CA-029 tinha tabela).
 - [x] 3. Estados e fluxos fechados: FL-001 com tabela de criação e entradas em `aguardando_cota`; FL-002 com ordem de avaliação explícita; FL-004 com as transições da importação (CHG-014). Estados verificados por script contra o dicionário e o contrato.
 - [x] 4. Dicionário de dados completo: 31 entidades com as 11 propriedades; `registros/dicionario_dados.csv` idêntico, verificado por script.
