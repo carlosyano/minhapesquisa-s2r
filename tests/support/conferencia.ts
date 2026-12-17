@@ -144,7 +144,11 @@ async function servidores(): Promise<Servidor[]> {
     if (c.State !== 'running') continue;
     if (c.Image !== imagem && !/^postgres:17/.test(c.Image ?? '')) continue;
     const porta = (c.Ports ?? []).find((p: any) => p.PrivatePort === 5432 && p.PublicPort);
-    if (porta) achados.push({ host: '127.0.0.1', port: porta.PublicPort, user: 'postgres', password: 'postgres' });
+    if (!porta) continue;
+    // As credenciais vêm do próprio contêiner: o Testcontainers usa test/test por padrão, não postgres/postgres.
+    const env: string[] = ((await dockerGet(`/containers/${c.Id}/json`)) as any)?.Config?.Env ?? [];
+    const valor = (k: string, padrao: string) => env.find((e) => e.startsWith(`${k}=`))?.slice(k.length + 1) || padrao;
+    achados.push({ host: '127.0.0.1', port: porta.PublicPort, user: valor('POSTGRES_USER', 'test'), password: valor('POSTGRES_PASSWORD', 'test'), database: valor('POSTGRES_DB', 'test') });
   }
   return achados;
 }
