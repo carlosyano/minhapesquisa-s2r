@@ -1,0 +1,110 @@
+{
+  "etapa": "GREEN",
+  "commit": "382109a563244efa68b273c776549001c4457760",
+  "nivel": "ELEVADO",
+  "passos": [
+    {
+      "nome": "PREPARAR",
+      "cmd": "npm ci --no-audit --no-fund && npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 30.9,
+      "saida_sha256": "d477624c465a099966b713718739d238889ac3df65ebc72c1e4ea73853bb368a",
+      "saida_final": "npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 775 packages in 24s\nnpm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:\nnpm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)\nnpm warn install-scripts   cpu-features@0.0.10 (install: node buildcheck.js > buildcheck.gypi && node-gyp rebuild)\nnpm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)\nnpm warn install-scripts   ssh2@1.17.0 (install: node install.js)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.\n\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "LINT",
+      "cmd": "npm run lint",
+      "codigo_saida": 0,
+      "duracao_s": 3.5,
+      "saida_sha256": "d5ac836248130e5176c0b39aaa6120a43de83274926dc92bba15df6ab1542877",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint\n> eslint .\n\n"
+    },
+    {
+      "nome": "BUILD",
+      "cmd": "npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 6.6,
+      "saida_sha256": "8f07a0ccb57f0246dcf9cec03e33cd77266386ebf40aeb225edb10e1fb5bf1b2",
+      "saida_final": "\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "TIPOS",
+      "cmd": "npm run typecheck:tests",
+      "codigo_saida": 0,
+      "duracao_s": 3.8,
+      "saida_sha256": "c771372dcb58980d4d3b8aae2acc0cd1049089c220552ae410ee8f18b4571b54",
+      "saida_final": "\n> minhapesquisa@0.1.0 typecheck:tests\n> tsc -p tests\n\n"
+    },
+    {
+      "nome": "TESTES",
+      "cmd": "NO_COLOR=1 npx --no-install vitest run --reporter=default",
+      "codigo_saida": 1,
+      "duracao_s": 774.8,
+      "saida_sha256": "74652d31d5fe9c402b4c3d86b8c9d0566614757b5be422a6c7eab843c2344291",
+      "saida_final": "estado\": \"concluida\",\n+   \"estado\": \"falhou\",\n  }\n\n ❯ tests/integracao/formularios/importacao.test.ts:566:17\n    564|     const perguntas = Array.from({ length: 12 }, (_, i) => lida(`Pergu…\n    565|     const imp = await importarEProcessar(h, c, projeto, { 1: { pergunt…\n    566|     expect(imp).toMatchObject({ estado: 'concluida', avisos: [] });\n       |                 ^\n    567|     const v = await versaoImportada(c, imp);\n    568|     const comuns = emOrdem(v.perguntas).slice(5);\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[63/68]⎯\n\n FAIL  tests/integracao/formularios/importacao.test.ts > CA-047 exemplo 5 — teto de custo de IA (RN-036, DEC-051) > teto atingido → aguardando_cota com aviso ERR-003, sem chamada à IA; retoma quando o teto sobe\nAssertionError: expected { …(11) } to match object { estado: 'concluida', aviso: null }\n(9 matching properties omitted from actual)\n\n- Expected\n+ Received\n\n  {\n    \"aviso\": null,\n-   \"estado\": \"concluida\",\n+   \"estado\": \"cancelada\",\n  }\n\n ❯ tests/integracao/formularios/importacao.test.ts:606:63\n    604|     await h.clock.advance(MINUTO);\n    605|     await processarComRetentativas(h);\n    606|     expect((await consultarImportacao(u2, r.corpo.id)).corpo).toMatchO…\n       |                                                               ^\n    607|   });\n    608|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[64/68]⎯\n\n FAIL  tests/integracao/formularios/importacao.test.ts > CA-047 exemplo 5 — teto de custo de IA (RN-036, DEC-051) > cada página lida conta no teto pelo custo real\nAssertionError: expected 'falhou' to be 'concluida' // Object.is equality\n\nExpected: \"concluida\"\nReceived: \"falhou\"\n\n ❯ tests/integracao/formularios/importacao.test.ts:615:26\n    613|     try {\n    614|       const imp = await importarEProcessar(h, u, id, HABITOS);\n    615|       expect(imp.estado).toBe('concluida');\n       |                          ^\n    616|       const q = await u.get('/tenant/quota');\n    617|       expect(q.status, q.texto).toBe(200);\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[65/68]⎯\n\n FAIL  tests/integracao/formularios/importacao.test.ts > CA-047 exemplo 5 — teto de custo de IA (RN-036, DEC-051) > a cota acaba no meio: as páginas já lidas ficam e as restantes aguardam\nAssertionError: expected 'falhou' to be 'concluida' // Object.is equality\n\nExpected: \"concluida\"\nReceived: \"falhou\"\n\n ❯ tests/integracao/formularios/importacao.test.ts:647:71\n    645|       await h.clock.advance(MINUTO);\n    646|       await processarComRetentativas(h);\n    647|       expect((await consultarImportacao(u, r.corpo.id)).corpo.estado).…\n       |                                                                       ^\n    648|       // As páginas já lidas não são lidas de novo.\n    649|       const todas = (await h.extrator.chamadas(r.corpo.id)).filter((x)…\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[66/68]⎯\n\n\n Test Files  10 failed | 43 passed (53)\n      Tests  66 failed | 731 passed | 7 skipped (804)\n   Start at  13:05:51\n   Duration  774.13s (transform 1.16s, setup 0ms, import 11.05s, tests 756.17s, environment 6ms)\n\n"
+    },
+    {
+      "nome": "SAST",
+      "cmd": "semgrep scan --config p/typescript --config p/nodejs --config p/secrets --json --quiet --disable-nosem --metrics=off apps packages 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 6.2,
+      "saida_sha256": "324662f581ba3db17779c05238208b1399074f3303052fb2741d8b87bd887e2a",
+      "saida_final": "/db/migracoes/0008_exportacao.sql\",\"packages/db/migracoes/0009_papel_antigo.down.sql\",\"packages/db/migracoes/0009_papel_antigo.sql\",\"packages/db/migracoes/0010_complemento_arquivo.down.sql\",\"packages/db/migracoes/0010_complemento_arquivo.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.down.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.sql\",\"packages/db/migracoes/0012_conferencia_importacao.down.sql\",\"packages/db/migracoes/0012_conferencia_importacao.sql\",\"packages/db/package.json\",\"packages/db/src/index.ts\",\"packages/db/tsconfig.json\",\"packages/motor-leitura/package.json\",\"packages/motor-leitura/src/index.ts\",\"packages/motor-leitura/tsconfig.json\"]},\"time\":{\"rules\":[],\"rules_parse_time\":0.09017705917358398,\"profiling_times\":{\"config_time\":0.506464958190918,\"core_time\":4.0304319858551025,\"ignores_time\":0.00038886070251464844,\"total_time\":4.545609951019287},\"parsing_time\":{\"total_time\":1.7163667678833008,\"per_file_time\":{\"mean\":0.0180670186092979,\"std_dev\":0.0023376143039018607},\"very_slow_stats\":{\"time_ratio\":0.22860844977138378,\"count_ratio\":0.010526315789473684},\"very_slow_files\":[{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"ftime\":0.3923759460449219}]},\"scanning_time\":{\"total_time\":9.086180925369263,\"per_file_time\":{\"mean\":0.03950513445812723,\"std_dev\":0.028498602492783725},\"very_slow_stats\":{\"time_ratio\":0.24261149999061932,\"count_ratio\":0.004347826086956522},\"very_slow_files\":[{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"ftime\":2.2044119834899902}]},\"matching_time\":{\"total_time\":2.3108575344085693,\"per_file_and_rule_time\":{\"mean\":0.02432481615166915,\"std_dev\":0.0031224488819402998},\"very_slow_stats\":{\"time_ratio\":0.4215777886247208,\"count_ratio\":0.042105263157894736},\"very_slow_rules_on_files\":[{\"fpath\":\"apps/api/src/formularios/formularios.controller.ts\",\"rule_id\":\"javascript.express.security.injection.raw-html-format.raw-html-format\",\"time\":0.11261606216430664},{\"fpath\":\"apps/api/src/test-harness.ts\",\"rule_id\":\"javascript.express.security.injection.raw-html-format.raw-html-format\",\"time\":0.11853313446044922},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.express-ssrf.express-ssrf\",\"time\":0.36368417739868164},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.xss.direct-response-write.direct-response-write\",\"time\":0.37937283515930176}]},\"tainting_time\":{\"total_time\":0.90252685546875,\"per_def_and_rule_time\":{\"mean\":0.000856287339154412,\"std_dev\":9.198014130781903e-06},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_rules_on_defs\":[]},\"fixpoint_timeouts\":[],\"prefiltering\":{\"project_level_time\":0.0,\"file_level_time\":0.0,\"rules_with_project_prefilters_ratio\":0.0,\"rules_with_file_prefilters_ratio\":1.0,\"rules_selected_ratio\":0.018301912756295582,\"rules_matched_ratio\":0.018301912756295582},\"targets\":[],\"total_bytes\":0,\"max_memory_bytes\":444642560},\"engine_requested\":\"OSS\",\"skipped_rules\":[],\"profiling_results\":[]}\n",
+      "formato": "semgrep-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "SEGREDOS",
+      "cmd": "docker run --rm -v \"$PWD:/repo\" zricethezav/gitleaks:v8.28.0 git /repo --redact --exit-code 1",
+      "codigo_saida": 0,
+      "duracao_s": 4.5,
+      "saida_sha256": "85e5cc67caad27144fd53502869ea1fbc762bf40e63db0c2c00d08d3080add32",
+      "saida_final": "Unable to find image 'zricethezav/gitleaks:v8.28.0' locally\nv8.28.0: Pulling from zricethezav/gitleaks\n1747dece9491: Pulling fs layer\ndaed8b4062ea: Pulling fs layer\ne590f02e913a: Pulling fs layer\n91da3791a8e8: Pulling fs layer\n91da3791a8e8: Waiting\n1747dece9491: Verifying Checksum\n1747dece9491: Download complete\ndaed8b4062ea: Verifying Checksum\ndaed8b4062ea: Download complete\ne590f02e913a: Verifying Checksum\ne590f02e913a: Download complete\n1747dece9491: Pull complete\n91da3791a8e8: Verifying Checksum\n91da3791a8e8: Download complete\ndaed8b4062ea: Pull complete\ne590f02e913a: Pull complete\n91da3791a8e8: Pull complete\nDigest: sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854\nStatus: Downloaded newer image for zricethezav/gitleaks:v8.28.0\n\n    ○\n    │╲\n    │ ○\n    ○ ░\n    ░    gitleaks\n\n\u001b[90m1:18PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1m408 commits scanned.\u001b[0m\n\u001b[90m1:18PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mscanned ~7246927 bytes (7.25 MB) in 2.24s\u001b[0m\n\u001b[90m1:18PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mno leaks found\u001b[0m\n"
+    },
+    {
+      "nome": "DEPENDENCIAS",
+      "cmd": "npm audit --omit=dev --json 2>/dev/null",
+      "codigo_saida": 1,
+      "duracao_s": 1.0,
+      "saida_sha256": "5fed6452d5073514cd299e882927b798c8130179ea292cf824ba66d9486d31f4",
+      "saida_final": "{\n  \"auditReportVersion\": 2,\n  \"vulnerabilities\": {\n    \"semver\": {\n      \"name\": \"semver\",\n      \"severity\": \"moderate\",\n      \"isDirect\": false,\n      \"via\": [\n        {\n          \"source\": 1253088,\n          \"name\": \"semver\",\n          \"dependency\": \"semver\",\n          \"title\": \"node-semver has Regular Expression Denial of Service (ReDoS) in range parsing\",\n          \"url\": \"https://github.com/advisories/GHSA-rfgr-cjwv-66j6\",\n          \"severity\": \"moderate\",\n          \"cwe\": [\n            \"CWE-400\",\n            \"CWE-770\"\n          ],\n          \"cvss\": {\n            \"score\": 6.2,\n            \"vectorString\": \"CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H\"\n          },\n          \"range\": \">=7.0.0 <7.8.6\"\n        }\n      ],\n      \"effects\": [],\n      \"range\": \"7.0.0 - 7.8.5\",\n      \"nodes\": [\n        \"node_modules/semver\"\n      ],\n      \"fixAvailable\": true\n    }\n  },\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 1,\n      \"high\": 0,\n      \"critical\": 0,\n      \"total\": 1\n    },\n    \"dependencies\": {\n      \"prod\": 146,\n      \"dev\": 638,\n      \"optional\": 83,\n      \"peer\": 20,\n      \"peerOptional\": 0,\n      \"total\": 844\n    }\n  }\n}\n",
+      "formato": "npm-audit-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 1,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "CONSISTENCIA",
+      "cmd": "python3 -m pip install --quiet pyyaml==6.0.2 && python3 tools/gerar_registros.py --check && python3 tools/validar_consistencia.py",
+      "codigo_saida": 1,
+      "duracao_s": 1.4,
+      "saida_sha256": "9938bdecc60833deace1603a5115b3bd287f51687d95bdfcfc53bdb51df8a039",
+      "saida_final": "\n[notice] A new release of pip is available: 26.3 -> 26.3.1\n[notice] To update, run: pip install --upgrade pip\nOK: registros CSV coerentes com REQ e PLANO.\n4 achado(s):\n - [C7] operationIds: só na matriz []; só no contrato ['cancelFormImport', 'confirmFormImport', 'getFormImportReview']\n - [C15] cancelFormImport: operação sem linha na matriz de autorização do PLANO §6.1\n - [C15] confirmFormImport: operação sem linha na matriz de autorização do PLANO §6.1\n - [C15] getFormImportReview: operação sem linha na matriz de autorização do PLANO §6.1\n"
+    },
+    {
+      "nome": "CONTRATO",
+      "cmd": "npm run lint:spec && base=\"$(mktemp -d)\" && git show origin/main:contracts/openapi.yaml > \"$base/openapi-base.yaml\" && docker run --rm -v \"$base:/base:ro\" -v \"$PWD/contracts:/head:ro\" tufin/oasdiff:v1.11.7 breaking /base/openapi-base.yaml /head/openapi.yaml --fail-on ERR --err-ignore /head/oasdiff-erros-aceitos.txt",
+      "codigo_saida": 0,
+      "duracao_s": 3.1,
+      "saida_sha256": "d5afd6e90ab3ce51bd2f204d82cc94e6b56c5a3603425952c078c857a085a480",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint:spec\n> spectral lint contracts/openapi.yaml\n\nNo results with a severity of 'error' found!\nUnable to find image 'tufin/oasdiff:v1.11.7' locally\nv1.11.7: Pulling from tufin/oasdiff\n9824c27679d3: Pulling fs layer\n4f4fb700ef54: Pulling fs layer\n4b5697e84f3f: Pulling fs layer\n4f4fb700ef54: Verifying Checksum\n4f4fb700ef54: Download complete\n9824c27679d3: Download complete\n4b5697e84f3f: Verifying Checksum\n4b5697e84f3f: Download complete\n9824c27679d3: Pull complete\n4f4fb700ef54: Pull complete\n4b5697e84f3f: Pull complete\nDigest: sha256:d6f1e645251cc1da527311955347d8ce8bd2b7ed09bcce07176b2577b8daf19c\nStatus: Downloaded newer image for tufin/oasdiff:v1.11.7\n6 changes: 0 error, 6 warning, 0 info\nwarning\t[response-property-enum-value-added] at /head/openapi.yaml\t\n\tin API GET /form-imports/{importId}\n\t\tadded the new 'aguardando_conferencia' enum value to the 'estado' response property for the response status '200'\n\t\tAdding new enum values to response could be unexpected for clients, use x-extensible-enum instead.\n\nwarning\t[response-property-enum-value-added] at /head/openapi.yaml\t\n\tin API GET /form-imports/{importId}\n\t\tadded the new 'cancelada' enum value to the 'estado' response property for the response status '200'\n\t\tAdding new enum values to response could be unexpected for clients, use x-extensible-enum instead.\n\nwarning\t[response-property-enum-value-added] at /head/openapi.yaml\t\n\tin API GET /projects/{projectId}/form-imports\n\t\tadded the new 'aguardando_conferencia' enum value to the 'itens/items/estado' response property for the response status '200'\n\t\tAdding new enum values to response could be unexpected for clients, use x-extensible-enum instead.\n\nwarning\t[response-property-enum-value-added] at /head/openapi.yaml\t\n\tin API GET /projects/{projectId}/form-imports\n\t\tadded the new 'cancelada' enum value to the 'itens/items/estado' response property for the response status '200'\n\t\tAdding new enum values to response could be unexpected for clients, use x-extensible-enum instead.\n\nwarning\t[response-property-enum-value-added] at /head/openapi.yaml\t\n\tin API POST /projects/{projectId}/form-imports\n\t\tadded the new 'aguardando_conferencia' enum value to the 'estado' response property for the response status '202'\n\t\tAdding new enum values to response could be unexpected for clients, use x-extensible-enum instead.\n\nwarning\t[response-property-enum-value-added] at /head/openapi.yaml\t\n\tin API POST /projects/{projectId}/form-imports\n\t\tadded the new 'cancelada' enum value to the 'estado' response property for the response status '202'\n\t\tAdding new enum values to response could be unexpected for clients, use x-extensible-enum instead.\n\n\n"
+    },
+    {
+      "nome": "MUTACAO",
+      "cmd": "npm run test:mutacao",
+      "codigo_saida": 0,
+      "duracao_s": 17.4,
+      "saida_sha256": "db1e0999a306f5691f60b327c3c844a61b5cfeb1016242f27ce902e1d3eca90b",
+      "saida_final": "1) throw new ErroApi('ERR-001', { campos: [\"\"] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] EqualityOperator\napps/api/src/regras/autorizacao.ts:30:36\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite <= 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] ObjectLiteral\napps/api/src/regras/autorizacao.ts:30:93\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', {});\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] ArrayDeclaration\napps/api/src/regras/autorizacao.ts:30:103\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: [] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] StringLiteral\napps/api/src/regras/autorizacao.ts:30:104\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: [\"\"] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\nRan 1.85 tests per mutant on average.\n-----------------|------------------|----------|-----------|------------|----------|----------|\n                 | % Mutation score |          |           |            |          |          |\nFile             |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\n-----------------|--------|---------|----------|-----------|------------|----------|----------|\nAll files        |  83.33 |   86.78 |      105 |         0 |         16 |        5 |        0 |\n infra           |  82.35 |   88.89 |       56 |         0 |          7 |        5 |        0 |\n  cripto.ts      |  82.35 |   88.89 |       56 |         0 |          7 |        5 |        0 |\n regras          |  84.48 |   84.48 |       49 |         0 |          9 |        0 |        0 |\n  autorizacao.ts |  84.48 |   84.48 |       49 |         0 |          9 |        0 |        0 |\n-----------------|--------|---------|----------|-----------|------------|----------|----------|\n\u001b[32m13:19:19 (90562) INFO MutationTestReportHelper\u001b[39m Final mutation score of 83.33 is greater than or equal to break threshold 80\n\u001b[32m13:19:19 (90562) INFO HtmlReporter\u001b[39m Your report can be found at: file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/reports/mutacao/index.html\n\u001b[32m13:19:19 (90562) INFO MutationTestExecutor\u001b[39m Done in 16 seconds.\n"
+    }
+  ],
+  "em": "2026-12-17T13:19:19+00:00"
+}
