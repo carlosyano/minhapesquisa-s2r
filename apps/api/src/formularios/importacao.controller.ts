@@ -4,7 +4,7 @@
 // (leitura/importacao.ts).
 
 import type { Multipart } from '@fastify/multipart';
-import { Controller, Get, Headers, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { NUCLEO } from '../auth/auth.controller.js';
 import { projetoNoEscopo } from '../escopo.js';
@@ -16,6 +16,13 @@ import { chavePaginaImportacao, pastaImportacao } from '../leitura/importacao.js
 import { ehUuid, Nucleo } from '../nucleo.js';
 import { paginacao } from '../regras/autorizacao.js';
 import { LIMITE_BYTES, LIMITE_PAGINAS, MOTIVO, tipoPorConteudo } from '../regras/upload.js';
+import {
+  apagarArquivosImportacao,
+  confirmarImportacao,
+  descartarImportacao,
+  type AlvoDescarte,
+  type ImportacaoConferencia,
+} from './conferencia.js';
 
 interface LinhaImportacao {
   id: string;
@@ -35,13 +42,42 @@ const COLUNAS = sql.raw(
   'id, projeto_id, nome_formulario, estado, aviso, total_paginas, formulario_id, versao_id, avisos, criada_em, concluida_em',
 );
 
+const COLUNAS_CONFERENCIA = sql.raw(
+  'id, projeto_id, nome_formulario, estado, total_paginas, formulario_id, versao_id, avisos, criada_em, concluida_em, criada_por, papel_antigo, estrutura, sessao_id',
+);
+
 const recusa = (motivo: string) => new ErroApi('ERR-029', { motivo, substituir: motivo });
 
 type ReqMultipart = Requisicao & { isMultipart(): boolean; parts(): AsyncIterableIterator<Multipart> };
 
+function perguntaDaRevisao(p: Record<string, unknown>) {
+  return {
+    codigo: p.codigo,
+    tipo: p.tipo,
+    enunciado: p.enunciado,
+    ordem: p.ordem,
+    pagina: p.pagina,
+    obrigatorio: p.obrigatorio ?? false,
+    campo_respondente: p.campo_respondente ?? null,
+    campo_aplicacao: p.campo_aplicacao ?? null,
+    nao_consta: p.nao_consta ?? false,
+    sensibilidade: p.sensibilidade ?? 'saude',
+    linhas: Array.isArray(p.linhas) ? p.linhas : [],
+    valor_min: p.valor_min ?? null,
+    valor_max: p.valor_max ?? null,
+    unidade: p.unidade ?? null,
+    opcoes: Array.isArray(p.opcoes) ? p.opcoes : [],
+  };
+}
+
 @Controller()
 export class ImportacaoController {
   constructor(@Inject(NUCLEO) private readonly n: Nucleo) {}
+
+  private validar(operacao: string, corpo: unknown): void {
+    const campos = this.n.contrato.validarCorpo(operacao, corpo);
+    if (campos) throw new ErroApi('ERR-001', { campos });
+  }
 
   private corpo(i: LinhaImportacao) {
     return {
@@ -63,6 +99,25 @@ export class ImportacaoController {
     if (!ehUuid(id)) throw naoEncontrado('ImportacaoFormulario', null);
     const i = await linha<LinhaImportacao>(tx, sql`SELECT ${COLUNAS} FROM importacao_formulario WHERE id = ${id}`);
     if (!i) throw naoEncontrado('ImportacaoFormulario', id);
+    return i;
+  }
+
+  private async importacaoConferencia(tx: Executor, id: string, bloquear = false): Promise<ImportacaoConferencia> {
+    if (!ehUuid(id)) throw naoEncontrado('ImportacaoFormulario', null);
+    const i = await linha<ImportacaoConferencia>(
+      tx,
+      bloquear
+        ? sql`SELECT ${COLUNAS_CONFERENCIA} FROM importacao_formulario WHERE id = ${id} FOR UPDATE`
+        : sql`SELECT ${COLUNAS_CONFERENCIA} FROM importacao_formulario WHERE id = ${id}`,
+    );
+    if (!i) throw naoEncontrado('ImportacaoFormulario', id);
+    return i;
+  }
+
+  private async conferenciaNoEscopo(tx: Executor, id: string, bloquear = false): Promise<ImportacaoConferencia> {
+    const i = await this.importacaoConferencia(tx, id, bloquear);
+    await projetoNoEscopo(tx, i.projeto_id);
+    if (i.estado !== 'aguardando_conferencia') throw new ErroApi('ERR-018', { estado: i.estado });
     return i;
   }
 
@@ -170,8 +225,8 @@ export class ImportacaoController {
           const id = this.n.id();
           const agora = this.n.agora();
           await tx.execute(sql`
-            INSERT INTO importacao_formulario (id, tenant_id, projeto_id, nome_formulario, estado, total_paginas, chave_storage, criada_em, criada_por, papel_antigo)
-            VALUES (${id}, ${s.tenantId}, ${projetoId}, ${nome}, 'enfileirada', ${paginas.length}, ${pastaImportacao(s.tenantId, id)}, ${agora}, ${s.usuarioId}, ${papelAntigo})`);
+            INSERT INTO importacao_formulario (id, tenant_id, projeto_id, nome_formulario, estado, total_paginas, chave_storage, criada_em, criada_por, papel_antigo, sessao_id)
+            VALUES (${id}, ${s.tenantId}, ${projetoId}, ${nome}, 'enfileirada', ${paginas.length}, ${pastaImportacao(s.tenantId, id)}, ${agora}, ${s.usuarioId}, ${papelAntigo}, ${s.sessaoId})`);
           for (const [i, jpeg] of paginas.entries()) {
             const k = chavePaginaImportacao(s.tenantId, id, i + 1);
             await this.n.config.armazenamento.gravar(k, jpeg, 'image/jpeg');
@@ -196,5 +251,81 @@ export class ImportacaoController {
   async getFormImport(@Param('importId') id: string, @Req() req: Requisicao) {
     const s = await exigirSessao(this.n, req);
     return this.n.comAtor(s, async (tx) => this.corpo(await this.importacao(tx, id)));
+  }
+
+  @Get('form-imports/:importId/review')
+  async getFormImportReview(@Param('importId') id: string, @Req() req: Requisicao) {
+    const s = await exigirSessao(this.n, req);
+    return this.n.comAtor(s, async (tx) => {
+      const i = await this.conferenciaNoEscopo(tx, id);
+      return {
+        id: i.id,
+        estado: i.estado,
+        nome_formulario: i.nome_formulario,
+        total_paginas: i.total_paginas,
+        perguntas: (i.estrutura ?? []).map((p) => perguntaDaRevisao(p as Record<string, unknown>)),
+        avisos: i.avisos ?? [],
+      };
+    });
+  }
+
+  @Post('form-imports/:importId/confirm')
+  @HttpCode(200)
+  async confirmFormImport(
+    @Param('importId') id: string,
+    @Headers('idempotency-key') chave: string | undefined,
+    @Body() corpo: unknown,
+    @Req() req: Requisicao,
+  ) {
+    const s = await exigirSessao(this.n, req);
+    exigirCsrf(this.n, req);
+    this.validar('confirmFormImport', corpo);
+    const executado = await this.n.comAtor(s, async (tx) => {
+      const feito = await this.n.idempotente(tx, s, 'confirmFormImport', chave, { importacao_id: id, corpo: corpo ?? {} }, async () => {
+        const i = await this.conferenciaNoEscopo(tx, id, true);
+        try {
+          await confirmarImportacao(this.n, tx, { tenantId: s.tenantId, usuarioId: s.usuarioId, ip: s.ip }, i);
+        } catch (e) {
+          if (e instanceof ErroApi) throw e;
+          this.n.log(`importacao_confirmacao_erro importacao=${id} erro=${e instanceof Error ? e.name : 'erro'}`);
+          throw new ErroApi('ERR-044');
+        }
+        return { status: 200, recursoId: id };
+      });
+      const final = await this.importacao(tx, feito.recursoId);
+      return {
+        resultado: { id: final.id, estado: final.estado, formulario_id: final.formulario_id, versao_id: final.versao_id },
+        alvo: feito.repetida
+          ? undefined
+          : { tenantId: s.tenantId, importacaoId: final.id, totalPaginas: final.total_paginas },
+      };
+    });
+    if (executado.alvo) await apagarArquivosImportacao(this.n, executado.alvo);
+    return executado.resultado;
+  }
+
+  @Post('form-imports/:importId/cancel')
+  @HttpCode(200)
+  async cancelFormImport(
+    @Param('importId') id: string,
+    @Headers('idempotency-key') chave: string | undefined,
+    @Body() corpo: unknown,
+    @Req() req: Requisicao,
+  ) {
+    const s = await exigirSessao(this.n, req);
+    exigirCsrf(this.n, req);
+    this.validar('cancelFormImport', corpo);
+    let alvo: AlvoDescarte | undefined;
+    const executado = await this.n.comAtor(s, async (tx) => {
+      const feito = await this.n.idempotente(tx, s, 'cancelFormImport', chave, { importacao_id: id, corpo: corpo ?? {} }, async () => {
+        const i = await this.conferenciaNoEscopo(tx, id, true);
+        alvo = await descartarImportacao(this.n, tx, { tenantId: s.tenantId, usuarioId: s.usuarioId, ip: s.ip }, i, 'usuario');
+        return { status: 200, recursoId: id };
+      });
+      const final = await this.importacao(tx, feito.recursoId);
+      return { id: final.id, estado: final.estado, formulario_id: final.formulario_id, versao_id: final.versao_id };
+    });
+    if (alvo) await apagarArquivosImportacao(this.n, alvo);
+    return executado;
   }
 }

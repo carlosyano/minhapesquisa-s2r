@@ -54,6 +54,23 @@ export const PAGINA_DEMO = `<!doctype html>
     <div id="importacao" hidden>
       <p>Importação: <strong id="estado-importacao"></strong> <span id="aviso-importacao"></span></p>
       <div id="avisos-importacao"></div>
+      <p id="resultado-conferencia" hidden></p>
+      <div id="conferencia" hidden>
+        <h3>Conferência da importação</h3>
+        <p id="carregando-conferencia" hidden>Carregando perguntas da importação…</p>
+        <p id="erro-conferencia" class="erro" hidden></p>
+        <p id="sem-permissao-conferencia" class="erro" hidden>Sem permissão para ver esta importação.</p>
+        <p id="finalizada-conferencia" hidden>Importação já finalizada.</p>
+        <div id="conteudo-conferencia" hidden>
+          <table>
+            <thead><tr><th>Pág.</th><th>Código</th><th>Enunciado</th><th>Tipo</th><th>Obrig.</th><th>Opções</th><th>Linhas</th><th>Faixa</th></tr></thead>
+            <tbody id="perguntas-conferencia"></tbody>
+          </table>
+          <div id="avisos-conferencia"></div>
+          <button type="button" id="confirmar-importacao">Confirmar importação</button>
+          <button type="button" id="cancelar-importacao">Cancelar</button>
+        </div>
+      </div>
       <div id="rascunho" hidden>
         <p>Rascunho criado. Confira as perguntas; para ajustar enunciados ou tipos, edite a versão pela API antes de publicar.</p>
         <table><thead><tr><th>Pág.</th><th>Código</th><th>Enunciado</th><th>Tipo</th><th>Obrig.</th></tr></thead><tbody id="perguntas-importadas"></tbody></table>
@@ -470,6 +487,54 @@ const MOTIVOS = { descartada: 'pergunta descartada', tipo_incerto: 'tipo incerto
 let importacao = null;
 let esperaImportacao = null;
 
+function resultadoConferencia(texto, ok) {
+  const el = $('resultado-conferencia');
+  el.textContent = texto || '';
+  el.className = ok ? 'ok' : 'erro';
+  el.hidden = !texto;
+}
+
+async function mostrarConferencia(i) {
+  $('carregando-conferencia').hidden = false;
+  $('erro-conferencia').hidden = true;
+  $('sem-permissao-conferencia').hidden = true;
+  $('finalizada-conferencia').hidden = true;
+  $('conteudo-conferencia').hidden = true;
+  try {
+    const r = await chamar('GET', '/form-imports/' + i.id + '/review');
+    const corpo = $('perguntas-conferencia'); corpo.replaceChildren();
+    for (const p of r.perguntas || []) {
+      const opcoes = (p.opcoes || []).map((o) => o.rotulo || o.codigo).join(', ');
+      const linhas = (p.linhas || []).map((l) => l.rotulo || l.codigo).join(', ');
+      const temFaixa = p.valor_min !== null && p.valor_min !== undefined || p.valor_max !== null && p.valor_max !== undefined;
+      const faixa = temFaixa ? String(p.valor_min ?? '') + ' a ' + String(p.valor_max ?? '') : '';
+      const tr = document.createElement('tr');
+      tr.append(celula(String(p.pagina)), celula(p.codigo), celula(p.enunciado), celula(p.tipo),
+        celula(p.obrigatorio ? 'sim' : 'não'), celula(opcoes), celula(linhas), celula(faixa));
+      corpo.appendChild(tr);
+    }
+    const avisos = $('avisos-conferencia'); avisos.replaceChildren();
+    for (const a of r.avisos || []) {
+      const p = document.createElement('p');
+      p.textContent = 'Página ' + a.pagina + ', posição ' + a.posicao + ': ' + (MOTIVOS[a.motivo] || a.motivo);
+      avisos.appendChild(p);
+    }
+    $('conteudo-conferencia').hidden = false;
+  } catch (err) {
+    const msg = String(err && err.message || err);
+    if (msg.startsWith('ERR-015') || msg.startsWith('ERR-016') || msg.startsWith('ERR-002')) {
+      $('sem-permissao-conferencia').hidden = false;
+    } else if (msg.startsWith('ERR-018')) {
+      $('finalizada-conferencia').hidden = false;
+    } else {
+      $('erro-conferencia').textContent = 'Erro ao carregar a conferência: ' + msg;
+      $('erro-conferencia').hidden = false;
+    }
+  } finally {
+    $('carregando-conferencia').hidden = true;
+  }
+}
+
 async function mostrarImportacao(i) {
   importacao = i;
   clearTimeout(esperaImportacao);
@@ -494,6 +559,16 @@ async function mostrarImportacao(i) {
     }
     avisos.appendChild(t);
   }
+  const emConferencia = i.estado === 'aguardando_conferencia';
+  $('conferencia').hidden = !emConferencia;
+  if (emConferencia) {
+    $('rascunho').hidden = true;
+    await mostrarConferencia(i);
+    return;
+  }
+  if (i.estado === 'concluida' || i.estado === 'cancelada' || i.estado === 'falhou') {
+    $('finalizada-conferencia').hidden = true;
+  }
   $('rascunho').hidden = i.estado !== 'concluida';
   if (i.estado !== 'concluida') return;
   const v = await chamar('GET', '/forms/' + i.formulario_id + '/versions/' + i.versao_id);
@@ -505,6 +580,31 @@ async function mostrarImportacao(i) {
   }
   $('publicar').disabled = v.status !== 'rascunho';
 }
+
+$('confirmar-importacao').addEventListener('click', async () => {
+  mensagem();
+  resultadoConferencia('', true);
+  try {
+    const r = await chamar('POST', '/form-imports/' + importacao.id + '/confirm', {}, true);
+    resultadoConferencia('OK: importação confirmada.', true);
+    await mostrarImportacao(await chamar('GET', '/form-imports/' + importacao.id));
+    await carregarFormularios(r.versao_id);
+  } catch (err) {
+    resultadoConferencia('Not OK: ' + err.message, false);
+  }
+});
+
+$('cancelar-importacao').addEventListener('click', async () => {
+  mensagem();
+  resultadoConferencia('', true);
+  try {
+    await chamar('POST', '/form-imports/' + importacao.id + '/cancel', {}, true);
+    resultadoConferencia('OK: importação cancelada.', true);
+    await mostrarImportacao(await chamar('GET', '/form-imports/' + importacao.id));
+  } catch (err) {
+    resultadoConferencia('Not OK: ' + err.message, false);
+  }
+});
 
 $('f-importar').addEventListener('submit', async (e) => {
   e.preventDefault(); mensagem();

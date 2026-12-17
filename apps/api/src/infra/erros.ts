@@ -22,6 +22,8 @@ export interface ExtrasErro {
   /** Códigos de projeto e de formulário lidos no QR (ERR-045, DEC-215). */
   projetoQr?: string;
   formularioQr?: string;
+  /** Estado atual do recurso quando a ação é recusada por estado (ERR-018, pedido #47). */
+  estado?: string;
   /** Evento gravado após o rollback da transação (ERR-002, ERR-023: tentativa auditada). */
   auditar?: AuditoriaDeErro;
 }

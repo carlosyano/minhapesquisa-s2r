@@ -134,10 +134,11 @@ export class FiltroErros implements ExceptionFilter {
       api = new ErroApi('ERR-020');
     }
     const def = this.n.contrato.erros.get(api.errId) ?? this.n.contrato.erros.get('ERR-020')!;
+    const status = Number.isFinite(def.status) ? def.status : 500;
     const corpo: Record<string, unknown> = {
       type: `https://api.minhapesquisa.example.com.br/errors/${api.errId}`,
       title: def.titulo,
-      status: def.status,
+      status,
       detail: api.extras.substituir !== undefined ? def.mensagem.replace(/\[[^\]]+\]/, api.extras.substituir) : def.mensagem,
       errorCode: api.errId,
       correlationId: req.correlationId,
@@ -147,7 +148,8 @@ export class FiltroErros implements ExceptionFilter {
     if (api.extras.posicao) corpo.posicao = api.extras.posicao;
     if (api.extras.projetoQr) corpo.projeto_qr = api.extras.projetoQr;
     if (api.extras.formularioQr) corpo.formulario_qr = api.extras.formularioQr;
+    if (api.extras.estado !== undefined) corpo.estado = api.extras.estado;
     if (api.extras.retryAfter !== undefined) res.header('Retry-After', String(api.extras.retryAfter));
-    res.status(def.status).header('Content-Type', 'application/problem+json; charset=utf-8').send(JSON.stringify(corpo));
+    res.status(status).header('Content-Type', 'application/problem+json; charset=utf-8').send(JSON.stringify(corpo));
   }
 }

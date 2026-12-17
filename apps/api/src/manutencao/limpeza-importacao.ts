@@ -34,7 +34,7 @@ export class LimpezaImportacao {
       linhas<Importacao>(
         tx,
         sql`SELECT id, tenant_id, total_paginas FROM importacao_formulario
-             WHERE estado IN ('concluida', 'falhou') ORDER BY tenant_id, id`,
+             WHERE estado IN ('concluida', 'falhou', 'cancelada') ORDER BY tenant_id, id`,
       ),
     );
 
