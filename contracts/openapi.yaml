@@ -6,7 +6,7 @@ info:
     API da aplicação local MinhaPesquisa (DEC-107) — digitalização de pesquisas em papel com
     leitura por IA, revisão humana e dashboards, em conformidade com a LGPD. Uma única usuária,
     com todas as permissões (DEC-109); servida só em 127.0.0.1 (DEC-113).
-    Fonte normativa: REQ v2.12 e PLANO.md v3.27. Contract-first — este arquivo valida
+    Fonte normativa: REQ v2.13 e PLANO.md v3.28. Contract-first — este arquivo valida
     requisição e resposta (DEC-049). Erros seguem RFC 9457 (Problem Details) com catálogo ERR fechado.
     Segurança: a única rota pública (`login`) declara `security: []`; sem MFA (DEC-108);
     demais rotas exigem sessão, e toda mutação exige também o token CSRF (os dois esquemas no
@@ -571,7 +571,8 @@ paths:
       tags: [forms]
       summary: Situação da importação e formulário criado
       description: |
-        Estado da FL-004; em `concluida`, o formulário e a versão criados e os avisos; em
+        Estado da FL-004; em `aguardando_conferencia`, a estrutura lida é consultada em
+        `getFormImportReview`; em `concluida`, o formulário e a versão criados e os avisos; em
         `aguardando_cota`, o aviso ERR-003; em `falhou`, ERR-044 (CA-047).
       x-trace: [RF-011, CA-045, CA-047, RN-049]
       parameters:
@@ -586,6 +587,115 @@ paths:
               schema: { $ref: '#/components/schemas/FormImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /form-imports/{importId}/review:
+    get:
+      operationId: getFormImportReview
+      tags: [forms]
+      summary: Lista a estrutura lida para conferência (somente leitura)
+      description: |
+        Em `aguardando_conferencia`, devolve as perguntas lidas com página, código, enunciado,
+        tipo, obrigatoriedade, opções, linhas de matriz e faixa, e os avisos da RN-049 com página
+        e posição no original. Importação em estado final → 409 ERR-018 com o estado atual.
+      x-trace: [RF-011, CA-045, CA-047, RN-049]
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Estrutura lida da importação
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FormImportReview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /form-imports/{importId}/confirm:
+    post:
+      operationId: confirmFormImport
+      tags: [forms]
+      summary: Confirma a importação e cria o formulário e a versão 1 em rascunho
+      description: |
+        Ação explícita do usuário em `aguardando_conferencia`: cria o formulário e a versão 1 em
+        rascunho (RN-049, RN-050) e leva a importação a `concluida`. Exige `Idempotency-Key`;
+        reuso com outro conteúdo → 409 ERR-019. Estado final → 409 ERR-018 com o estado atual.
+        Falha de validação → 400 ERR-001; falha inesperada na gravação → 500 ERR-044, mantendo a
+        importação em `aguardando_conferencia`.
+      x-trace: [RF-011, CA-045, CA-047, RN-049, RN-050, DEC-132, DEC-133]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: Importação confirmada
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FormImportConfirmResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500':
+          description: Falha inesperada na criação do formulário (ERR-044)
+          headers: { X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' } }
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ProblemDetails'
+                  - example: { type: 'https://api.minhapesquisa.example.com.br/errors/ERR-044', title: Falha na importação, status: 500, detail: 'Não foi possível ler o formulário. Confira o arquivo e tente de novo, ou cadastre as perguntas à mão.', errorCode: ERR-044, correlationId: 3f1c2b9e-0000-4000-8000-000000000001 }
+
+  /form-imports/{importId}/cancel:
+    post:
+      operationId: cancelFormImport
+      tags: [forms]
+      summary: Cancela a conferência e descarta a estrutura lida
+      description: |
+        Ação explícita do usuário em `aguardando_conferencia`: descarta a estrutura lida, apaga
+        os arquivos e leva a importação ao estado final `cancelada`, sem criar formulário. Exige
+        `Idempotency-Key`; reuso com outro conteúdo → 409 ERR-019. Estado final → 409 ERR-018 com o
+        estado atual.
+      x-trace: [RF-011, CA-045, CA-047, RN-049]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: Importação cancelada
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FormImportConfirmResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   # ───────────────────────────── upload (RF-006, RF-007) ─────────────────────────────
@@ -1795,7 +1905,7 @@ components:
       description: |
         Problem Details (RFC 9457). Nunca expõe stack trace nem detalhe interno. Extensões
         permitidas: `campos` (ERR-001, ERR-006, ERR-036), `motivo` e `posicao` (ERR-029),
-        `projeto_qr` e `formulario_qr` (ERR-045).
+        `projeto_qr` e `formulario_qr` (ERR-045), `estado` (ERR-018 na conferência da importação).
       required: [type, title, status, detail, errorCode, correlationId]
       properties:
         type: { type: string, format: uri }
@@ -1812,6 +1922,7 @@ components:
         posicao: { type: integer, minimum: 1, description: 'ERR-029 no envio de imagens (uploadImages, addApplicationPages, attachSignaturePage): posição do arquivo recusado no envio, a partir de 1; ausente na importação (`importForm`); o nome do arquivo nunca vai na resposta (RN-028, DEC-198)' }
         projeto_qr: { type: string, pattern: '^[0-9]{5}$', description: 'ERR-045: código do projeto lido no QR (DEC-215)' }
         formulario_qr: { type: string, pattern: '^[0-9]{3}$', description: 'ERR-045: código do formulário lido no QR (DEC-215)' }
+        estado: { type: string, description: 'Estado atual do recurso quando a ação é recusada por estado (ERR-018)' }
 
     ErrorCode:
       type: string
@@ -2057,7 +2168,7 @@ components:
         id: { type: string, format: uuid }
         projeto_id: { type: string, format: uuid }
         nome_formulario: { type: string }
-        estado: { type: string, enum: [enfileirada, aguardando_cota, em_andamento, concluida, falhou], description: FL-004 / ENT-031.estado }
+        estado: { type: string, enum: [enfileirada, aguardando_cota, em_andamento, aguardando_conferencia, concluida, cancelada, falhou], description: FL-004 / ENT-031.estado }
         total_paginas: { type: integer, minimum: 1, maximum: 50 }
         formulario_id: { type: string, format: uuid, nullable: true, description: Só em concluida }
         versao_id: { type: string, format: uuid, nullable: true, description: 'Versão 1 em rascunho, só em concluida' }
@@ -2069,6 +2180,28 @@ components:
           description: ERR-003 em aguardando_cota; ERR-044 em falhou
         criada_em: { type: string, format: date-time }
         concluida_em: { type: string, format: date-time, nullable: true }
+
+    FormImportReview:
+      type: object
+      additionalProperties: false
+      required: [id, estado, nome_formulario, total_paginas, perguntas, avisos]
+      properties:
+        id: { type: string, format: uuid }
+        estado: { type: string, enum: [aguardando_conferencia] }
+        nome_formulario: { type: string }
+        total_paginas: { type: integer, minimum: 1, maximum: 50 }
+        perguntas: { type: array, items: { $ref: '#/components/schemas/Question' } }
+        avisos: { type: array, items: { $ref: '#/components/schemas/FormImportWarning' } }
+
+    FormImportConfirmResult:
+      type: object
+      additionalProperties: false
+      required: [id, estado, formulario_id, versao_id]
+      properties:
+        id: { type: string, format: uuid }
+        estado: { type: string, enum: [concluida, cancelada] }
+        formulario_id: { type: string, format: uuid, nullable: true }
+        versao_id: { type: string, format: uuid, nullable: true }
 
     FormImportList:
       type: object
