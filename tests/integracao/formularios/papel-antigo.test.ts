@@ -8,7 +8,7 @@ import { chaveIdempotencia, type Cliente, type Resposta } from '../../support/cl
 import { entrar, MINUTO, tenantComUsuaria, type TenantPronto } from '../../support/cenarios.js';
 import { caminhoVersao, projetoCriado, publicar, salvarConteudo, type Conteudo, type Pergunta } from '../../support/formularios.js';
 import { criarHarness, type Harness, type RoteiroImportacao } from '../../support/harness.js';
-import { CODIGOS_RN050, emOrdem, importar, lida, modeloPdf, porCodigo, processarComRetentativas, consultarImportacao } from '../../support/importacao.js';
+import { CODIGOS_RN050, emOrdem, importar, lida, modeloPdf, porCodigo, processarComRetentativas, consultarImportacao, confirmarSeConferencia } from '../../support/importacao.js';
 import { prepararCotacao } from '../../support/leitura.js';
 import { conteudoCondicoes, conteudoMemorias, papelAntigoPublicado, rascunhoAntigo } from '../../support/papel-antigo.js';
 
@@ -65,6 +65,7 @@ async function importarAntigo(roteiro: RoteiroImportacao, { papelAntigo }: { pap
   expect(r.status, r.texto).toBe(202);
   h.extrator.programar(r.corpo.id, roteiro);
   await processarComRetentativas(h);
+  await confirmarSeConferencia(c, r.corpo.id);
   const imp = (await consultarImportacao(c, r.corpo.id)).corpo;
   expect(imp.estado, JSON.stringify(imp)).toBe('concluida');
   const versao = await c.get(caminhoVersao(imp.formulario_id, imp.versao_id));

@@ -14,6 +14,7 @@ import {
   CAMPOS_RN050,
   CODIGOS_RN050,
   codigosDe,
+  confirmarSeConferencia,
   consultarImportacao,
   emOrdem,
   fotoGrande,
@@ -170,6 +171,7 @@ describe('CA-045 — importação cria o formulário em rascunho', () => {
     expect(r.status, r.texto).toBe(202);
     h.extrator.programar(r.corpo.id, HABITOS);
     await processarComRetentativas(h);
+    await confirmarSeConferencia(c, r.corpo.id);
     expect((await consultarImportacao(c, r.corpo.id)).corpo.estado).toBe('concluida');
     const chamadas = await h.extrator.chamadas(r.corpo.id);
     expect(chamadas.map((x) => [x.pagina, x.resultado]).sort()).toEqual([
@@ -193,6 +195,7 @@ describe('CA-045 — importação cria o formulário em rascunho', () => {
       3: { perguntas: [lida('Terceira', 'texto_curto')] },
     });
     await processarComRetentativas(h);
+    await confirmarSeConferencia(c, r.corpo.id);
     const imp = (await consultarImportacao(c, r.corpo.id)).corpo;
     expect(imp.estado).toBe('concluida');
     const v = await versaoImportada(c, imp);
@@ -485,6 +488,7 @@ describe('CA-047 — envio recusado, cota e falha da importação', () => {
     expect((await c.post(`/projects/${id}/archive`)).status).toBe(200);
     h.extrator.programar(r.corpo.id, { 1: { perguntas: [lida('Você dorme bem?', 'sim_nao')] } });
     await processarComRetentativas(h);
+    await confirmarSeConferencia(c, r.corpo.id);
     expect((await consultarImportacao(c, r.corpo.id)).corpo.estado).toBe('concluida');
   });
 
@@ -603,6 +607,7 @@ describe('CA-047 exemplo 5 — teto de custo de IA (RN-036, DEC-051)', () => {
     await h.seed.parametro({ tenantId: t.tenantId, chave: 'custo_ia_teto', valor: '600.00' });
     await h.clock.advance(MINUTO);
     await processarComRetentativas(h);
+    await confirmarSeConferencia(u2, r.corpo.id);
     expect((await consultarImportacao(u2, r.corpo.id)).corpo).toMatchObject({ estado: 'concluida', aviso: null });
   });
 
@@ -644,6 +649,7 @@ describe('CA-047 exemplo 5 — teto de custo de IA (RN-036, DEC-051)', () => {
       await h.seed.parametro({ tenantId: t.tenantId, chave: 'custo_ia_teto', valor: '600.00' });
       await h.clock.advance(MINUTO);
       await processarComRetentativas(h);
+      await confirmarSeConferencia(u, r.corpo.id);
       expect((await consultarImportacao(u, r.corpo.id)).corpo.estado).toBe('concluida');
       // As páginas já lidas não são lidas de novo.
       const todas = (await h.extrator.chamadas(r.corpo.id)).filter((x) => x.resultado === 'ok').map((x) => x.pagina);

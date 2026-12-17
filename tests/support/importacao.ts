@@ -81,7 +81,18 @@ export async function processarComRetentativas(h: Harness): Promise<void> {
   }
 }
 
-/** Envia o modelo, programa o extrator e processa; devolve a importação já terminada. */
+/**
+ * CHG-025 (RN-057, CA-045): a importação lida para em `aguardando_conferencia` e só chega a `concluida`
+ * quando a usuária confirma. Confirma, se for o caso; em qualquer outro estado não faz nada.
+ */
+export async function confirmarSeConferencia(c: Cliente, importacaoId: string): Promise<void> {
+  const r = await consultarImportacao(c, importacaoId);
+  if (r.corpo?.estado !== 'aguardando_conferencia') return;
+  const ok = await c.post(`/form-imports/${importacaoId}/confirm`, { corpo: {}, headers: { 'idempotency-key': chaveIdempotencia() } });
+  expect(ok.status, ok.texto).toBe(200);
+}
+
+/** Envia o modelo, programa o extrator e processa; devolve a importação já terminada (confirmada, se leu perguntas). */
 export async function importarEProcessar(
   h: Harness,
   c: Cliente,
@@ -95,6 +106,7 @@ export async function importarEProcessar(
   expect(r.status, r.texto).toBe(202);
   h.extrator.programar(r.corpo.id, roteiro);
   await processarComRetentativas(h);
+  await confirmarSeConferencia(c, r.corpo.id);
   const fim = await consultarImportacao(c, r.corpo.id);
   expect(fim.status, fim.texto).toBe(200);
   return fim.corpo;
