@@ -3,6 +3,7 @@
 -- `cancelada`. A sessão que iniciou a importação permite o descarte ao fim da sessão (NRF-006).
 
 ALTER TABLE importacao_formulario
+  ALTER COLUMN estado TYPE varchar(30),
   ADD COLUMN estrutura jsonb,
   ADD COLUMN sessao_id uuid;
 
