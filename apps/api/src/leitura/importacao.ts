@@ -266,6 +266,7 @@ export class WorkerImportacao {
   /** Descarta as conferências cuja sessão que iniciou a importação terminou (logout ou RN-048). */
   async descartarConferenciasOrfas(): Promise<void> {
     const agora = this.n.agora();
+    const limiteInatividade = new Date(agora.getTime() - SESSAO_INATIVIDADE);
     const orfas = await this.n.banco.manutencao((tx) =>
       linhas<{ id: string; tenant_id: string; total_paginas: number }>(
         tx,
@@ -275,7 +276,7 @@ export class WorkerImportacao {
              WHERE i.estado = 'aguardando_conferencia'
                AND (s.revogada_em IS NOT NULL
                     OR s.expira_absoluta_em <= ${agora}
-                    OR (s.tipo = 'plena' AND s.ultima_atividade_em + interval '30 minutes' <= ${agora}))
+                    OR (s.tipo = 'plena' AND s.ultima_atividade_em <= ${limiteInatividade}))
              ORDER BY i.tenant_id, i.id`,
       ),
     );

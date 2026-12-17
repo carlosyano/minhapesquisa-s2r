@@ -6,6 +6,7 @@
 
 import { criarFormularioRascunho, gravarConteudo } from './conteudo.js';
 import { sql, type Executor } from '../infra/banco.js';
+import { ErroApi } from '../infra/erros.js';
 import type { Nucleo } from '../nucleo.js';
 import { reaplicarCampos } from '../regras/campos-padrao.js';
 import { normalizarConteudo, type PerguntaEntrada } from '../regras/formularios.js';
@@ -51,6 +52,7 @@ export interface AlvoDescarte {
  * mesma transação; os arquivos são apagados depois do commit pelo chamador.
  */
 export async function confirmarImportacao(n: Nucleo, tx: Executor, ator: AtorConferencia, imp: ImportacaoConferencia): Promise<void> {
+  if (imp.estado !== 'aguardando_conferencia') throw new ErroApi('ERR-018', { estado: imp.estado });
   const estrutura = (imp.estrutura ?? []) as PerguntaEntrada[];
   const perguntas = normalizarConteudo(reaplicarCampos(estrutura), []);
   const { formId, versaoId } = await criarFormularioRascunho(n, tx, { tenantId: ator.tenantId, projetoId: imp.projeto_id, nome: imp.nome_formulario });
@@ -87,7 +89,7 @@ export async function descartarImportacao(
 ): Promise<AlvoDescarte> {
   await tx.execute(sql`
     UPDATE importacao_formulario
-       SET estado = 'cancelada', estrutura = NULL, chave_storage = NULL, avisos = NULL, concluida_em = ${n.agora()}
+       SET estado = 'cancelada', aviso = NULL, estrutura = NULL, chave_storage = NULL, avisos = NULL, concluida_em = ${n.agora()}
      WHERE id = ${imp.id}`);
   await tx.execute(sql`DELETE FROM tarefa_importacao WHERE importacao_id = ${imp.id}`);
   await n.auditar(tx, ator, 'CANCELAR_IMPORTACAO', 'ImportacaoFormulario', imp.id, { motivo, paginas: imp.total_paginas });
