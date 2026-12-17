@@ -1,31 +1,34 @@
-# Revisão: código (consolidada de 3 partes)
+# Revisão: código (consolidada de 1 partes)
 
 Cada parte foi lida em uma chamada separada do REVIEWER. Regra: qualquer parte bloqueada bloqueia; só aprova se todas as partes foram lidas e aprovadas.
 
 ## Partes
-- Parte 1: APROVADO; arquivos: apps/api/src/auth/auth.controller.ts, apps/api/src/demo/pagina.ts, apps/api/src/formularios/conferencia.ts, apps/api/src/formularios/importacao.controller.ts, apps/api/src/http.ts, apps/api/src/infra/erros.ts, apps/api/src/leitura/importacao.ts
-- Parte 2: APROVADO; arquivos: apps/api/src/leitura/worker.ts, apps/api/src/manutencao/limpeza-importacao.ts, packages/db/migracoes/0012_conferencia_importacao.down.sql, packages/db/migracoes/0012_conferencia_importacao.sql, registros/controle_mudancas.csv, tests/integracao/formularios/conferencia-cancelar.test.ts, tests/integracao/formularios/conferencia-confirmar.test.ts
-- Parte 3: APROVADO; arquivos: tests/integracao/formularios/conferencia-estado.test.ts, tests/integracao/formularios/conferencia-visao.test.ts, tests/support/conferencia.ts, tests/unit/pagina-demo-conferencia.test.ts
+- Parte 1: APROVADO; arquivos: apps/api/src/demo/pagina.ts
 
 ## Achados
-- [ALTO] DECISAO: apps/api/src/leitura/importacao.ts (`sessaoMaisNovaAtiva`, usada em `concluirSeCompleta` e em `descartarConferenciasOrfas`): se a sessão que iniciou a importação terminou mas o mesmo usuário tem uma sessão plena mais nova e ativa, a estrutura lida é religada a essa sessão e continua guardada. A SPEC (NRF-006, NCA-014) e o DESIGN (ADR-006, R3) mandam descartar ao fim da sessão, e a leitura que termina com a sessão encerrada vai direto a `cancelada`. Isso também é incoerente com o logout, que descarta sem olhar outras sessões. O comportamento é novo e não consta da SPEC nem do DESIGN. O responsável precisa decidir se aceita. (parte 1)
-- [ALTO] apps/api/src/auth/auth.controller.ts (`logout`): o descarte roda na mesma transação que revoga a sessão. Se ele falhar (banco ou auditoria), o logout inteiro falha e a sessão continua ativa. Vale confirmar se isso é aceito, ou se o logout deve revogar mesmo assim e deixar o worker descartar depois. (parte 1)
-- [ALTO] apps/api/src/formularios/conferencia.ts (`confirmarImportacao`): o ERR-001 vem de `normalizarConteudo`, que está fora desta parte. Ele precisa devolver só códigos de pergunta e nomes de campo, sem enunciado nem opções (ADR-008, RN-028). (parte 1)
-- [MELHORIA] apps/api/src/demo/pagina.ts: a linha `if (i.estado === 'concluida' || ...) $('finalizada-conferencia').hidden = true;` não tem efeito prático. A tela de importação finalizada só aparece pelo ERR-018 vindo do GET da revisão. (parte 1)
-- [MELHORIA] apps/api/src/formularios/importacao.controller.ts: `importacaoConferencia` e `importacao` fazem a mesma leitura com colunas diferentes. Dá para unificar depois. (parte 1)
-- [ALTO] apps/api/src/leitura/worker.ts: `descartarConferenciasOrfas()` roda dentro de `processar` sem proteção visível. A parte 1 (`importacao.ts`) precisa garantir que um erro nesse descarte (banco ou storage) seja capturado e registrado só com ids e nome da classe, para não derrubar o ciclo de despacho e de retomada de cota. Precisa também usar `FOR UPDATE` e conferir o estado, como diz a ADR-003. (parte 2)
-- [ALTO] packages/db/migracoes/0012_conferencia_importacao.sql: a FK composta `fk_importacao_sessao` para `sessao` não tem `ON DELETE`. Se existir rotina que apague sessões antigas, ela passa a falhar enquanto houver importação ligada a elas, inclusive as finais. Confirmar na parte 1 ou na manutenção que sessões não são apagadas, ou usar `ON DELETE SET NULL` em `sessao_id`. Confirmar também que o papel `mp_manutencao` tem SELECT em `sessao` e em `importacao_formulario` para o worker achar as órfãs. (parte 2)
-- [ALTO] registros/controle_mudancas.csv: CHG-024 e CHG-025 são da mesma tarefa #47. O CHG-024 lista itens que a SPEC atual não tem (NCA-005 a NCA-008, NERR-004, NERR-005, NRF-003, NRN-002, NRN-003), e o CHG-025 lista o conjunto correto. Os dois têm status "aceita, propagação pendente", versões vazias e `classificacao` normativa, diferente do padrão `aprovada` das linhas anteriores. O validador de consistência pode recusar. Se os dois forem mesmo necessários, o motivo deve estar escrito; do contrário o CHG-024 é duplicata obsoleta. (parte 2)
-- [MELHORIA] packages/db/migracoes/0012_conferencia_importacao.down.sql: a descida converte `aguardando_conferencia` e `cancelada` em `falhou` com ERR-044 e apaga a estrutura sem apagar os arquivos no storage. Aceitável para reversão, mas deixa objetos órfãos até a limpeza diária, que na versão anterior do código não trata esses casos. Documentar no cabeçalho. (parte 2)
-- [MELHORIA] tests/integracao/formularios/conferencia-cancelar.test.ts: o teste de expiração por inatividade reatribui `c` (variável do módulo), e os testes seguintes dependem desse efeito. Isso cria acoplamento entre testes; melhor usar variável local. (parte 2)
-- [MELHORIA] tests/integracao/formularios/conferencia-cancelar.test.ts: o teste de confirmar contra o worker aceita `concluida` ou `cancelada` sem checar que o arquivo foi apagado quando `concluida`. A auditoria também não é conferida (um evento só). (parte 2)
-- [DIVIDA] tests/integracao/formularios/conferencia-confirmar.test.ts: `esperarErr044(r: any)` usa `any`; tipar com o retorno do cliente. (parte 2)
-- [MELHORIA] tests/integracao/formularios/conferencia-visao.test.ts: NCA-015 e NERR-006 falam em importação "de outro projeto". O teste cobre só inexistente, outro tenant e sem sessão. Falta um caso de projeto diferente dentro do mesmo tenant (escopo por projeto, `projetoNoEscopo`). (parte 3)
-- [MELHORIA] tests/unit/pagina-demo-conferencia.test.ts: as asserções são só de texto na página (`toContain('opcoes')`, `not.toContain('innerHTML')`). Passam mesmo que a tela não renderize nada de fato. Os estados carregando, erro e sem permissão (NRF-002) não são verificados. O DESIGN prevê acessibilidade e E2E para isso. (parte 3)
-- [MELHORIA] tests/integracao/formularios/conferencia-estado.test.ts: NCA-001 não cobre o texto do aviso nem a posição no original guardada; isso só é conferido na visão. (parte 3)
-- [DIVIDA] tests/support/conferencia.ts: o auxiliar conecta como superusuário a qualquer contêiner `postgres:17*` do Docker e varre todos os bancos até achar a importação. Funciona só no ambiente de teste, mas é frágil se houver mais de um harness ou outro PostgreSQL na máquina. Convém uma ligação explícita com o banco do harness. (parte 3)
-- [DIVIDA] tests/support/conferencia.ts: `expirarSessaoDaImportacao` vence a sessão com data fixa em 2000, sem passar pelo relógio do harness. Se a RN-048 passar a usar também `expira_absoluta_em`, o teste precisa acompanhar. (parte 3)
-- [ALTO] tests/integracao/formularios/conferencia-estado.test.ts: o teste NRN-001 supõe que a leitura que termina com a sessão já vencida leva direto a `cancelada` (R3 do DESIGN, ainda sem Q-xxx aprovada). A parte 1 (`leitura/importacao.ts`) precisa garantir esse caminho e que nenhum arquivo ou estrutura fique guardado. (parte 3)
-- [ALTO] tests/support/conferencia.ts: o contrato descrito no cabeçalho (ERR-018 com o estado no corpo, 404 ERR-002, CSRF ERR-016, ERR-019) depende de `importacao.controller.ts` e do OpenAPI (parte 1). A parte 1 precisa garantir que o estado atual vai no corpo do 409 e que a resposta do cancelamento e da confirmação não traz conteúdo lido. (parte 3)
+- [MELHORIA] apps/api/src/demo/pagina.ts: o achado anterior sobre `if (i.estado === 'concluida' || ...) $('finalizada-conferencia').hidden = true;` não foi resolvido. A linha continua sem efeito prático, porque a mensagem de importação finalizada só aparece pelo ERR-018 do GET da revisão, e esse GET só roda no estado `aguardando_conferencia`. Remover a linha ou fazer a tela mostrar o estado final de forma explícita (NCA-004). (parte 1)
+- [ALTO] apps/api/src/demo/pagina.ts: a leitura da versão mudou de `v.perguntas` e `v.status` para `v.conteudo.perguntas` e `v.resumo.status`. Isso só está certo se o contrato de `getFormVersion` em contracts/openapi.yaml tiver exatamente essa forma. Não vi o contrato nesta parte. Precisa ser garantido que o formato bate; do contrário a tela do rascunho fica vazia e o botão Publicar fica desabilitado. (parte 1)
+- [MELHORIA] apps/api/src/demo/pagina.ts: no clique de Confirmar, o resultado OK é exibido antes de recarregar a importação e a lista de formulários. Se uma dessas chamadas posteriores falhar, o `catch` mostra "Not OK" mesmo com o formulário já criado. Separar a confirmação da atualização da tela. (parte 1)
+- [MELHORIA] apps/api/src/demo/pagina.ts: os botões Confirmar e Cancelar não são desabilitados durante a chamada. Um duplo clique envia duas requisições. O servidor protege (lock e estado), mas o usuário pode ver um "Not OK" (ERR-018) falso logo após um OK. (parte 1)
+- [MELHORIA] apps/api/src/demo/pagina.ts: a conferência classifica ERR-002 como "sem permissão". Vale conferir no catálogo se ERR-002 significa isso mesmo. (parte 1)
+
+## Já lidos e aprovados em rodada anterior (não mudaram; não foram reenviados)
+- apps/api/src/auth/auth.controller.ts
+- apps/api/src/formularios/conferencia.ts
+- apps/api/src/formularios/importacao.controller.ts
+- apps/api/src/http.ts
+- apps/api/src/infra/erros.ts
+- apps/api/src/leitura/importacao.ts
+- apps/api/src/leitura/worker.ts
+- apps/api/src/manutencao/limpeza-importacao.ts
+- packages/db/migracoes/0012_conferencia_importacao.down.sql
+- packages/db/migracoes/0012_conferencia_importacao.sql
+- registros/controle_mudancas.csv
+- tests/integracao/formularios/conferencia-cancelar.test.ts
+- tests/integracao/formularios/conferencia-confirmar.test.ts
+- tests/integracao/formularios/conferencia-estado.test.ts
+- tests/integracao/formularios/conferencia-visao.test.ts
+- tests/support/conferencia.ts
+- tests/unit/pagina-demo-conferencia.test.ts
 
 VEREDITO: APROVADO

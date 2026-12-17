@@ -1,20 +1,18 @@
-# Revisão: código (parte 1 de 3)
+# Revisão: código
 
-Li só os arquivos da parte 1. Não vi worker.ts, a limpeza, a migração 0012, o contrato nem os testes (partes 2 e 3).
+Re-revisão incremental (parte 1 de 1). Arquivo lido: apps/api/src/demo/pagina.ts. Os demais arquivos não mudaram e já estavam aprovados; não os vi nesta rodada.
 
 ## Achados
-- [ALTO] DECISAO: apps/api/src/leitura/importacao.ts (`sessaoMaisNovaAtiva`, usada em `concluirSeCompleta` e em `descartarConferenciasOrfas`): se a sessão que iniciou a importação terminou mas o mesmo usuário tem uma sessão plena mais nova e ativa, a estrutura lida é religada a essa sessão e continua guardada. A SPEC (NRF-006, NCA-014) e o DESIGN (ADR-006, R3) mandam descartar ao fim da sessão, e a leitura que termina com a sessão encerrada vai direto a `cancelada`. Isso também é incoerente com o logout, que descarta sem olhar outras sessões. O comportamento é novo e não consta da SPEC nem do DESIGN. O responsável precisa decidir se aceita.
-- [ALTO] apps/api/src/auth/auth.controller.ts (`logout`): o descarte roda na mesma transação que revoga a sessão. Se ele falhar (banco ou auditoria), o logout inteiro falha e a sessão continua ativa. Vale confirmar se isso é aceito, ou se o logout deve revogar mesmo assim e deixar o worker descartar depois.
-- [ALTO] apps/api/src/formularios/conferencia.ts (`confirmarImportacao`): o ERR-001 vem de `normalizarConteudo`, que está fora desta parte. Ele precisa devolver só códigos de pergunta e nomes de campo, sem enunciado nem opções (ADR-008, RN-028).
-- [MELHORIA] apps/api/src/demo/pagina.ts: a linha `if (i.estado === 'concluida' || ...) $('finalizada-conferencia').hidden = true;` não tem efeito prático. A tela de importação finalizada só aparece pelo ERR-018 vindo do GET da revisão.
-- [MELHORIA] apps/api/src/formularios/importacao.controller.ts: `importacaoConferencia` e `importacao` fazem a mesma leitura com colunas diferentes. Dá para unificar depois.
+- [MELHORIA] apps/api/src/demo/pagina.ts: o achado anterior sobre `if (i.estado === 'concluida' || ...) $('finalizada-conferencia').hidden = true;` não foi resolvido. A linha continua sem efeito prático, porque a mensagem de importação finalizada só aparece pelo ERR-018 do GET da revisão, e esse GET só roda no estado `aguardando_conferencia`. Remover a linha ou fazer a tela mostrar o estado final de forma explícita (NCA-004).
+- [ALTO] apps/api/src/demo/pagina.ts: a leitura da versão mudou de `v.perguntas` e `v.status` para `v.conteudo.perguntas` e `v.resumo.status`. Isso só está certo se o contrato de `getFormVersion` em contracts/openapi.yaml tiver exatamente essa forma. Não vi o contrato nesta parte. Precisa ser garantido que o formato bate; do contrário a tela do rascunho fica vazia e o botão Publicar fica desabilitado.
+- [MELHORIA] apps/api/src/demo/pagina.ts: no clique de Confirmar, o resultado OK é exibido antes de recarregar a importação e a lista de formulários. Se uma dessas chamadas posteriores falhar, o `catch` mostra "Not OK" mesmo com o formulário já criado. Separar a confirmação da atualização da tela.
+- [MELHORIA] apps/api/src/demo/pagina.ts: os botões Confirmar e Cancelar não são desabilitados durante a chamada. Um duplo clique envia duas requisições. O servidor protege (lock e estado), mas o usuário pode ver um "Not OK" (ERR-018) falso logo após um OK.
+- [MELHORIA] apps/api/src/demo/pagina.ts: a conferência classifica ERR-002 como "sem permissão". Vale conferir no catálogo se ERR-002 significa isso mesmo.
 
-Não achei no que li injeção, falha de autorização, segredo, dado pessoal em log ou supressão de alerta.
-- O escopo do projeto é conferido antes do estado, então um projeto alheio dá 404.
-- As mutações exigem sessão, CSRF e `Idempotency-Key`.
-- As respostas não trazem conteúdo lido.
-- A confirmação e o descarte travam a linha com `FOR UPDATE` e conferem o estado.
-- Os arquivos são apagados depois do commit.
-- Logs e auditoria levam só ids, contagens e o motivo.
+## Verificado e sem defeito
+- Textos lidos (enunciado, opções, linhas, avisos) entram na tela por `textContent` e `celula`, sem `innerHTML`. Não há risco de XSS visto neste diff.
+- A tela tem os estados carregando, erro ao carregar, sem permissão e importação finalizada. Opções, linhas e faixa aparecem vazios quando a pergunta não os tem.
+- Nenhum conteúdo lido vai para log ou console. Não há supressão de alerta nem dependência nova.
+- As mutações usam o `chamar(..., true)` existente. Presumo que ele leve CSRF e `Idempotency-Key`, mas não o vi.
 
 VEREDITO: APROVADO

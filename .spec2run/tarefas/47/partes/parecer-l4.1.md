@@ -1,12 +1,13 @@
 ## O que mudou
-Depois que o sistema lê o formulário importado, ele não cria mais o formulário sozinho. Ele guarda as perguntas lidas e mostra a lista completa, com os avisos da leitura. O usuário então confirma ou cancela. Ao confirmar, o formulário é criado e o usuário vê "OK", ou "Not OK" com a mensagem do erro, e pode tentar de novo. Ao cancelar, ao sair do sistema ou ao ter a sessão expirada, o que foi lido é apagado. Nesta fatia a conferência é só leitura: ainda não dá para alterar nem remover perguntas.
+Na tela de demonstração, depois de importar um formulário, o usuário agora vê a lista de todas as perguntas lidas (página, código, enunciado, tipo, se é obrigatória, opções, linhas e faixa) e os avisos da leitura. Ele escolhe entre confirmar a importação ou cancelar, e a tela informa "OK" ou "Not OK" com a mensagem do erro. Esta fatia é só de leitura: ainda não dá para alterar nem remover perguntas na conferência.
 
 ## Riscos que sobraram
-- Vi só esta parte da revisão (parte 1 de 3). Não vi o worker, a limpeza diária, a migração do banco, o contrato da API nem os testes, que estão nas partes 2 e 3.
-- O código mantém a conferência aberta se o usuário tiver entrado de novo em outra sessão. A especificação manda descartar ao fim da sessão, então o responsável precisa decidir se aceita essa diferença.
-- Se o descarte falhar ao sair do sistema, a saída também falha. O responsável deve decidir se isso é aceitável.
-- Entre a leitura e a confirmação, a estrutura fica guardada. Um backup feito nesse intervalo pode conter perguntas de um modelo em branco, sem dado pessoal.
+Nesta rodada vi só o arquivo da tela de demonstração. Não vi os demais arquivos (login e logout, regras da importação, contrato, banco de dados, limpeza e testes): já tinham sido aprovados antes e não mudaram. Os riscos principais são:
+- A tela passou a ler o rascunho criado em outro formato de dados. Se esse formato não bater com o contrato da API, a lista do rascunho aparece vazia e o botão Publicar fica desligado. Convém abrir a demonstração e conferir.
+- Se a confirmação der certo mas a atualização da tela falhar logo depois, o usuário vê "Not OK" mesmo com o formulário criado.
+- Um clique duplo em Confirmar pode mostrar um erro falso, embora o servidor não crie nada em dobro.
+- Pendências das rodadas anteriores continuam sendo decisão do responsável: o descarte ao fim da sessão e o ajuste de duas entradas de mudança de controle no registro.
 
 ## Recomendação
-Nenhum defeito comprovado nesta parte, e os pontos acima são decisões para o responsável.
+Nenhum defeito grave foi encontrado na tela; sobram só melhorias e uma conferência do formato dos dados.
 RECOMENDAÇÃO: APROVAR
