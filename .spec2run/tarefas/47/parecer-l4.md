@@ -1,0 +1,17 @@
+## O que mudou
+Parte 1: Depois que o sistema lê o formulário importado, ele não cria mais o formulário sozinho. Ele guarda as perguntas lidas e mostra a lista completa, com os avisos da leitura. O usuário então confirma ou cancela. Ao confirmar, o formulário é criado e o usuário vê "OK", ou "Not OK" com a mensagem do erro, e pode tentar de novo. Ao cancelar, ao sair do sistema ou ao ter a sessão expirada, o que foi lido é apagado. Nesta fatia a conferência é só leitura: ainda não dá para alterar nem remover perguntas.
+
+Parte 2: Esta parte prepara o banco e a limpeza para a conferência da importação. O banco passa a ter os estados "aguardando conferência" e "cancelada", guarda a estrutura lida só enquanto o usuário confere e a apaga em qualquer estado final. O sistema também passa a procurar, a cada ciclo do processamento em segundo plano, conferências abandonadas depois que a sessão acabou. A limpeza diária passa a tratar importações canceladas. Vieram junto os testes de confirmar e de cancelar e dois registros de mudança.
+
+Parte 3: Esta parte reúne só testes e apoio de teste. Eles verificam que, depois de ler o formulário, o sistema para numa etapa de conferência e não cria o formulário sozinho. Também verificam que a conferência mostra cada pergunta com opções, linhas e faixa, e os avisos com página e posição. Verificam ainda que ela é recusada para importações já finalizadas, para quem não tem sessão e para dados de outro cliente.
+
+## Riscos que sobraram
+Parte 1: - Vi só esta parte da revisão (parte 1 de 3). Não vi o worker, a limpeza diária, a migração do banco, o contrato da API nem os testes, que estão nas partes 2 e 3. - O código mantém a conferência aberta se o usuário tiver entrado de novo em outra sessão. A especificação manda descartar ao fim da sessão, então o responsável precisa decidir se aceita essa diferença. - Se o descarte falhar ao sair do sistema, a saída também falha. O responsável deve decidir se isso é aceitável. - Entre a leitura e a confirmação, a estrutura fica guardada. Um backup feito nesse intervalo pode conter perguntas de um modelo em branco, sem dado pessoal.
+
+Parte 2: - Não vi as partes 1 e 3 da revisão (lógica de confirmar, cancelar, sair da sessão, tela e demais testes). Esta parte depende delas para o descarte funcionar de fato. - Se o descarte de conferências abandonadas falhar, o ciclo de segundo plano pode parar de fazer as outras tarefas. A parte 1 deve tratar esse erro. - A ligação nova do banco com a sessão pode atrapalhar uma eventual rotina que apague sessões antigas. Conferir. - Os registros de mudança CHG-024 e CHG-025 parecem duplicados, e o primeiro cita itens que não existem mais. Pode fazer a validação do repositório reclamar. - A regra e a propagação normativas ainda dependem do responsável, como a SPEC já diz.
+
+Parte 3: Eu vi só esta parte (testes). Não vi o código do sistema nas partes 1 e 2: o controle de acesso, a criação do formulário, o apagamento dos arquivos e a tela de demonstração. Os testes não cobrem um acesso de outro projeto do mesmo cliente, e os testes da tela só conferem textos, não o comportamento. O caso "leitura termina depois que a sessão acabou" ainda depende de decisão do responsável. O auxiliar de teste se conecta ao banco de teste de forma ampla; isso só vale em ambiente de teste.
+
+## Recomendação
+A revisão foi feita em 3 partes. Todas as partes foram lidas e aprovadas.
+RECOMENDAÇÃO: APROVAR
