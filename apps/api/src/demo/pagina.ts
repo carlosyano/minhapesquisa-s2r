@@ -573,12 +573,12 @@ async function mostrarImportacao(i) {
   if (i.estado !== 'concluida') return;
   const v = await chamar('GET', '/forms/' + i.formulario_id + '/versions/' + i.versao_id);
   const corpo = $('perguntas-importadas'); corpo.replaceChildren();
-  for (const p of [...v.perguntas].sort((a, b) => a.ordem - b.ordem)) {
+  for (const p of [...((v.conteudo && v.conteudo.perguntas) || [])].sort((a, b) => a.ordem - b.ordem)) {
     const tr = document.createElement('tr');
     tr.append(celula(String(p.pagina)), celula(p.codigo), celula(p.enunciado), celula(p.tipo), celula(p.obrigatorio ? 'sim' : 'não'));
     corpo.appendChild(tr);
   }
-  $('publicar').disabled = v.status !== 'rascunho';
+  $('publicar').disabled = (v.resumo && v.resumo.status) !== 'rascunho';
 }
 
 $('confirmar-importacao').addEventListener('click', async () => {
