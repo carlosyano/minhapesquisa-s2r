@@ -237,6 +237,23 @@ jobs:
             if [ "$S" = success ]; then
               # Merge automático: o GitHub faz o merge sozinho quando os checks obrigatórios da main passam.
               gh pr merge "s2r/tarefa-$TAREFA" --auto --merge || gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** não consegui ativar o merge automático (o repositório precisa permitir auto-merge: Settings > General > Pull Requests > Allow auto-merge). Ativar essa opção é uma configuração única do repositório: comente /s2r diagnostico e leve o texto ao assistente."
+              # Aviso de aprovação manual: os envios do robô criam execuções "action_required" no PR (o GitHub exige
+              # "Approve and run"). Nas etapas intermediárias isso não trava o robô; aqui, no merge, os checks obrigatórios
+              # podem depender delas. Então o PO é avisado NA ISSUE, com o link e o que clicar. Espera curta para o GitHub
+              # registrar as execuções do último envio; só avisa se houver execução esperando aprovação neste commit.
+              sleep 20
+              PEND=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&status=action_required&per_page=100" \
+                --jq '.workflow_runs | length' 2>/dev/null || echo 0)
+              if [ "${PEND:-0}" != 0 ]; then
+                PR_URL=$(gh pr view "s2r/tarefa-$TAREFA" --repo "$GITHUB_REPOSITORY" --json url --jq .url 2>/dev/null || echo "")
+                gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light, sua vez (aprovar as verificações do pedido de mesclagem):** a tarefa foi revisada e o merge automático está ligado, mas o GitHub exige que uma pessoa libere as verificações ($PEND execução(ões) esperando).
+
+          1. Abra o pedido de mesclagem: ${PR_URL:-veja a aba Pull requests, item \"Spec2Run Light: tarefa #$TAREFA\"}
+          2. Role até o quadro amarelo **\"workflows awaiting approval\"** e clique em **Approve and run** (se houver mais de um botão, clique em todos).
+          3. Não precisa fazer mais nada: quando as verificações passarem, o merge acontece sozinho e o robô avisa aqui.
+
+          Se o quadro amarelo não aparecer, alguém já aprovou e nada precisa ser feito." || true
+              fi
             else
               gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** o merge não foi ativado porque a verificação falhou. Veja $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
               exit 1
