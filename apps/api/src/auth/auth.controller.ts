@@ -17,7 +17,7 @@ import { linha, linhas, sql } from '../infra/banco.js';
 import { conferirSenha, hmacEmail, normalizarEmail } from '../infra/cripto.js';
 import { ErroApi } from '../infra/erros.js';
 import { Nucleo, SESSAO_INATIVIDADE } from '../nucleo.js';
-import { apagarArquivosImportacao, descartarImportacao, type AlvoDescarte, type ImportacaoConferencia } from '../formularios/conferencia.js';
+import { apagarArquivosImportacao, descartarImportacao, type AlvoDescarte } from '../formularios/conferencia.js';
 import { limiteSessoesAtingido } from '../regras/autorizacao.js';
 
 export const NUCLEO = Symbol('Nucleo');
@@ -106,9 +106,9 @@ export class AuthController {
     exigirCsrf(this.n, req);
     const descartes = await this.n.banco.noTenant(s.tenantId, async (tx) => {
       await tx.execute(sql`UPDATE sessao SET revogada_em = ${this.n.agora()}, motivo_revogacao = 'logout' WHERE id = ${s.sessaoId}`);
-      const conferencias = await linhas<ImportacaoConferencia>(
+      const conferencias = await linhas<{ id: string; estado: string; total_paginas: number }>(
         tx,
-        sql`SELECT id, projeto_id, nome_formulario, estado, total_paginas, formulario_id, versao_id, avisos, criada_em, concluida_em, criada_por, papel_antigo, estrutura, sessao_id
+        sql`SELECT id, estado, total_paginas
               FROM importacao_formulario
              WHERE estado = 'aguardando_conferencia' AND sessao_id = ${s.sessaoId}
              FOR UPDATE`,
