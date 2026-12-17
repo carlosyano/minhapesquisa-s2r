@@ -79,6 +79,11 @@ export class ImportacaoController {
     if (campos) throw new ErroApi('ERR-001', { campos });
   }
 
+  private exigirChave(chave: string | undefined): string {
+    if (!chave || chave.length < 16 || chave.length > 64) throw new ErroApi('ERR-001', { campos: ['Idempotency-Key'] });
+    return chave;
+  }
+
   private corpo(i: LinhaImportacao) {
     return {
       id: i.id,
@@ -207,7 +212,7 @@ export class ImportacaoController {
   async importForm(@Param('projectId') projetoId: string, @Headers('idempotency-key') chave: string | undefined, @Req() req: Requisicao) {
     const s = await exigirSessao(this.n, req);
     exigirCsrf(this.n, req);
-    if (!chave || chave.length < 16 || chave.length > 64) throw new ErroApi('ERR-001', { campos: ['Idempotency-Key'] });
+    const chaveValida = this.exigirChave(chave);
     // Escopo e projeto ativo antes de receber os arquivos (DEC-146).
     await this.n.comAtor(s, async (tx) => {
       const p = await projetoNoEscopo(tx, projetoId);
@@ -221,7 +226,7 @@ export class ImportacaoController {
         const p = await projetoNoEscopo(tx, projetoId, true);
         if (p.status !== 'ativo') throw new ErroApi('ERR-001', { campos: ['projeto'] });
         const impressao = { projetoId, nome, papelAntigo, paginas: paginas.map((x) => createHash('sha256').update(x).digest('hex')) };
-        const feito = await this.n.idempotente(tx, s, 'importForm', chave, impressao, async () => {
+        const feito = await this.n.idempotente(tx, s, 'importForm', chaveValida, impressao, async () => {
           const id = this.n.id();
           const agora = this.n.agora();
           await tx.execute(sql`
@@ -279,9 +284,10 @@ export class ImportacaoController {
   ) {
     const s = await exigirSessao(this.n, req);
     exigirCsrf(this.n, req);
+    const chaveValida = this.exigirChave(chave);
     this.validar('confirmFormImport', corpo);
     const executado = await this.n.comAtor(s, async (tx) => {
-      const feito = await this.n.idempotente(tx, s, 'confirmFormImport', chave, { importacao_id: id, corpo: corpo ?? {} }, async () => {
+      const feito = await this.n.idempotente(tx, s, 'confirmFormImport', chaveValida, { importacao_id: id, corpo: corpo ?? {} }, async () => {
         const i = await this.conferenciaNoEscopo(tx, id, true);
         try {
           await confirmarImportacao(this.n, tx, { tenantId: s.tenantId, usuarioId: s.usuarioId, ip: s.ip }, i);
@@ -314,10 +320,11 @@ export class ImportacaoController {
   ) {
     const s = await exigirSessao(this.n, req);
     exigirCsrf(this.n, req);
+    const chaveValida = this.exigirChave(chave);
     this.validar('cancelFormImport', corpo);
     let alvo: AlvoDescarte | undefined;
     const executado = await this.n.comAtor(s, async (tx) => {
-      const feito = await this.n.idempotente(tx, s, 'cancelFormImport', chave, { importacao_id: id, corpo: corpo ?? {} }, async () => {
+      const feito = await this.n.idempotente(tx, s, 'cancelFormImport', chaveValida, { importacao_id: id, corpo: corpo ?? {} }, async () => {
         const i = await this.conferenciaNoEscopo(tx, id, true);
         alvo = await descartarImportacao(this.n, tx, { tenantId: s.tenantId, usuarioId: s.usuarioId, ip: s.ip }, i, 'usuario');
         return { status: 200, recursoId: id };

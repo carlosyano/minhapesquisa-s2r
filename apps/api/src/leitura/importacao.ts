@@ -8,9 +8,13 @@
 //   em imagem é falha da tarefa, como a chamada (FL-004).
 // - Cota: teto atingido ou mês sem cotação → `aguardando_cota`, com as tarefas restantes suspensas
 //   e as páginas já lidas mantidas; a retomada roda a cada `processar`.
-// - Fim: com todas as páginas lidas, uma só transação aplica a RN-049 e a RN-050, cria o formulário
-//   e a versão 1 em rascunho e audita; a 3ª falha de uma página leva a `falhou` (ERR-044). Nos dois
-//   casos as tarefas e os arquivos são apagados.
+// - Fim: com todas as páginas lidas e ao menos uma pergunta aproveitada, uma só transação aplica a
+//   RN-049 e a RN-050, guarda a estrutura montada em `importacao_formulario.estrutura` e leva a
+//   `aguardando_conferencia`, sem criar formulário; as tarefas são consolidadas e apagadas, e os
+//   arquivos ficam até a confirmação ou o descarte. Sem pergunta aproveitada, ou com a sessão já
+//   encerrada, a importação termina sem conferência e os arquivos são apagados (ERR-044 / NRF-006).
+// - Descarte: `descartarConferenciasOrfas` roda a cada ciclo e cancela as conferências cuja sessão
+//   terminou (logout ou expiração da RN-048).
 //
 // Nada do conteúdo lido entra no log nem na auditoria (RN-028): só IDs, páginas e contagens.
 
