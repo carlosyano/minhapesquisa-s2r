@@ -157,6 +157,7 @@ export class WorkerLeitura {
     await this.despachar();
     await this.retomarCota();
     await this.importacao.retomarCota();
+    await this.importacao.descartarConferenciasOrfas();
     while ((await this.executarVencidas()) > 0) await this.despachar();
   }
 

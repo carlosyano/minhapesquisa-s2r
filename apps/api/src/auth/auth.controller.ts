@@ -13,10 +13,11 @@ import {
   type Req as Requisicao,
   type Res as Resposta,
 } from '../http.js';
-import { linha, sql } from '../infra/banco.js';
+import { linha, linhas, sql } from '../infra/banco.js';
 import { conferirSenha, hmacEmail, normalizarEmail } from '../infra/cripto.js';
 import { ErroApi } from '../infra/erros.js';
 import { Nucleo, SESSAO_INATIVIDADE } from '../nucleo.js';
+import { apagarArquivosImportacao, descartarImportacao, type AlvoDescarte } from '../formularios/conferencia.js';
 import { limiteSessoesAtingido } from '../regras/autorizacao.js';
 
 export const NUCLEO = Symbol('Nucleo');
@@ -103,9 +104,23 @@ export class AuthController {
   async logout(@Req() req: Requisicao, @Res({ passthrough: true }) res: Resposta) {
     const s = await exigirSessao(this.n, req);
     exigirCsrf(this.n, req);
-    await this.n.banco.noTenant(s.tenantId, (tx) =>
-      tx.execute(sql`UPDATE sessao SET revogada_em = ${this.n.agora()}, motivo_revogacao = 'logout' WHERE id = ${s.sessaoId}`),
-    );
+    const descartes = await this.n.banco.noTenant(s.tenantId, async (tx) => {
+      await tx.execute(sql`UPDATE sessao SET revogada_em = ${this.n.agora()}, motivo_revogacao = 'logout' WHERE id = ${s.sessaoId}`);
+      const conferencias = await linhas<{ id: string; estado: string; total_paginas: number }>(
+        tx,
+        sql`SELECT id, estado, total_paginas
+              FROM importacao_formulario
+             WHERE estado = 'aguardando_conferencia' AND sessao_id = ${s.sessaoId}
+             FOR UPDATE`,
+      );
+      const alvos: AlvoDescarte[] = [];
+      for (const imp of conferencias) {
+        if (imp.estado !== 'aguardando_conferencia') continue;
+        alvos.push(await descartarImportacao(this.n, tx, { tenantId: s.tenantId, usuarioId: s.usuarioId, ip: ipDe(req) }, imp, 'logout'));
+      }
+      return alvos;
+    });
+    for (const alvo of descartes) await apagarArquivosImportacao(this.n, alvo);
     limparCookies(this.n, res);
   }
 

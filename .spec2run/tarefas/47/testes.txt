@@ -1,0 +1,5 @@
+tests/integracao/formularios/conferencia-estado.test.ts
+tests/integracao/formularios/conferencia-visao.test.ts
+tests/integracao/formularios/conferencia-confirmar.test.ts
+tests/integracao/formularios/conferencia-cancelar.test.ts
+tests/unit/pagina-demo-conferencia.test.ts
