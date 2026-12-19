@@ -1,9 +1,9 @@
 REQ.md — MinhaPesquisa
 Especificação funcional (fonte da verdade para as IAs)
 
-Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run)
-Versão: 2.13
-Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025)
+Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação)
+Versão: 2.14
+Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026)
 Nível de rigor: Completo (DEC-001)
 Perfil de plataforma: Bloco P — Web SaaS com dados pessoais (confirmado), aplicado no que couber à aplicação local da DEC-107
 Responsável: Carlos Yano
@@ -27,6 +27,8 @@ Nota da v2.11 (CHG-021, proposta em 27/11/2026 e aceita pelo responsável em 28/
 Nota da v2.12 (CHG-022, proposta e aceita pelo responsável em 01/12/2026): a tarefa do Spec2Run do IMP-012 (issue #22) declarou, como o nível de rigor `Dados: SENSIVEL` exige, um requisito de privacidade e o critério que o verifica. Nada de comportamento muda: o RNF-015 e o CA-076 só reúnem, para a conferência do formulário (RF-017), o que a RN-028, a RN-029, a RN-032, a RN-033, a RN-045, a RN-056, a DEC-077, a DEC-216 e a DEC-241 já aprovaram (a identificação envia a página inteira com, por pergunta, o código e o enunciado, sem nome de projeto, tenant nem respondente; devolve só códigos; a auditoria grava só `formulario_id` e `versao_id`; o Cancelar apaga imagens e valores lidos). O requisito novo é o RNF-015 e o critério novo é o CA-076, ambos do RF-017 e do IMP-012; a REQ ganha também a DEC-243.
 
 Nota da v2.13 (CHG-025, aceita pelo responsável na issue #47 do Spec2Run em 17/12/2026): a importação de formulário deixa de criar o formulário sozinha ao fim da leitura. Ela passa a parar no estado novo `aguardando_conferencia`, em que a usuária vê, só para leitura, todas as perguntas lidas e os avisos da RN-049, e então confirma (o formulário e a versão 1 em rascunho são criados como antes) ou cancela (tudo é descartado na hora, estado final novo `cancelada`). Sair sem confirmar nem cancelar descarta a conferência ao fim da sessão (RN-057, DEC-245). Entram o RF-018, a RN-057, os CA-077 a CA-088 e o incremento IMP-013; mudam o RF-011, a FL-004, a ENT-031, a RN-053 e os CA-045 e CA-047 (exemplo 8). Alterar ou remover pergunta na conferência fica para outra tarefa (DEC-245).
+
+Nota da v2.14 (CHG-026, pedida pelo responsável em 18/12/2026 nos testes da tarefa #47 e aceita em 19/12/2026): a importação passa a manter a numeração impressa no original. O enunciado guarda o texto como impresso, inclusive o número do início ("3)"), e o código da pergunta numerada começa com `Q` e o número (`Q3_VOCE_FUMA`). A versão importada com numeração é marcada (`numeracao_original`) e o PDF dela sai sem o número de ordem que o sistema imprime antes de cada pergunta, para não mostrar dois números diferentes (DEC-246). Entram o RF-019, a RN-058, os CA-089 e CA-090, o campo `numeracao_original` da Versao (ENT-006) e o incremento IMP-014; mudam a RN-049 e o CA-045 (exemplo 3). Formulários e versões que já existem não mudam. Letras ("a)", "b)") e títulos de grupo ficam para outra mudança.
 
 Nota da v2.10 (CHG-020, proposta em 19/11/2026 e aceita em 21/11/2026): o achado F-21 do PLANO (§12.3) previa o job diário que apaga os arquivos que sobram de importações de formulário terminadas, adiado para o job de expurgo da RN-030. O responsável decidiu mantê-lo separado do expurgo (DEC-237). A REQ passa a ter o RF-016, as regras RN-053 a RN-055, os critérios de aceite CA-064 a CA-070 e o ERR-046. O expurgo da RN-030 e a lista de eliminações não mudam e seguem no IMP-004. Nenhuma regra de negócio existente muda: o job só limpa o resto que a RN-028 e a DEC-142 já mandavam apagar. As regras novas da limpeza (RN-053 a RN-055: lista fechada de estados, sem auditoria quando não há o que apagar, nova tentativa no dia seguinte, ação de auditoria nova, banco indisponível) valem pelo aceite da CHG-020 pelo responsável em 21/11/2026, sem Q nova (AGENTS §5, passo 5).
 
@@ -330,6 +332,7 @@ Regra de precedência: em caso de conflito entre o texto desta REQ e esta tabela
 | DEC-242 | 27/11/2026 | negócio | Cancelar com folhas acrescentadas, injeção pela imagem, versão trazida no `addApplicationPages` e backup com o aviso pendente (CHG-021, Q-135, Q-136, Q-137, Q-139, REV-REQ-028 e REV-REQ-029) | Opções A e B de cada Q | (1) O Cancelar depois de um `addApplicationPages` desfaz o pedido inteiro: remove as folhas e restaura o aviso anterior, a versão, a data e o local de antes (Q-135). (2) O risco de texto na imagem induzir a IA a listar todas as perguntas é aceito: o único efeito é o aviso não aparecer, e a leitura segue com a revisão humana (Q-136). (3) A RN-056 vale sempre que a aplicação tem versão ao fim da identificação, inclusive a trazida pelo `addApplicationPages` (Q-137). (4) A reaplicação do `descarte_pagina` depois de restaurar um backup leva a aplicação ao estado do Cancelar (Q-139). (5) O envio sem QR com número de páginas diferente do total da versão segue direto ao ERR-004, sem identificação e sem ERR-047; o ERR-047 vale quando o número de páginas confere (Q-140). (6) O padrão de data e local do projeto, mudado por um pedido cancelado, não volta (Q-141). (7) No Cancelar parcial o motivo do `discardApplication` não é gravado em lugar nenhum; o campo é aceito e a operação segue (Q-142) | Resposta do responsável: "A em todas" (Q-135 a Q-139) e "B; A" (Q-140 e Q-141) (Carlos Yano, 27/11/2026) | definitivo | Médio | DEC-077, DEC-120, DEC-148, DEC-169, DEC-192, DEC-196, DEC-240, DEC-241, Q-135, Q-136, Q-137, Q-139, Q-140, Q-141, RN-056, CA-073, CA-074 |
 | DEC-243 | 01/12/2026 | negócio | Requisito de privacidade e critério da conferência do formulário (CHG-022, tarefa do Spec2Run, issue #22) | Declarar só o RF-017; acrescentar RNF-015 e CA-076 que reúnem as garantias já aprovadas | Acrescentar o RNF-015 (minimização e proteção do dado de saúde na conferência do formulário) e o CA-076, sem regra nova: reúnem a RN-028, a RN-029, a RN-032, a RN-033, a RN-045, a RN-056, a DEC-077, a DEC-216 e a DEC-241. O CA-076 é do RF-017 e entra no IMP-012 | O nível de rigor da tarefa (`Dados: SENSIVEL`) exige um requisito de privacidade verificável; sem ele a SPEC é recusada pelo orquestrador (aceite do responsável: "aprovado", Carlos Yano, 01/12/2026) | definitivo | Baixo | DEC-077, DEC-216, DEC-241, RN-028, RN-029, RN-033, RN-045, RN-056, RNF-015, CA-076 |
 | DEC-245 | 17/12/2026 | negócio | Conferência da importação de formulário (CHG-025, issue #47 do Spec2Run) | Criar o formulário direto ao fim da leitura, como antes; conferência completa com alterar e remover pergunta; conferência só para leitura com confirmar e cancelar | (1) A importação para em `aguardando_conferencia` e só cria o formulário quando a usuária confirma; cancelar descarta tudo na hora (`cancelada`). (2) Nesta versão a conferência é só para leitura; alterar e remover pergunta ficam para outra mudança. (3) Sair sem confirmar nem cancelar descarta a conferência ao fim da sessão (RN-048). (4) A estrutura lida não vai a log, métrica, auditoria nem erro. (5) Quem confere: com uma única usuária (DEC-109) não há distinção entre quem importou e quem confere | Pedido do PO na issue #47 e respostas de 17/12/2026; fatia escolhida pelo responsável para caber numa tarefa; itens (3) e (4) propostos pela IA e aceitos pelo PO com `/s2r aprovar inferidos` | definitivo | Médio | RF-011, RF-018, RN-057, FL-004, ENT-031, DEC-109, Q-143 |
+| DEC-246 | 19/12/2026 | negócio | Numeração impressa no formulário importado (CHG-026) | Tirar a numeração do enunciado e do código, como antes; manter nos dois e imprimir também o número de ordem; manter só no código; manter nos dois e o PDF da versão importada sair sem o número de ordem | (1) O enunciado guarda a numeração impressa no original. (2) O código da pergunta numerada é `Q` + o número + `_` + a transformação T do resto (RN-058). (3) A versão importada com ao menos uma pergunta numerada é marcada `numeracao_original` e o PDF dela sai sem o número de ordem do sistema, inclusive nos 5 campos da RN-050. (4) Formulários e versões existentes não mudam | Pedido do responsável nos testes da tarefa #47 (18/12/2026: "o enunciado deve conter todo o texto lido, inclusive os números"; "o código deve conter o número do enunciado, se existir"); escolha da forma do PDF em 19/12/2026; o prefixo `Q` evita código que começa com dígito, recusado como nome de variável por programas de estatística | definitivo | Médio | RF-019, RN-049, RN-058, RN-018, DEC-143, CA-045 |
 
 3.1 Decisões ainda pendentes (viram Q ou GX)
 
@@ -511,7 +514,7 @@ RN-046 — Conjunto-ouro e limites por domínio
 O conjunto-ouro e os limites de confiança SÃO por domínio. O conjunto-ouro do MinhaPesquisa (formulários de pesquisa, público 60+) NÃO serve para o MeuRemedio (receitas médicas). Cada domínio DEVE ter seu próprio gabarito humano e suas próprias metas de erro silencioso.
 
 RN-049 — Importação de formulário (DEC-132, DEC-133, DEC-136, DEC-138, DEC-139, DEC-143, DEC-144, DEC-146)
-Entradas: o projeto, ativo (arquivado → ERR-001, DEC-146); o nome do formulário novo; a declaração `sem_dados_reais` (sem ela, ERR-001); e um ou mais arquivos nos tipos e limites da DEC-029, com no máximo 50 páginas no envio, varredura de malware e remoção de metadados como no RF-006 (ERR-029). As páginas são lidas na ordem do envio. O extrator é instruído a devolver só o que está impresso e a ignorar respostas e marcas feitas à mão; a garantia de que não há dado pessoal é a declaração da usuária (DEC-133). Por pergunta, o extrator devolve: enunciado; tipo (um dos 10 do ENT-007, ou desconhecido); rótulos das opções e, em cada uma, se pede um texto ao lado ("Outro", "Outros", "Especifique", "Qual?" ou uma linha para escrever, DEC-197); linhas de matriz; faixa, em escala e número; e `campo_padrao`, um dos 5 campos da RN-050, `endereco`, `aplicador` ou nenhum (DEC-144, DEC-149). A saída é validada contra esse formato (RN-037); saída fora do formato conta como falha da chamada, com as mesmas retentativas (FL-004). Primeiro, a pergunta com `campo_padrao` é tratada pelo passo 1 abaixo; as demais são ajustadas pela tabela; cada ajuste gera um aviso com a página e a posição no original, sem texto lido. Os avisos ficam em ordem de página e posição.
+Entradas: o projeto, ativo (arquivado → ERR-001, DEC-146); o nome do formulário novo; a declaração `sem_dados_reais` (sem ela, ERR-001); e um ou mais arquivos nos tipos e limites da DEC-029, com no máximo 50 páginas no envio, varredura de malware e remoção de metadados como no RF-006 (ERR-029). As páginas são lidas na ordem do envio. O extrator é instruído a devolver só o que está impresso e a ignorar respostas e marcas feitas à mão; a garantia de que não há dado pessoal é a declaração da usuária (DEC-133). Por pergunta, o extrator devolve: enunciado, como impresso, inclusive a numeração do início (RN-058); tipo (um dos 10 do ENT-007, ou desconhecido); rótulos das opções e, em cada uma, se pede um texto ao lado ("Outro", "Outros", "Especifique", "Qual?" ou uma linha para escrever, DEC-197); linhas de matriz; faixa, em escala e número; e `campo_padrao`, um dos 5 campos da RN-050, `endereco`, `aplicador` ou nenhum (DEC-144, DEC-149). A saída é validada contra esse formato (RN-037); saída fora do formato conta como falha da chamada, com as mesmas retentativas (FL-004). Primeiro, a pergunta com `campo_padrao` é tratada pelo passo 1 abaixo; as demais são ajustadas pela tabela; cada ajuste gera um aviso com a página e a posição no original, sem texto lido. Os avisos ficam em ordem de página e posição.
 
 | Pergunta lida | Resultado | Aviso |
 |---|---|---|
@@ -530,7 +533,7 @@ Entradas: o projeto, ativo (arquivado → ERR-001, DEC-146); o nome do formulár
 
 Em seguida, o sistema:
 1. aplica a RN-050: a primeira pergunta com cada `campo_padrao` vira esse campo, com o código, o tipo e a marcação da tabela da RN-050 (ou, para `endereco` e `aplicador`, os da DEC-149 e da DEC-152), mesmo com enunciado vazio, que então recebe o enunciado padrão; as opções, linhas e faixa lidas para ela são descartadas, sem aviso; os 5 campos que faltarem são injetados; os códigos usados nesse passo ficam reservados;
-2. gera os códigos das demais perguntas, opções e linhas pela transformação T: só no enunciado, tira a numeração do início (dígitos seguidos de `.`, `)` ou `-`, como em "1." e "3)"); tira os acentos ("ç" vira "c"); troca cada sequência de caracteres que não são letra de A a Z (maiúscula ou minúscula) nem dígito por `_`; tira `_` do início e do fim; corta em 40 caracteres e tira de novo `_` do fim. Pergunta em maiúsculas (RN-018); opção e linha em minúsculas (RN-019). Resultado vazio vira `P<página>_<posição>` na pergunta e `opcao_<ordem>` ou `linha_<ordem>` na opção e na linha. Código de pergunta já usado na versão (inclusive os reservados no passo 1), ou de opção já usado nas opções da mesma pergunta, ou de linha já usado nas linhas da mesma pergunta, ganha o sufixo `_2`, `_3` e assim por diante, na ordem do original, cortando antes o necessário para caber em 40 caracteres;
+2. gera os códigos das demais perguntas, opções e linhas pela transformação T: só no enunciado, tira a numeração do início (dígitos seguidos de `.`, `)` ou `-`, como em "1." e "3)"); tira os acentos ("ç" vira "c"); troca cada sequência de caracteres que não são letra de A a Z (maiúscula ou minúscula) nem dígito por `_`; tira `_` do início e do fim; corta em 40 caracteres e tira de novo `_` do fim. Pergunta em maiúsculas (RN-018); opção e linha em minúsculas (RN-019). Na pergunta cujo enunciado começa com numeração, o código segue a RN-058, item 2. Resultado vazio vira `P<página>_<posição>` na pergunta e `opcao_<ordem>` ou `linha_<ordem>` na opção e na linha. Código de pergunta já usado na versão (inclusive os reservados no passo 1), ou de opção já usado nas opções da mesma pergunta, ou de linha já usado nas linhas da mesma pergunta, ganha o sufixo `_2`, `_3` e assim por diante, na ordem do original, cortando antes o necessário para caber em 40 caracteres;
 3. atribui sensibilidade `saude` às perguntas que não são da RN-050 (DEC-138) e não cria regras de salto (DEC-139);
 4. distribui as perguntas pelas páginas do PDF do sistema: os 5 campos no início da página 1, na ordem da tabela da RN-050, e depois as demais na ordem do original, enchendo cada página até a altura disponível (mesma medida da DEC-143). Na importação de papel antigo, este passo e o descarte `nao_cabe` não se aplicam: vale a DEC-181, e a versão grava `total_paginas` com o número de páginas do original, inclusive as que ficarem sem pergunta; os 5 campos que o original não tem entram no início da página 1, na ordem da tabela da RN-050, antes das perguntas do original (DEC-190).
 O resultado é um formulário novo no projeto, com a versão 1 em `rascunho`, e a lista de avisos. Se nenhuma pergunta lida entrar na versão (as reconhecidas no passo 1 contam; as injetadas não), a importação falha (ERR-044) e nada é criado. Cada página lida conta no teto de custo de IA (RN-036). O arquivo enviado é apagado quando a importação termina, com sucesso ou falha.
@@ -618,6 +621,13 @@ RN-057 — Conferência da importação de formulário (CHG-025, DEC-245)
 5. Se a usuária sair sem confirmar nem cancelar, a conferência é descartada ao fim da sessão que iniciou a importação (logout ou expiração da RN-048), como no item 4.
 6. Ver, confirmar ou cancelar exige sessão válida e importação do projeto da operação em `aguardando_conferencia`; importação inexistente ou de outro tenant → ERR-002; em estado final → ERR-018 com o estado atual, sem alterar nada. Confirmar e cancelar exigem `Idempotency-Key` (seção 6.5).
 7. A estrutura lida só existe enquanto a importação está em `aguardando_conferencia`: nos estados finais ela é apagada. Nenhuma pergunta, enunciado ou aviso vai a log, métrica, auditoria ou mensagem de erro (RN-028).
+
+RN-058 — Numeração do original na importação (CHG-026, DEC-246)
+1. O enunciado da pergunta importada é o texto impresso, inclusive a numeração do início (um ou mais dígitos seguidos de `.`, `)` ou `-`, como em "3)", "12." e "4-"). Letras ("a)", "b)") não são numeração nesta regra.
+2. Código da pergunta cujo enunciado começa com numeração: `Q`, os dígitos, `_` e o resultado da transformação T da RN-049 sobre o resto do enunciado; com o resto vazio, só `Q` e os dígitos. O corte em 40 caracteres, a retirada de `_` do fim e o sufixo `_2`, `_3` da RN-049, passo 2, valem para o código inteiro. Pergunta sem numeração segue a RN-049 sem mudança, e os 5 campos da RN-050 mantêm os códigos da tabela.
+3. A versão criada pela importação recebe `numeracao_original = true` quando ao menos uma pergunta lida tem enunciado que começa com numeração; senão, `false`. A cópia de versão (`createVersion` com versão de origem) leva a marca. A usuária não muda a marca nesta versão.
+4. Na versão com `numeracao_original = true`, o PDF gerado (`generatePdf`) e a medida de altura da DEC-143 imprimem cada pergunta só com o enunciado, sem o número de ordem que o sistema põe antes dele; os 5 campos da RN-050 e as perguntas sem numeração também saem sem número. Na versão com `false`, nada muda.
+5. Formulários e versões criados antes da v2.14 não mudam: códigos estáveis (RN-018), versão publicada imutável (RN-042), e a marca fica `false`.
 
 5. Modelo e dicionário de dados
 
@@ -727,6 +737,7 @@ Propriedades: entidade, campo técnico, significado, tipo, obrigatório, tamanho
 | mapa_layout | coordenadas normalizadas de cada campo por página, gravadas na publicação (DEC-048); desde a DEC-170 servem só ao PDF imprimível; desde a DEC-216 não há recorte, e as regiões saem da leitura; NULL na versão de papel antigo (DEC-181) | jsonb | não | — | JSON | — | NULL | não | — | não |
 | total_paginas | número de folhas da versão, usado na conferência de páginas (RN-052, CA-013), gravado na publicação: na versão oficial, a maior página das perguntas (as páginas do PDF); na de papel antigo, o informado no rascunho (`updateVersion`; a importação grava as páginas do original, DEC-181) ou, sem ele, a maior página das perguntas; informado fora do papel antigo ou menor que a maior página das perguntas → ERR-001; desmarcar `papel_antigo` apaga o informado; a cópia de versão o leva quando a versão nova é de papel antigo e o apaga quando não é (DEC-189) | int | não | — | — | 1..50 | NULL | não | — | não |
 | papel_antigo | versão de pesquisa antiga, sem QR nem marcadores: dispensa CPF, data de nascimento e assinatura na conclusão (DEC-172, DEC-175, DEC-176); imutável depois da publicação (RN-042) | boolean | sim | — | — | true/false | false | não | — | não |
+| numeracao_original | versão importada de original com perguntas numeradas: o PDF sai sem o número de ordem do sistema (RN-058, DEC-246); gravada pela importação e levada pela cópia de versão | boolean | sim | — | — | true/false | false | não | — | não |
 | criada_em | data de criação | timestamp | sim | — | ISO 8601 UTC | — | now() | não | — | não |
 
 **ENT-007 Pergunta**
@@ -1349,6 +1360,17 @@ Erro e timeout: ERR-001 (validação na criação), ERR-044 (falha inesperada na
 Registros alterados: ImportacaoFormulario (`estado`, `estrutura`, `concluida_em`), Formulario, Versao, Pergunta, Opcao, LinhaMatriz, Auditoria.
 Mensagens: "Formulário importado" (OK) ou a mensagem do erro do catálogo (Not OK).
 Estado final: `concluida`, `cancelada` ou, depois de falha na criação, `aguardando_conferencia` (FL-004).
+
+**RF-019 — Numeração do original na importação (CHG-026, DEC-246)**
+Quem executa: o sistema, na importação (RN-049) e na geração do PDF.
+Quando pode: em toda importação de formulário e em todo PDF de versão com `numeracao_original = true` (RN-058).
+Quando não pode: não muda formulário nem versão criados antes da v2.14 (RN-058, item 5).
+Entradas: os enunciados lidos pelo extrator (`importForm`); a versão (`generatePdf`).
+Sucesso: enunciados com a numeração impressa; códigos `Q<número>_...` nas perguntas numeradas; versão marcada `numeracao_original`; PDF dessa versão sem o número de ordem do sistema.
+Erro e timeout: os da RN-049 e do RF-004; nenhum erro novo.
+Registros alterados: Versao (`numeracao_original`), Pergunta (`enunciado`, `codigo`).
+Mensagens: nenhuma nova.
+Estado final: o da importação (FL-004, RN-057).
 
 6.2 Requisitos não funcionais (RNF)
 
@@ -1997,7 +2019,7 @@ E o resultado segue a tabela
 | 6 | Página 1 com `00001.002.01.1/3` (total diferente do `total_paginas` 2 da versão) | ERR-039 (DEC-227); permanece em `sem_assinatura`, sem folha nova |
 
 **US-011 — Como usuária, quero criar um formulário a partir de um formulário em papel que já tenho, sem digitar pergunta por pergunta.**
-Relacionado a: RF-011, RF-013, RF-018, CA-045, CA-046, CA-047, CA-048, CA-058, CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088
+Relacionado a: RF-011, RF-013, RF-018, RF-019, CA-045, CA-046, CA-047, CA-048, CA-058, CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088, CA-089, CA-090
 
 CA-045 — Importação cria o formulário em rascunho
 Dado que o projeto "Saúde 60+" está ativo
@@ -2013,7 +2035,7 @@ E o arquivo enviado foi apagado e a auditoria registra a importação
 |---|---|---|---|---|
 | 1 | "Estado civil: ( ) Solteiro ( ) Casado ( ) Viúvo" | escolha_unica | ESTADO_CIVIL | `solteiro`, `casado`, `viuvo` |
 | 2 | "Quais bens possui? [ ] Carro [ ] Geladeira [ ] TV" | multipla_escolha | QUAIS_BENS_POSSUI | `carro`, `geladeira`, `tv`, `nenhuma_das_anteriores` |
-| 3 | "3) Você fuma? ( ) Sim ( ) Não" | sim_nao | VOCE_FUMA | `sim`, `nao` |
+| 3 | "3) Você fuma? ( ) Sim ( ) Não" | sim_nao | Q3_VOCE_FUMA (RN-058; era VOCE_FUMA até a v2.13) | `sim`, `nao` |
 | 4 | Grade "Satisfação com:" com linhas "Moradia" e "Saúde" e colunas "Ruim" e "Boa" | matriz | SATISFACAO_COM | linhas `moradia`, `saude`; opções `ruim`, `boa` |
 | 5 | Outra pergunta impressa como "Estado civil:", depois da do exemplo 1 | escolha_unica | ESTADO_CIVIL_2 | `solteiro`, `casado`, `viuvo` |
 | 6 | "Ações praticadas" com a opção "Caminhada / corrida" | multipla_escolha | ACOES_PRATICADAS | `caminhada_corrida`, `nenhuma_das_anteriores` |
@@ -2137,6 +2159,35 @@ CA-088 — O descarte não deixa resto nem vazamento (RF-018, RN-057; tarefa #47
 Dado que uma importação é cancelada ou a sessão termina
 Quando o descarte é concluído
 Então a estrutura lida e os arquivos saem de fato do armazenamento, e nenhuma pergunta, enunciado ou aviso aparece em log, métrica ou mensagem de erro, nem fica cópia permanente em backup ou fila
+
+CA-089 — Numeração do original no enunciado e no código (RF-019, RN-058, DEC-246)
+Dado que o projeto "Saúde 60+" está ativo e a usuária importa um formulário em branco com a declaração `sem_dados_reais`
+E o extrator devolve as perguntas da tabela, nessa ordem, na página 1
+Quando a importação termina e a usuária confirma a conferência (RN-057)
+Então cada pergunta tem o enunciado e o código da tabela
+E a versão 1 tem `numeracao_original = true`
+
+| Exemplo | Impresso no original | Enunciado gravado | Código gerado |
+|---|---|---|---|
+| 1 | "3) Você fuma?" | "3) Você fuma?" | Q3_VOCE_FUMA |
+| 2 | "12. Qual a rotina básica do seu dia a dia?" | "12. Qual a rotina básica do seu dia a dia?" | Q12_QUAL_A_ROTINA_BASICA_DO_SEU_DIA_A_DI (cortado em 40) |
+| 3 | "Estado civil:" | "Estado civil:" | ESTADO_CIVIL (sem numeração, como antes) |
+| 4 | "b) Já realizou alguma cirurgia?" | "b) Já realizou alguma cirurgia?" | B_JA_REALIZOU_ALGUMA_CIRURGIA (letra não é numeração) |
+| 5 | "7)" | "7)" | Q7 |
+| 6 | "3) Você fuma?" outra vez, depois do exemplo 1 | "3) Você fuma?" | Q3_VOCE_FUMA_2 |
+
+CA-090 — PDF da versão com numeração do original (RF-019, RN-058, DEC-246)
+Dado que existem as versões da tabela
+Quando a usuária gera o PDF de cada uma (`generatePdf`)
+Então as perguntas são impressas como na tabela, e a medida de altura da DEC-143 usa o mesmo texto
+
+| Exemplo | Versão | Pergunta | Impresso no PDF |
+|---|---|---|---|
+| 1 | Importada com `numeracao_original = true` | NOME, enunciado "Nome completo", ordem 1 | "Nome completo" |
+| 2 | Importada com `numeracao_original = true` | Q3_VOCE_FUMA, enunciado "3) Você fuma?", ordem 8 | "3) Você fuma?" |
+| 3 | Criada à mão (`createForm`), `numeracao_original = false` | NOME, enunciado "Nome completo", ordem 1 | "1. Nome completo" |
+| 4 | Importada antes da v2.14 (`numeracao_original = false`), enunciado "Você fuma?" | VOCE_FUMA, ordem 6 | "6. Você fuma?" |
+| 5 | Cópia (`createVersion`) da versão do exemplo 2 | Q3_VOCE_FUMA, ordem 8 | "3) Você fuma?" (a cópia leva a marca) |
 
 **US-012 — Como usuária, quero exportar os dados em formato longo, uma linha por item, para analisar na planilha sem transformar os dados.**
 Relacionado a: RF-012, CA-021, CA-050, CA-051
@@ -2611,6 +2662,7 @@ A matriz completa é mantida em `registros/matriz_rastreabilidade.csv`, idêntic
 | RF-016 | RN-053, RN-054, RN-055 | ENT-031 | FL-004 | — | CA-064, CA-065, CA-066, CA-067, CA-068, CA-069, CA-070 | — | — | CMP-LGPD | IMP-011 |
 | RF-017 | RN-056 | ENT-010, ENT-013, ENT-019, ENT-025 | FL-001 | US-001 | CA-071, CA-072, CA-073, CA-074, CA-075, CA-076 | — | resolveFormMismatch, getApplication, getPageImage, uploadImages, identifyApplication, addApplicationPages, discardApplication, processAIReading (interna) | CMP-Upload, CMP-MotorIA, CMP-Revisao | IMP-012 |
 | RF-018 | RN-053, RN-057 | ENT-031 | FL-004 | US-011 | CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088 | — | — | CMP-Forms | IMP-013 |
+| RF-019 | RN-049, RN-058 | ENT-006, ENT-007 | FL-004 | US-011 | CA-089, CA-090 | — | — | CMP-Forms | IMP-014 |
 
 8.2 Catálogo de Erros (ERR)
 
@@ -2829,7 +2881,7 @@ Testes sentinela são casos de teste de alto nível que validam os riscos críti
 
 Reavaliado na v1.3. Itens verificáveis por script são checados no CI por `tools/validar_consistencia.py`; o resultado do script prevalece sobre este texto.
 
-- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-018, RNF-001 a RNF-015, RN-001 a RN-057, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 83 CAs (CA-001 a CA-088 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-243, Q-001 a Q-142 e GX-001. Verificado por script (IDs citados existem nos registros).
+- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-019, RNF-001 a RNF-015, RN-001 a RN-058, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 85 CAs (CA-001 a CA-090 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-246, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
 - [x] 2. BDD com dados concretos: tabelas de exemplos nos CAs de alto risco CA-002, CA-008, CA-012, CA-023, CA-029, CA-030 e CA-032 (adicionadas na v1.3; na v1.2 só o CA-029 tinha tabela).
 - [x] 3. Estados e fluxos fechados: FL-001 com tabela de criação e entradas em `aguardando_cota`; FL-002 com ordem de avaliação explícita; FL-004 com as transições da importação (CHG-014). Estados verificados por script contra o dicionário e o contrato.
 - [x] 4. Dicionário de dados completo: 31 entidades com as 11 propriedades; `registros/dicionario_dados.csv` idêntico, verificado por script.
