@@ -90,7 +90,7 @@ describe('CA-045 — importação cria o formulário em rascunho', () => {
     expect((await consultarImportacao(c, r.corpo.id)).corpo.estado).toBe('enfileirada');
   });
 
-  // @trace CA-045, RN-049, RN-050, DEC-135, DEC-138, DEC-139, FL-004
+  // @trace CA-045, RN-049, RN-050, RN-058, DEC-135, DEC-138, DEC-139, FL-004
   it('concluída: os 5 campos no início da página 1 e as perguntas do original na ordem, com os códigos da RN-049', async () => {
     const imp = await importarEProcessar(h, c, projeto, HABITOS);
     expect(imp).toMatchObject({ estado: 'concluida', avisos: [], aviso: null });
@@ -105,7 +105,7 @@ describe('CA-045 — importação cria o formulário em rascunho', () => {
       ...CODIGOS_RN050,
       'ESTADO_CIVIL',
       'QUAIS_BENS_POSSUI',
-      'VOCE_FUMA',
+      'Q3_VOCE_FUMA',
       'SATISFACAO_COM',
       'ESTADO_CIVIL_2',
       'ACOES_PRATICADAS',
@@ -120,7 +120,7 @@ describe('CA-045 — importação cria o formulário em rascunho', () => {
     for (const p of perguntas.slice(5)) expect(p.sensibilidade, p.codigo).toBe('saude');
   });
 
-  // @trace CA-045, RN-049, RN-047, RN-018, RN-019
+  // @trace CA-045, RN-049, RN-058, RN-047, RN-018, RN-019
   it('exemplos 1 a 6: tipo, código e opções ou linhas gerados', async () => {
     const imp = await importarEProcessar(h, c, projeto, HABITOS);
     const v = await versaoImportada(c, imp);
@@ -134,8 +134,8 @@ describe('CA-045 — importação cria o formulário em rascunho', () => {
     expect(codigosDe(p('QUAIS_BENS_POSSUI').opcoes)).toEqual(['carro', 'geladeira', 'tv', 'nenhuma_das_anteriores']);
     expect(p('QUAIS_BENS_POSSUI').opcoes.at(-1).rotulo).toBe('Nenhuma das anteriores');
 
-    expect(p('VOCE_FUMA')).toMatchObject({ tipo: 'sim_nao', enunciado: '3) Você fuma?' });
-    expect(codigosDe(p('VOCE_FUMA').opcoes)).toEqual(['sim', 'nao']);
+    expect(p('Q3_VOCE_FUMA')).toMatchObject({ tipo: 'sim_nao', enunciado: '3) Você fuma?' });
+    expect(codigosDe(p('Q3_VOCE_FUMA').opcoes)).toEqual(['sim', 'nao']);
 
     expect(p('SATISFACAO_COM').tipo).toBe('matriz');
     expect(codigosDe(p('SATISFACAO_COM').linhas)).toEqual(['moradia', 'saude']);
@@ -379,8 +379,8 @@ describe('RN-049 — ajustes da pergunta lida, com aviso por página e posição
     expect(v.perguntas).toHaveLength(5 + 6 + 4);
   });
 
-  // @trace RN-049, RN-018, RN-019
-  it('transformação T: sem código aproveitável vira P<página>_<posição>, opcao_<n> e linha_<n>; repetidos ganham sufixo', async () => {
+  // @trace RN-049, RN-058, RN-018, RN-019
+  it('transformação T: sem código aproveitável vira P<página>_<posição>, opcao_<n> e linha_<n>; repetidos ganham sufixo; numerada vira Q<número>_... (RN-058)', async () => {
     const imp = await importarEProcessar(h, c, projeto, {
       1: { perguntas: [lida('Pressão alta?', 'sim_nao')] },
       2: {
@@ -389,15 +389,17 @@ describe('RN-049 — ajustes da pergunta lida, com aviso por página e posição
           lida('1. Pressão alta?', 'sim_nao'), // 2
           lida('Avaliação', 'matriz', { linhas: ['---', 'Água', 'agua'], opcoes: ['Boa', 'Ruim'] }), // 3
           lida('12- Ação  —  reação!', 'texto_curto'), // 4
+          lida('Pressão alta?', 'sim_nao'), // 5: repetida sem numeração, ganha sufixo
         ],
       },
     });
     expect(imp).toMatchObject({ estado: 'concluida', avisos: [] });
     const v = await versaoImportada(c, imp);
-    expect(emOrdem(v.perguntas).slice(5).map((p) => p.codigo)).toEqual(['PRESSAO_ALTA', 'P2_1', 'PRESSAO_ALTA_2', 'AVALIACAO', 'ACAO_REACAO']);
+    expect(emOrdem(v.perguntas).slice(5).map((p) => p.codigo)).toEqual(['PRESSAO_ALTA', 'P2_1', 'Q1_PRESSAO_ALTA', 'AVALIACAO', 'Q12_ACAO_REACAO', 'PRESSAO_ALTA_2']);
     expect(codigosDe(porCodigo(v.perguntas, 'P2_1').opcoes)).toEqual(['opcao_1', 'sim', 'sim_2', 'sim_3']);
     expect(codigosDe(porCodigo(v.perguntas, 'AVALIACAO').linhas)).toEqual(['linha_1', 'agua', 'agua_2']);
-    expect(porCodigo(v.perguntas, 'PRESSAO_ALTA_2').enunciado).toBe('1. Pressão alta?');
+    expect(porCodigo(v.perguntas, 'Q1_PRESSAO_ALTA').enunciado).toBe('1. Pressão alta?');
+    expect(porCodigo(v.perguntas, 'Q12_ACAO_REACAO').enunciado).toBe('12- Ação  —  reação!');
   });
 
   // @trace RN-049, DEC-139, DEC-138, T-02
