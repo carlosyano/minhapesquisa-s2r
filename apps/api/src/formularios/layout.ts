@@ -109,11 +109,11 @@ export function bloco(
   p: Pergunta,
   regras: readonly RegraEntrada[] = [],
   perguntas: readonly Pergunta[] = [],
-  opcoes: OpcoesBloco = {},
+  opcoesBloco: OpcoesBloco = {},
 ): Bloco {
   const larguraTexto = L - 2 * MARGEM_X;
   const instrucao = instrucaoSalto(p, regras, perguntas);
-  const texto = opcoes.semOrdem ? p.enunciado : `${p.ordem}. ${p.enunciado}`;
+  const texto = opcoesBloco.semOrdem ? p.enunciado : `${p.ordem}. ${p.enunciado}`;
   const linhasTexto = quebrar(fonte, texto, TAM_ENUNCIADO, larguraTexto);
   if (instrucao) linhasTexto.push(...quebrar(fonte, instrucao, TAM_OPCAO, larguraTexto));
   let opcoes: string[] = [];
