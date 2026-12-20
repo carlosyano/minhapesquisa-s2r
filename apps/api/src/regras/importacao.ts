@@ -3,7 +3,7 @@
 // pela transformação T e distribuição pela altura do PDF. Nada aqui conhece banco nem provedor.
 
 import { CAMPOS_RN050, CODIGOS_RESERVADOS, padronizar, semColisao, type CampoPadrao } from './campos-padrao.js';
-import type { OpcaoEntrada, PerguntaEntrada } from './formularios.js';
+import { OPCOES_SIM_NAO, type OpcaoEntrada, type PerguntaEntrada } from './formularios.js';
 
 export const TIPOS_PERGUNTA = ['escolha_unica', 'multipla_escolha', 'escala', 'matriz', 'numero', 'data', 'sim_nao', 'cpf', 'texto_curto', 'texto_livre'] as const;
 export const CAMPOS_LIDOS = ['nome', 'data_nascimento', 'cpf', 'data_aplicacao', 'local_aplicacao', 'endereco', 'aplicador'] as const;
@@ -331,7 +331,7 @@ function comoEntrada(a: Ajustada, ordem: number, pagina: number, comNenhuma = tr
   if (comNenhuma && base.tipo === 'multipla_escolha' && !base.opcoes!.some((o) => o.codigo === 'nenhuma_das_anteriores')) {
     base.opcoes = [...base.opcoes!, { codigo: 'nenhuma_das_anteriores', rotulo: 'Nenhuma das anteriores', ordem: base.opcoes!.length + 1 }];
   }
-  if (base.tipo === 'sim_nao') delete base.opcoes; // opções fixas sim e nao (RN-047)
+  if (base.tipo === 'sim_nao') base.opcoes = OPCOES_SIM_NAO.map((o) => ({ ...o })); // opções fixas sim e nao (RN-047)
   return base;
 }
 
