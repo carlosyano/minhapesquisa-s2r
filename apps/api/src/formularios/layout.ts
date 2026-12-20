@@ -98,11 +98,23 @@ function instrucaoSalto(p: Pergunta, regras: readonly RegraEntrada[], perguntas:
   return `Responda somente se marcou "${opcao?.rotulo ?? r.opcao_codigo}" na pergunta ${origem?.ordem ?? ''}.`;
 }
 
+export interface OpcoesBloco {
+  /** Imprime só o enunciado, sem o número de ordem do sistema (RN-058, item 4). */
+  semOrdem?: boolean;
+}
+
 /** Bloco impresso de uma pergunta, com a instrução de salto quando ela é destino de uma regra. */
-export function bloco(fonte: PDFFont, p: Pergunta, regras: readonly RegraEntrada[] = [], perguntas: readonly Pergunta[] = []): Bloco {
+export function bloco(
+  fonte: PDFFont,
+  p: Pergunta,
+  regras: readonly RegraEntrada[] = [],
+  perguntas: readonly Pergunta[] = [],
+  opcoes: OpcoesBloco = {},
+): Bloco {
   const larguraTexto = L - 2 * MARGEM_X;
   const instrucao = instrucaoSalto(p, regras, perguntas);
-  const linhasTexto = quebrar(fonte, `${p.ordem}. ${p.enunciado}`, TAM_ENUNCIADO, larguraTexto);
+  const texto = opcoes.semOrdem ? p.enunciado : `${p.ordem}. ${p.enunciado}`;
+  const linhasTexto = quebrar(fonte, texto, TAM_ENUNCIADO, larguraTexto);
   if (instrucao) linhasTexto.push(...quebrar(fonte, instrucao, TAM_OPCAO, larguraTexto));
   let opcoes: string[] = [];
   let complementos: Bloco['complementos'] = [];
@@ -122,13 +134,19 @@ export function bloco(fonte: PDFFont, p: Pergunta, regras: readonly RegraEntrada
 }
 
 /** Layout das perguntas por página: topo de cada bloco em pontos (origem no canto inferior esquerdo, como no PDF). */
-export function posicionar(fonte: PDFFont, perguntas: readonly Pergunta[], regras: readonly RegraEntrada[], totalPaginas: number) {
+export function posicionar(
+  fonte: PDFFont,
+  perguntas: readonly Pergunta[],
+  regras: readonly RegraEntrada[],
+  totalPaginas: number,
+  opcoes: OpcoesBloco = {},
+) {
   const porPagina = new Map<number, { bloco: Bloco; topo: number }[]>();
   for (let n = 1; n <= totalPaginas; n++) {
     let y = A - TOPO;
     const lista: { bloco: Bloco; topo: number }[] = [];
     for (const p of perguntas.filter((x) => x.pagina === n).sort((a, b) => a.ordem - b.ordem)) {
-      const b = bloco(fonte, p, regras, perguntas);
+      const b = bloco(fonte, p, regras, perguntas, opcoes);
       lista.push({ bloco: b, topo: y });
       y -= b.altura + ESPACO_BLOCOS;
     }
@@ -138,10 +156,15 @@ export function posicionar(fonte: PDFFont, perguntas: readonly Pergunta[], regra
 }
 
 /** Códigos das perguntas que passam da base da sua página (DEC-143), na ordem das perguntas. */
-export function naoCabem(fonte: PDFFont, perguntas: readonly Pergunta[], regras: readonly RegraEntrada[]): string[] {
+export function naoCabem(
+  fonte: PDFFont,
+  perguntas: readonly Pergunta[],
+  regras: readonly RegraEntrada[],
+  opcoes: OpcoesBloco = {},
+): string[] {
   const total = Math.max(1, ...perguntas.map((p) => p.pagina));
   const fora: Pergunta[] = [];
-  for (const [pagina, lista] of posicionar(fonte, perguntas, regras, total)) {
+  for (const [pagina, lista] of posicionar(fonte, perguntas, regras, total, opcoes)) {
     for (const { bloco: b, topo } of lista) if (topo - b.altura < limiteInferior(pagina)) fora.push(b.pergunta);
   }
   return fora.sort((a, b) => a.ordem - b.ordem).map((p) => p.codigo);

@@ -10,6 +10,7 @@ import { ErroApi } from '../infra/erros.js';
 import type { Nucleo } from '../nucleo.js';
 import { reaplicarCampos } from '../regras/campos-padrao.js';
 import { normalizarConteudo, type PerguntaEntrada } from '../regras/formularios.js';
+import { temNumeracao } from '../regras/importacao.js';
 
 /** Pasta da importação na pasta privada de imagens, fora das pastas de aplicação (PLANO §4.8). */
 export const pastaImportacao = (tenantId: string, importacaoId: string) => `tenant/${tenantId}/importacao/${importacaoId}/`;
@@ -57,6 +58,8 @@ export async function confirmarImportacao(n: Nucleo, tx: Executor, ator: AtorCon
   const perguntas = normalizarConteudo(reaplicarCampos(estrutura), []);
   const { formId, versaoId } = await criarFormularioRascunho(n, tx, { tenantId: ator.tenantId, projetoId: imp.projeto_id, nome: imp.nome_formulario });
   await gravarConteudo(n, tx, ator.tenantId, versaoId, perguntas, []);
+  const numeracaoOriginal = temNumeracao(estrutura.map((p) => p.enunciado));
+  await tx.execute(sql`UPDATE versao SET numeracao_original = ${numeracaoOriginal} WHERE id = ${versaoId}`);
   if (imp.papel_antigo) await tx.execute(sql`UPDATE versao SET papel_antigo = true, total_paginas = ${imp.total_paginas} WHERE id = ${versaoId}`);
   await tx.execute(sql`
     UPDATE importacao_formulario

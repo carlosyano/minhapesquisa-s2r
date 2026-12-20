@@ -58,6 +58,8 @@ export interface DadosPdf {
   perguntas: Pergunta[];
   regras: RegraEntrada[];
   termo: string;
+  /** Imprime só o enunciado, sem o número de ordem do sistema (RN-058, item 4). */
+  semOrdem?: boolean;
 }
 
 const CAIXAS_CPF = 11;
@@ -91,10 +93,10 @@ function caixasCpf(area: Regiao): Regiao[] {
 const REGIAO_ASSINATURA: Regiao = { x: MARGEM_X, y: RODAPE, largura: 300, altura: 40 };
 
 /** Mapa de layout gravado na publicação (DEC-048), com coordenadas normalizadas de 0 a 1. */
-export async function mapaLayout(d: Pick<DadosPdf, 'totalPaginas' | 'perguntas' | 'regras'>): Promise<MapaLayout> {
+export async function mapaLayout(d: Pick<DadosPdf, 'totalPaginas' | 'perguntas' | 'regras' | 'semOrdem'>): Promise<MapaLayout> {
   const doc = await PDFDocument.create();
   const fonte = await doc.embedFont(StandardFonts.Helvetica);
-  const pos = posicionar(fonte, d.perguntas, d.regras, d.totalPaginas);
+  const pos = posicionar(fonte, d.perguntas, d.regras, d.totalPaginas, { semOrdem: d.semOrdem });
   const perguntas: MapaLayout['perguntas'] = [];
   for (const [pagina, lista] of pos) {
     for (const { bloco, topo } of lista) {
@@ -128,7 +130,7 @@ export async function gerarPdf(d: DadosPdf): Promise<Buffer> {
   doc.setCreator('MinhaPesquisa');
   const fonte = await doc.embedFont(StandardFonts.Helvetica);
   const negrito = await doc.embedFont(StandardFonts.HelveticaBold);
-  const pos = posicionar(fonte, d.perguntas, d.regras, d.totalPaginas);
+  const pos = posicionar(fonte, d.perguntas, d.regras, d.totalPaginas, { semOrdem: d.semOrdem });
 
   for (let n = 1; n <= d.totalPaginas; n++) {
     const p = doc.addPage([L, A]);
