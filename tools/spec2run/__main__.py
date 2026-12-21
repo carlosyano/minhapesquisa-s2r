@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 
 from . import core, previa_local, riscos
 from .core import ErroFL
@@ -696,6 +697,49 @@ def cmd_painel(args):
         print(txt)
 
 
+MARCA_PAINEL = "<!-- s2r-painel -->"
+
+
+def texto_painel_tarefa(nx: dict, st: core.Estado, cfg: dict, d: str, agora: datetime | None = None) -> str:
+    """DL-103: painel fixo de andamento. Um único comentário na issue, editado a cada passo do robô (editar não notifica)."""
+    lim = cfg.get("limites") or {}
+    max_tent = int(lim.get("tentativas_por_papel", 3))
+    tent = ", ".join(f"{p} {n} de {max_tent}" for p, n in sorted(st.tentativas.items()) if n) or "nenhuma gasta"
+    chamadas = core.chamadas_contadas(d)
+    max_ch = st.chamadas_max or lim.get("chamadas_por_tarefa")
+    custos = [e["dados"] for e in core.Registro(d).eventos() if e["evento"] == "CUSTO"]
+    medidos = [float(x["usd"]) for x in custos if x.get("usd") is not None]
+    lim_t = st.limite_tarefa_usd or (cfg.get("orcamento") or {}).get("limite_por_tarefa_usd")
+    gasto = f"US$ {sum(medidos):.2f}" if medidos else "não medido"
+    if lim_t:
+        gasto += f" de US$ {float(lim_t):.2f}"
+    if len(medidos) < len(custos):
+        gasto += f" ({len(custos) - len(medidos)} chamada(s) sem custo informado)"
+    hora = (agora or datetime.now(timezone.utc)).astimezone(timezone(timedelta(hours=-3))).strftime("%d/%m/%Y %H:%M")
+    linhas = [
+        MARCA_PAINEL,
+        "### Andamento da tarefa (este quadro é atualizado a cada passo do robô)",
+        "",
+        "| | |",
+        "|---|---|",
+        f"| Etapa | {st.fase} |",
+        f"| Tentativas | {tent} |",
+        f"| Chamadas de IA | {chamadas}" + (f" de {max_ch}" if max_ch else "") + " |",
+        f"| Gasto | {gasto} |",
+        f"| Atualizado | {hora} (horário de Brasília) |",
+        "",
+        "**Agora:** " + passo_atual(nx, st),
+    ]
+    return core.para_o_po("\n".join(linhas))
+
+
+def cmd_painel_tarefa(args):
+    nx, cfg, st = _proxima(args)
+    _, d = _tarefa(args)
+    with open(args.saida, "w", encoding="utf-8") as f:
+        f.write(texto_painel_tarefa(nx, st, cfg, d) + "\n")
+
+
 def cmd_decisao(args):
     cfg = core.carregar_config(args.repo)
     _, d = _tarefa(args)
@@ -856,6 +900,7 @@ def main(argv=None):
     p = novo("painel", cmd_painel, tarefa=False)
     p.add_argument("--saida")
     p.add_argument("--so-tarefa")
+    novo("painel-tarefa", cmd_painel_tarefa).add_argument("--saida", required=True)
     args = ap.parse_args(argv)
     try:
         args.f(args)

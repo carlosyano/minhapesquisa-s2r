@@ -165,6 +165,18 @@ jobs:
         id: st
         working-directory: repo
         run: python -P -m spec2run estado --repo . --tarefa "$TAREFA" --formato github --mensagem-arquivo "$RUNNER_TEMP/estado.md"
+      - name: Painel fixo de andamento na issue (um comentário só, editado a cada passo; DL-103)
+        working-directory: repo
+        run: |
+          # Nunca derruba a execução: o painel é só informação.
+          python -P -m spec2run painel-tarefa --repo . --tarefa "$TAREFA" --saida "$RUNNER_TEMP/painel-tarefa.md" || exit 0
+          ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$TAREFA/comments" \
+            --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- s2r-painel -->"))) | .id' 2>/dev/null | head -n 1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@"$RUNNER_TEMP/painel-tarefa.md" >/dev/null || true
+          else
+            gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/painel-tarefa.md" || true
+          fi
       - name: Publicar branch e garantir o PR
         working-directory: repo
         env:
