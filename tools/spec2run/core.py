@@ -11,6 +11,7 @@ Sem dependências externas: só a biblioteca padrão do Python 3.10+.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -141,6 +142,14 @@ def diagnosticar_saida_cli(texto: str | None) -> tuple[str | None, bool]:
             partes.append(f"mensagem: {detalhe}")
         cred = status in (401, 403) or bool(_RX_CREDENCIAL.search(detalhe))
         return "; ".join(partes), cred
+    err = next((e for e in reversed(eventos_jsonl(texto)) if e.get("type") == "error"), None)
+    if err:   # opencode --format json (DL-102): o erro vem como evento
+        bruto = json.dumps(err.get("error"), ensure_ascii=False)
+        m = re.search(r'"(?:statusCode|status)"\s*:\s*(\d{3})', bruto)
+        status = int(m.group(1)) if m else None
+        detalhe = ocultar_segredos(bruto)
+        msg = "a CLI do agente terminou com erro" + (f" (HTTP {status})" if status else "") + (f"; mensagem: {detalhe}" if detalhe else "")
+        return msg, status in (401, 403) or bool(_RX_CREDENCIAL.search(detalhe))
     resto = ocultar_segredos(re.sub(r"\x1b\[[0-9;]*m", "", texto[-600:]))
     if not _RX_CREDENCIAL.search(resto):
         return None, False
@@ -1088,7 +1097,10 @@ def resposta_do_agente(saida: str | None, limite: int = 600) -> str:
         if isinstance(j, dict) and isinstance(j.get("result"), str):
             txt = j["result"]
     except json.JSONDecodeError:
-        pass
+        textos = [e["part"].get("text", "") for e in eventos_jsonl(saida)
+                  if e.get("type") == "text" and isinstance(e.get("part"), dict)]
+        if textos:
+            txt = "\n".join(textos)
     txt = re.sub(r"\x1b\[[0-9;]*m", "", txt)
     return ocultar_segredos(txt[-(limite * 2):], limite)
 
@@ -2096,14 +2108,81 @@ def eh_teto_gasto(texto: str | None) -> bool:
     return bool(texto and _RX_TETO.search(texto))
 
 
+def eventos_jsonl(texto: str | None) -> list[dict]:
+    """Eventos da saída em linhas JSON (opencode run --format json, DL-102). Linhas que não são JSON são ignoradas."""
+    out = []
+    for linha in (texto or "").splitlines():
+        linha = linha.strip()
+        if linha.startswith("{"):
+            try:
+                j = json.loads(linha)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(j, dict) and "type" in j:
+                out.append(j)
+    return out
+
+
+def _fim_de_etapa(texto: str | None) -> list[dict]:
+    return [e["part"] for e in eventos_jsonl(texto) if e.get("type") == "step_finish" and isinstance(e.get("part"), dict)]
+
+
+def _num(x) -> int:
+    return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 else 0
+
+
+def uso_da_saida(texto: str | None) -> dict:
+    """DL-102: tokens, cache, turnos e duração que a CLI informa. Claude Code (--output-format json): modelUsage (soma dos
+    modelos, inclui subagentes) ou usage, num_turns e duration_ms. opencode (--format json): soma dos eventos step_finish.
+    Devolve só os campos que a ferramenta informou ({} se nenhum)."""
+    if not texto:
+        return {}
+    try:
+        j = json.loads(texto)
+    except json.JSONDecodeError:
+        j = None
+    if isinstance(j, list):
+        j = next((x for x in reversed(j) if isinstance(x, dict) and x.get("type") == "result"), None)
+    if isinstance(j, dict) and ("usage" in j or "modelUsage" in j or "num_turns" in j):
+        mu = j.get("modelUsage") if isinstance(j.get("modelUsage"), dict) and j.get("modelUsage") else None
+        if mu:
+            soma = lambda k: sum(_num((m or {}).get(k)) for m in mu.values())  # noqa: E731
+            uso = {"tokens_entrada": soma("inputTokens"), "tokens_saida": soma("outputTokens"),
+                   "tokens_cache_leitura": soma("cacheReadInputTokens"), "tokens_cache_escrita": soma("cacheCreationInputTokens")}
+        else:
+            u = j.get("usage") or {}
+            uso = {"tokens_entrada": _num(u.get("input_tokens")), "tokens_saida": _num(u.get("output_tokens")),
+                   "tokens_cache_leitura": _num(u.get("cache_read_input_tokens")),
+                   "tokens_cache_escrita": _num(u.get("cache_creation_input_tokens"))}
+        if "num_turns" in j:
+            uso["turnos"] = _num(j.get("num_turns"))
+        if "duration_ms" in j:
+            uso["duracao_s"] = round(_num(j.get("duration_ms")) / 1000, 1)
+        return uso
+    etapas = _fim_de_etapa(texto)
+    if not etapas:
+        return {}
+    tk = lambda p, *ks: _num(functools.reduce(lambda a, k: (a or {}).get(k) if isinstance(a, dict) else None, ks, p.get("tokens")))  # noqa: E731
+    return {"tokens_entrada": sum(tk(p, "input") for p in etapas), "tokens_saida": sum(tk(p, "output") for p in etapas),
+            "tokens_cache_leitura": sum(tk(p, "cache", "read") for p in etapas),
+            "tokens_cache_escrita": sum(tk(p, "cache", "write") for p in etapas), "turnos": len(etapas)}
+
+
 def custo_da_saida(texto: str | None) -> float | None:
-    """Custo em US$ que a CLI informa (ex.: total_cost_usd do Claude Code). None = a CLI não informa."""
+    """Custo em US$ que a CLI informa (ex.: total_cost_usd do Claude Code; soma do cost dos step_finish do opencode).
+    None = a CLI não informa. No opencode, custo zero com tokens gastos é tratado como 'não informado' (o modelo não tem
+    preço no catálogo da ferramenta), para não passar por medido."""
     if not texto:
         return None
     try:
         j = json.loads(texto)
     except json.JSONDecodeError:
-        return None
+        etapas = _fim_de_etapa(texto)
+        if not etapas:
+            return None
+        total = sum(float(p["cost"]) for p in etapas if isinstance(p.get("cost"), (int, float)) and p["cost"] >= 0)
+        tokens = sum(_num((p.get("tokens") or {}).get("input")) + _num((p.get("tokens") or {}).get("output")) for p in etapas)
+        return round(total, 6) if total > 0 or tokens == 0 else None
     if isinstance(j, list):
         j = next((x for x in reversed(j) if isinstance(x, dict) and "total_cost_usd" in x), None)
     if isinstance(j, dict) and isinstance(j.get("total_cost_usd"), (int, float)) and j["total_cost_usd"] >= 0:
@@ -2114,7 +2193,8 @@ def custo_da_saida(texto: str | None) -> float | None:
 CARACTERES_POR_TOKEN = 4   # aproximação grosseira, declarada como estimativa
 
 
-def registro_de_custo(cfg: dict, nx: dict, usd: float | None, rodada: int, chars_in: int | None, chars_out: int | None) -> dict:
+def registro_de_custo(cfg: dict, nx: dict, usd: float | None, rodada: int, chars_in: int | None, chars_out: int | None,
+                      uso: dict | None = None) -> dict:
     """Evento CUSTO completo (DL-83): custo medido (a CLI informou), estimado (tabela de preços do config.json e tamanho do
     que foi enviado e recebido) ou não medido. Estimativa nunca é apresentada como medida."""
     origem = "medido" if usd is not None else "nao_medido"
@@ -2127,7 +2207,7 @@ def registro_de_custo(cfg: dict, nx: dict, usd: float | None, rodada: int, chars
         except (KeyError, TypeError, ValueError):
             usd = None
     return {"papel": nx["papel"], "alvo": nx.get("alvo"), "fornecedor": nx["fornecedor"], "modelo": nx["modelo"], "usd": usd,
-            "origem": origem, "rodada": rodada, "caracteres_enviados": chars_in, "caracteres_recebidos": chars_out}
+            "origem": origem, "rodada": rodada, "caracteres_enviados": chars_in, "caracteres_recebidos": chars_out, **(uso or {})}
 
 
 def rodada_do_papel(tarefa_dir: str, papel: str, alvo: str | None = None) -> int:
@@ -2146,7 +2226,12 @@ def tabela_custos(tarefa_dir: str) -> str:
             continue
         d = e["dados"]
         k = (f"{d.get('papel')} ({d['alvo']})" if d.get("alvo") else d.get("papel"), d.get("rodada") or 0)
-        r = linhas.setdefault(k, {"modelo": d.get("modelo"), "chamadas": 0, "usd": 0.0, "medido": False, "origens": set(), "env": 0, "rec": 0})
+        r = linhas.setdefault(k, {"modelo": d.get("modelo"), "chamadas": 0, "usd": 0.0, "medido": False, "origens": set(), "env": 0, "rec": 0,
+                                  "tokens": None, "turnos": None})
+        if d.get("tokens_entrada") is not None:   # DL-102: entrada inclui o cache lido e escrito
+            r["tokens"] = (r["tokens"] or 0) + sum(_num(d.get(x)) for x in ("tokens_entrada", "tokens_saida", "tokens_cache_leitura", "tokens_cache_escrita"))
+        if d.get("turnos") is not None:
+            r["turnos"] = (r["turnos"] or 0) + _num(d.get("turnos"))
         r["chamadas"] += 1
         r["origens"].add(d.get("origem") or ("medido" if d.get("usd") is not None else "nao_medido"))
         if d.get("usd") is not None:
@@ -2167,6 +2252,8 @@ def tabela_custos(tarefa_dir: str) -> str:
                 res = "entrega recusada"
             elif p == "REVIEWER (codigo)":
                 res = f"{e['dados'].get('veredito')}, {len(e['dados'].get('achados_bloqueantes') or [])} achado(s) bloqueante(s), leitura {e['dados'].get('modo', 'completa')}"
+                if e["dados"].get("partes_evitadas"):
+                    res += f" ({e['dados']['partes_evitadas']} parte(s) evitada(s))"
             elif p.startswith("REVIEWER"):
                 res = str(e["dados"].get("veredito"))
             elif p.startswith("BUILDER"):
@@ -2176,11 +2263,14 @@ def tabela_custos(tarefa_dir: str) -> str:
                 res = "entregue"
             resultado[(p, cont[p])] = res
     rot = {"medido": "medido", "estimado": "estimado", "nao_medido": "não medido"}
-    out = ["| Papel | Rodada | Modelo | Chamadas | Custo (US$) | Origem | Resultado |", "|---|---|---|---|---|---|---|"]
+    out = ["| Papel | Rodada | Modelo | Chamadas | Custo (US$) | Origem | Tokens | Turnos | Resultado |",
+           "|---|---|---|---|---|---|---|---|---|"]
     for (papel, rod), r in sorted(linhas.items(), key=lambda x: (str(x[0][0]), x[0][1])):
         orig = " + ".join(rot[o] for o in sorted(r["origens"]))
         custo = f"{r['usd']:.2f}" if r["usd"] or "nao_medido" not in r["origens"] or len(r["origens"]) > 1 else "—"
-        out.append(f"| {papel} | {rod} | {r['modelo']} | {r['chamadas']} | {custo} | {orig} | {resultado.get((papel, rod), '')} |")
+        tok = f"{r['tokens']:,}".replace(",", ".") if r["tokens"] is not None else "—"
+        tur = str(r["turnos"]) if r["turnos"] is not None else "—"
+        out.append(f"| {papel} | {rod} | {r['modelo']} | {r['chamadas']} | {custo} | {orig} | {tok} | {tur} | {resultado.get((papel, rod), '')} |")
     tot = sum(r["usd"] for r in linhas.values())
     out.append(f"\nTotal registrado: US$ {tot:.2f}. Linhas 'não medido' não têm valor porque a ferramenta não informa o custo "
                "e o config.json não tem preço de referência para o modelo; 'estimado' vem do tamanho do que foi enviado e recebido.")

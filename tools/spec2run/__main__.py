@@ -445,6 +445,12 @@ def cmd_aceitar_entrega(args):
             elif plano and dados.get("veredito") == "APROVADO" and not nao_lidos:
                 dados["cobertura"] = {n_: h for p in plano["partes"] for n_, h in (p.get("hashes") or {}).items()}
             dados["modo"] = (plano or {}).get("modo", "completa")
+            if dados["modo"] == "incremental":
+                # DL-102 (R1): quantas partes uma leitura completa teria pedido; mede a economia da incremental
+                completo = core.plano_revisao(_diff_tarefa(args.repo, args.base), cfg, None, 0)
+                if completo:
+                    dados["partes_completa"] = len(completo["partes"])
+                    dados["partes_evitadas"] = max(0, len(completo["partes"]) - len(plano["partes"]))
             if dados.get("veredito") == "BLOQUEADO":
                 rev_md = core.ler(os.path.join(d, "revisao-codigo.md")) if os.path.isfile(os.path.join(d, "revisao-codigo.md")) else ""
                 dados["achados_bloqueantes"] = [l[2:].strip()[:300] for l in rev_md.splitlines() if l.startswith("- [BLOQUEANTE]")][:20]
@@ -500,7 +506,7 @@ def _custo_e_teto(repo: str, d: str, cfg: dict, nx: dict, saida: str | None, tam
     ciclo foi atingido. Só mede o que a CLI informa: o resto é 'gasto não medido' no relatório."""
     usd = core.custo_da_saida(saida)
     reg = core.registro_de_custo(cfg, nx, usd, core.rodada_do_papel(d, nx["papel"], nx.get("alvo")), (tamanhos or {}).get("geral"),
-                                 len(saida) if saida is not None else None)
+                                 len(saida) if saida is not None else None, core.uso_da_saida(saida))
     if erro_fornecedor:
         reg["erro_fornecedor"] = True   # DL-100: não conta no teto de chamadas
     core.Registro(d).anexar("CUSTO", reg)
@@ -516,7 +522,7 @@ def _custos_partes(repo: str, d: str, cfg: dict, nx: dict, saidas: list[tuple[in
         usd = core.custo_da_saida(txt)
         ultimo = usd if usd is not None else ultimo
         reg = core.registro_de_custo(cfg, nx, usd, core.rodada_do_papel(d, nx["papel"], nx.get("alvo")) + (1 if antes else 0),
-                                     ((tamanhos or {}).get("partes") or {}).get(str(n)), len(txt))
+                                     ((tamanhos or {}).get("partes") or {}).get(str(n)), len(txt), core.uso_da_saida(txt))
         reg.update({"parte": n, "partes": len(plano["partes"])})
         if erro_parte is not None and n == erro_parte:
             reg["erro_fornecedor"] = True   # DL-100: a parte que o fornecedor recusou não conta no teto de chamadas
