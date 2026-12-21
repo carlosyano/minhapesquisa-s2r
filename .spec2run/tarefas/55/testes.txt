@@ -1,0 +1,4 @@
+tests/unit/numeracao-importacao.test.ts
+tests/unit/layout-sem-ordem.test.ts
+tests/integracao/formularios/numeracao-original.test.ts
+tests/integracao/formularios/importacao.test.ts

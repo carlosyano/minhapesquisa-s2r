@@ -32,7 +32,7 @@ import { linha, linhas, sql, type Executor } from '../infra/banco.js';
 import { MINUTO, somar } from '../infra/relogio.js';
 import { SESSAO_INATIVIDADE, type Nucleo } from '../nucleo.js';
 import { normalizarConteudo, type PerguntaEntrada } from '../regras/formularios.js';
-import { montarVersao, montarVersaoAntiga, validarEstrutura, type PerguntaLida } from '../regras/importacao.js';
+import { montarVersao, montarVersaoAntiga, temNumeracao, validarEstrutura, type PerguntaLida } from '../regras/importacao.js';
 import { ajustar, cotaDoTenant, reservar } from './dominio.js';
 import type { ExtratorEstrutura } from './extrator.js';
 import { ESPERAS_MS } from './worker.js';
@@ -256,11 +256,12 @@ export class WorkerImportacao {
     ))!;
     const fonte = await fonteDeMedida();
     const lidas = tarefas.map((x) => x.resultado?.perguntas ?? []);
+    const numeracaoOriginal = temNumeracao(lidas.flat().map((q) => q.enunciado).filter((e) => e.trim() !== ''));
     // Papel antigo: a página do original, sem a medida da DEC-143 (DEC-181).
     const v = imp.papel_antigo
       ? montarVersaoAntiga(lidas)
       : montarVersao(lidas, {
-          altura: (p: PerguntaEntrada) => bloco(fonte, normalizarConteudo([p], [])[0]).altura,
+          altura: (p: PerguntaEntrada) => bloco(fonte, normalizarConteudo([p], [])[0], [], [], { semOrdem: numeracaoOriginal }).altura,
           topo: A - TOPO,
           espaco: ESPACO_BLOCOS,
           limiteInferior,

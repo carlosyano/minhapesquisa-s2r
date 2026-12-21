@@ -25,7 +25,7 @@ export interface ExtratorEstrutura {
 const INSTRUCOES =
   'Você lê a estrutura de um formulário de pesquisa em papel a partir da imagem de uma página inteira. ' +
   'Devolva as perguntas impressas, na ordem em que aparecem, de cima para baixo. Para cada pergunta: o enunciado ' +
-  'impresso; o tipo (escolha_unica, multipla_escolha, escala, matriz, numero, data, sim_nao, cpf, texto_curto, ' +
+  'impresso, inclusive a numeração do início (como "3)", "12." ou "4-"); o tipo (escolha_unica, multipla_escolha, escala, matriz, numero, data, sim_nao, cpf, texto_curto, ' +
   'texto_livre, ou desconhecido se não for possível saber); os rótulos das opções impressas; entre eles, os das ' +
   'opções impressas com um espaço para escrever ao lado (como "Outros: ______"), repetidos em opcoes_com_complemento; ' +
   'as linhas, se for ' +

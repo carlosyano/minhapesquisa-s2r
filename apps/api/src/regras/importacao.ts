@@ -3,11 +3,34 @@
 // pela transformação T e distribuição pela altura do PDF. Nada aqui conhece banco nem provedor.
 
 import { CAMPOS_RN050, CODIGOS_RESERVADOS, padronizar, semColisao, type CampoPadrao } from './campos-padrao.js';
-import type { OpcaoEntrada, PerguntaEntrada } from './formularios.js';
+import { OPCOES_SIM_NAO, type OpcaoEntrada, type PerguntaEntrada } from './formularios.js';
 
-export const TIPOS_PERGUNTA = ['escolha_unica', 'multipla_escolha', 'escala', 'matriz', 'numero', 'data', 'sim_nao', 'cpf', 'texto_curto', 'texto_livre'] as const;
-export const CAMPOS_LIDOS = ['nome', 'data_nascimento', 'cpf', 'data_aplicacao', 'local_aplicacao', 'endereco', 'aplicador'] as const;
-export type CampoLido = (typeof CAMPOS_LIDOS)[number];
+const TIPOS_PERGUNTA_DEF = {
+  escolha_unica: null,
+  multipla_escolha: null,
+  escala: null,
+  matriz: null,
+  numero: null,
+  data: null,
+  sim_nao: null,
+  cpf: null,
+  texto_curto: null,
+  texto_livre: null,
+} as const;
+export type TipoPergunta = keyof typeof TIPOS_PERGUNTA_DEF;
+export const TIPOS_PERGUNTA: readonly TipoPergunta[] = Object.keys(TIPOS_PERGUNTA_DEF) as TipoPergunta[];
+
+const CAMPOS_LIDOS_DEF = {
+  nome: null,
+  data_nascimento: null,
+  cpf: null,
+  data_aplicacao: null,
+  local_aplicacao: null,
+  endereco: null,
+  aplicador: null,
+} as const;
+export type CampoLido = keyof typeof CAMPOS_LIDOS_DEF;
+export const CAMPOS_LIDOS: readonly CampoLido[] = Object.keys(CAMPOS_LIDOS_DEF) as CampoLido[];
 
 /** Uma pergunta como o extrator a devolve: só o que está impresso (RN-049). */
 export interface PerguntaLida {
@@ -91,6 +114,26 @@ export function transformar(texto: string, enunciado: boolean): string {
     .replace(/_+$/, '');
 }
 
+/** Numeração impressa no início do enunciado (RN-058, item 1): letra não é numeração. */
+const NUMERACAO = /^\s*(\d+)[.)-]/;
+
+/** Diz se algum enunciado começa com a numeração do original (RN-058, item 3). */
+export function temNumeracao(enunciados: readonly string[]): boolean {
+  return enunciados.some((e) => NUMERACAO.test(e));
+}
+
+/**
+ * Código da pergunta (RN-058, item 2): com numeração impressa, `Q` + dígitos + `_` + T do resto,
+ * cortado em 40 e sem `_` no fim; com o resto vazio, só `Q` + dígitos; sem numeração, a T da RN-049.
+ */
+export function codigoPergunta(enunciado: string): string {
+  const m = NUMERACAO.exec(enunciado);
+  if (!m) return transformar(enunciado, true);
+  const resto = transformar(enunciado.slice(m[0].length), false);
+  const codigo = resto ? `Q${m[1]}_${resto}` : `Q${m[1]}`;
+  return codigo.slice(0, LIMITE_CODIGO).replace(/_+$/, '');
+}
+
 // ───────────────────────────── montagem ─────────────────────────────
 
 /** Campos que a importação reconhece além dos 5 da RN-050 (DEC-149, DEC-152); não são obrigatórios nem injetados. */
@@ -119,7 +162,7 @@ interface Ajustada {
 
 /** Medida da altura do bloco no PDF e base de cada página (DEC-143), do módulo de layout. */
 export interface Medida {
-  altura(p: PerguntaEntrada): number;
+  altura(p: PerguntaEntrada, opcoes?: { semOrdem?: boolean }): number;
   /** Espaço vertical entre blocos (DEC-219). */
   espaco: number;
   /** Topo da área das perguntas, igual em todas as páginas. */
@@ -132,6 +175,8 @@ export interface VersaoImportada {
   avisos: Aviso[];
   /** Perguntas lidas que entraram na versão (as reconhecidas contam; as injetadas não). */
   lidas: number;
+  /** Alguma pergunta lida tinha numeração impressa no início (RN-058, item 3). */
+  numeracaoOriginal: boolean;
 }
 
 function cortar(texto: string, limite: number, aviso: () => void): string {
@@ -185,14 +230,12 @@ function ajustar(q: PerguntaLida, pagina: number, posicao: number, avisar: (m: M
       linhas = [];
       opcoes = [];
     }
-  } else if (tipo === 'escala') {
+  } else if (tipo === 'escala' || tipo === 'numero') {
     faixa = faixaValida(q.faixa);
-    if (!faixa) {
+    if (tipo === 'escala' && !faixa) {
       avisar('tipo_incerto');
       tipo = 'numero';
     }
-  } else if (tipo === 'numero') {
-    faixa = faixaValida(q.faixa);
   }
   return {
     pagina,
@@ -227,6 +270,8 @@ function itens(rotulos: string[], prefixo: 'opcao' | 'linha', complementos: read
  */
 export function montarVersao(paginas: readonly (readonly PerguntaLida[])[], medida: Medida): VersaoImportada {
   const { avisos, reconhecidas, comuns } = lerPaginas(paginas, false);
+  const numeracaoOriginal = temNumeracao(paginas.flat().map((q) => q.enunciado).filter((e) => e.trim() !== ''));
+  const opcoesMedida = { semOrdem: numeracaoOriginal };
 
   // Passo 1: os 5 campos, reconhecidos (com o enunciado do original) ou injetados.
   const cinco = CAMPOS_RN050.map((c, i) => {
@@ -239,12 +284,12 @@ export function montarVersao(paginas: readonly (readonly PerguntaLida[])[], medi
   // Passo 4 (com a medida da DEC-143): os 5 no início da página 1; as demais na ordem do original.
   let pagina = 1;
   let y = medida.topo;
-  for (const p of cinco) y -= medida.altura(p) + medida.espaco;
+  for (const p of cinco) y -= medida.altura(p, opcoesMedida) + medida.espaco;
   const usados = new Set([...CODIGOS_RESERVADOS, ...comuns.flatMap((p) => (p.campo ? [p.campo.codigo] : []))]);
   const perguntas: PerguntaEntrada[] = [...cinco];
   for (const a of comuns) {
     const base = comoEntrada(a, perguntas.length + 1, pagina);
-    const altura = medida.altura(base);
+    const altura = medida.altura(base, opcoesMedida);
     if (altura > medida.topo - medida.limiteInferior(2)) {
       avisos.push({ pagina: a.pagina, posicao: a.posicao, motivo: 'nao_cabe' });
       continue;
@@ -254,13 +299,13 @@ export function montarVersao(paginas: readonly (readonly PerguntaLida[])[], medi
       y = medida.topo;
     }
     y -= altura + medida.espaco;
-    // Passo 2: códigos pela transformação T, com sufixo quando já usados (inclusive os reservados).
-    if (!a.campo) base.codigo = semColisao(transformar(a.enunciado, true).toUpperCase() || `P${a.pagina}_${a.posicao}`, usados);
+    // Passo 2: códigos pela RN-058, com sufixo quando já usados (inclusive os reservados).
+    if (!a.campo) base.codigo = semColisao(codigoPergunta(a.enunciado).toUpperCase() || `P${a.pagina}_${a.posicao}`, usados);
     perguntas.push({ ...base, pagina });
   }
 
   avisos.sort((x, z) => x.pagina - z.pagina || x.posicao - z.posicao);
-  return { perguntas, avisos, lidas: reconhecidas.size + perguntas.length - cinco.length - comuns.filter((p) => p.campo).length };
+  return { perguntas, avisos, lidas: reconhecidas.size + perguntas.length - cinco.length - comuns.filter((p) => p.campo).length, numeracaoOriginal };
 }
 
 /**
@@ -270,6 +315,7 @@ export function montarVersao(paginas: readonly (readonly PerguntaLida[])[], medi
  */
 export function montarVersaoAntiga(paginas: readonly (readonly PerguntaLida[])[]): VersaoImportada {
   const { avisos, reconhecidas, comuns } = lerPaginas(paginas, true);
+  const numeracaoOriginal = temNumeracao(paginas.flat().map((q) => q.enunciado).filter((e) => e.trim() !== ''));
   const presentes = new Set([...reconhecidas.keys()].map(campoDe));
   const injetadas = CAMPOS_RN050.filter((c) => !presentes.has(c)).map((c, i) => ({
     ...padronizar({ codigo: c.codigo, tipo: c.tipo, enunciado: c.enunciado, ordem: i + 1, pagina: 1 }, c),
@@ -279,11 +325,11 @@ export function montarVersaoAntiga(paginas: readonly (readonly PerguntaLida[])[]
   const perguntas: PerguntaEntrada[] = [...injetadas];
   for (const a of comuns) {
     const base = comoEntrada(a, perguntas.length + 1, a.pagina, false); // sem "nenhuma das anteriores" (DEC-195)
-    if (!a.campo) base.codigo = semColisao(transformar(a.enunciado, true).toUpperCase() || `P${a.pagina}_${a.posicao}`, usados);
+    if (!a.campo) base.codigo = semColisao(codigoPergunta(a.enunciado).toUpperCase() || `P${a.pagina}_${a.posicao}`, usados);
     perguntas.push(base);
   }
   avisos.sort((x, z) => x.pagina - z.pagina || x.posicao - z.posicao);
-  return { perguntas, avisos, lidas: reconhecidas.size + comuns.filter((p) => !p.campo).length };
+  return { perguntas, avisos, lidas: reconhecidas.size + comuns.filter((p) => !p.campo).length, numeracaoOriginal };
 }
 
 /** Pergunta ajustada no formato de entrada do conteúdo, ainda sem o código das comuns. */
@@ -306,7 +352,7 @@ function comoEntrada(a: Ajustada, ordem: number, pagina: number, comNenhuma = tr
   if (comNenhuma && base.tipo === 'multipla_escolha' && !base.opcoes!.some((o) => o.codigo === 'nenhuma_das_anteriores')) {
     base.opcoes = [...base.opcoes!, { codigo: 'nenhuma_das_anteriores', rotulo: 'Nenhuma das anteriores', ordem: base.opcoes!.length + 1 }];
   }
-  if (base.tipo === 'sim_nao') delete base.opcoes; // opções fixas sim e nao (RN-047)
+  if (base.tipo === 'sim_nao') base.opcoes = OPCOES_SIM_NAO.map((o) => ({ ...o })); // opções fixas sim e nao (RN-047)
   return base;
 }
 
@@ -329,13 +375,14 @@ function lerPaginas(paginas: readonly (readonly PerguntaLida[])[], papelAntigo: 
       const c = q.campo_padrao ?? null;
       if (c && !reconhecidas.has(c)) {
         reconhecidas.set(c, q);
-        if (papelAntigo && c !== 'endereco' && c !== 'aplicador') {
+        const dec149 = c === 'endereco' || c === 'aplicador';
+        if (dec149) {
+          const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || CAMPOS_DEC149[c].enunciado;
+          comuns.push({ pagina, posicao, enunciado, tipo: 'texto_curto', opcoes: [], linhas: [], faixa: null, campo: CAMPOS_DEC149[c] });
+        } else if (papelAntigo) {
           const campo = campoDe(c);
           const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || campo.enunciado;
           comuns.push({ pagina, posicao, enunciado, tipo: campo.tipo, opcoes: [], linhas: [], faixa: null, campo });
-        } else if (c === 'endereco' || c === 'aplicador') {
-          const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || CAMPOS_DEC149[c].enunciado;
-          comuns.push({ pagina, posicao, enunciado, tipo: 'texto_curto', opcoes: [], linhas: [], faixa: null, campo: CAMPOS_DEC149[c] });
         }
         return;
       }

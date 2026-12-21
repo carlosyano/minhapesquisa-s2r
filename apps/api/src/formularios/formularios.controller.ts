@@ -45,6 +45,7 @@ interface LinhaVersao {
   versao: number;
   papel_antigo: boolean;
   total_paginas: number | null;
+  numeracao_original: boolean;
 }
 
 interface Conteudo {
@@ -106,9 +107,9 @@ export class FormulariosController {
     const v = await linha<LinhaVersao>(
       tx,
       bloquear
-        ? sql`SELECT id, formulario_id, numero, status, publicada_em, criada_em, qr_codigo, versao, papel_antigo, total_paginas FROM versao
+        ? sql`SELECT id, formulario_id, numero, status, publicada_em, criada_em, qr_codigo, versao, papel_antigo, total_paginas, numeracao_original FROM versao
                WHERE id = ${versaoId} AND formulario_id = ${formId} FOR UPDATE`
-        : sql`SELECT id, formulario_id, numero, status, publicada_em, criada_em, qr_codigo, versao, papel_antigo, total_paginas FROM versao
+        : sql`SELECT id, formulario_id, numero, status, publicada_em, criada_em, qr_codigo, versao, papel_antigo, total_paginas, numeracao_original FROM versao
                WHERE id = ${versaoId} AND formulario_id = ${formId}`,
     );
     if (!v) throw naoEncontrado('Versao', versaoId);
@@ -158,7 +159,7 @@ export class FormulariosController {
   private async resumoFormulario(tx: Executor, f: LinhaFormulario) {
     const vs = await linhas<LinhaVersao>(
       tx,
-      sql`SELECT id, formulario_id, numero, status, publicada_em, criada_em, qr_codigo, versao, papel_antigo, total_paginas FROM versao
+      sql`SELECT id, formulario_id, numero, status, publicada_em, criada_em, qr_codigo, versao, papel_antigo, total_paginas, numeracao_original FROM versao
            WHERE formulario_id = ${f.id} ORDER BY numero`,
     );
     return { id: f.id, codigo: String(f.codigo).padStart(3, '0'), nome: f.nome, projeto_id: f.projeto_id, criado_em: new Date(f.criado_em).toISOString(), versoes: vs.map((v) => this.resumo(v)) };
@@ -225,7 +226,7 @@ export class FormulariosController {
       this.validar('createVersion', c);
       const feito = await this.n.idempotente(tx, s, 'createVersion', chave, { formId, ...c }, async () => {
         let origem: { perguntas: Pergunta[]; regras_salto: RegraEntrada[] } | null = null;
-        let marcaOrigem: Pick<LinhaVersao, 'papel_antigo' | 'total_paginas'> | null = null;
+        let marcaOrigem: Pick<LinhaVersao, 'papel_antigo' | 'total_paginas' | 'numeracao_original'> | null = null;
         if (c.copiar_de_versao_id) {
           const { v: vo } = await this.versao(tx, s, formId, c.copiar_de_versao_id);
           origem = await this.conteudo(tx, vo.id);
@@ -235,13 +236,14 @@ export class FormulariosController {
         // fora dele a marca `nao_consta` sai das perguntas copiadas (DEC-179, DEC-189).
         const papelAntigo = c.papel_antigo ?? marcaOrigem?.papel_antigo ?? false;
         const total = papelAntigo && marcaOrigem?.papel_antigo ? marcaOrigem.total_paginas : null;
+        const numeracaoOriginal = marcaOrigem?.numeracao_original ?? false;
         if (origem && !papelAntigo) origem = { ...origem, perguntas: origem.perguntas.map((p) => ({ ...p, nao_consta: false })) };
         await tx.execute(sql`SELECT id FROM formulario WHERE id = ${formId} FOR UPDATE`);
         const numero = (await linha<{ n: number }>(tx, sql`SELECT coalesce(max(numero), 0)::int + 1 AS n FROM versao WHERE formulario_id = ${formId}`))!.n;
         const id = this.n.id();
         await tx.execute(sql`
-          INSERT INTO versao (id, tenant_id, formulario_id, numero, status, criada_em, papel_antigo, total_paginas)
-          VALUES (${id}, ${s.tenantId}, ${formId}, ${numero}, 'rascunho', ${this.n.agora()}, ${papelAntigo}, ${total})`);
+          INSERT INTO versao (id, tenant_id, formulario_id, numero, status, criada_em, papel_antigo, total_paginas, numeracao_original)
+          VALUES (${id}, ${s.tenantId}, ${formId}, ${numero}, 'rascunho', ${this.n.agora()}, ${papelAntigo}, ${total}, ${numeracaoOriginal})`);
         // Sem origem, só os 5 campos (DEC-135); com origem, a cópia padronizada (DEC-145, DEC-147).
         const copia = origem ? padronizarCopia(origem.perguntas.map(entrada), origem.regras_salto) : { perguntas: cincoCampos(), regras: [] };
         await this.gravarConteudo(tx, s, id, normalizarConteudo(copia.perguntas, copia.regras), copia.regras);
@@ -290,7 +292,7 @@ export class FormulariosController {
       const total = corpo.total_paginas !== undefined ? corpo.total_paginas : papelAntigo ? v.total_paginas : null;
       validarPapelAntigo(perguntas, papelAntigo, total);
       if (!papelAntigo) {
-        const fora = naoCabem(await fonteDeMedida(), perguntas, corpo.regras_salto);
+        const fora = naoCabem(await fonteDeMedida(), perguntas, corpo.regras_salto, { semOrdem: v.numeracao_original });
         if (fora.length) throw new ErroApi('ERR-001', { campos: fora }); // DEC-143; não vale no papel antigo (DEC-181)
       }
       await this.gravarConteudo(tx, s, versaoId, perguntas, corpo.regras_salto);
@@ -314,12 +316,15 @@ export class FormulariosController {
       const c = await this.conteudo(tx, versaoId);
       const faltam = pendenciasPublicacao(c.perguntas, v.papel_antigo);
       if (!v.papel_antigo) {
-        for (const codigo of naoCabem(await fonteDeMedida(), c.perguntas, c.regras_salto)) if (!faltam.includes(codigo)) faltam.push(codigo); // DEC-143
+        for (const codigo of naoCabem(await fonteDeMedida(), c.perguntas, c.regras_salto, { semOrdem: v.numeracao_original }))
+          if (!faltam.includes(codigo)) faltam.push(codigo); // DEC-143
       }
       if (faltam.length) throw new ErroApi('ERR-036', { campos: faltam, substituir: faltam.join(', ') });
       // Papel antigo: o total informado ou a maior página, sem mapa de layout (DEC-181, ENT-006).
       const total = v.papel_antigo ? (v.total_paginas ?? totalPaginas(c.perguntas)) : totalPaginas(c.perguntas);
-      const mapa = v.papel_antigo ? null : await mapaLayout({ totalPaginas: total, perguntas: c.perguntas, regras: c.regras_salto });
+      const mapa = v.papel_antigo
+        ? null
+        : await mapaLayout({ totalPaginas: total, perguntas: c.perguntas, regras: c.regras_salto, semOrdem: v.numeracao_original });
       await tx.execute(sql`
         UPDATE versao SET status = 'publicada', publicada_em = ${this.n.agora()}, qr_codigo = ${novoCodigoQr()},
                           mapa_layout = ${mapa === null ? null : JSON.stringify(mapa)}::jsonb, total_paginas = ${total}, versao = versao + 1
@@ -348,6 +353,7 @@ export class FormulariosController {
         perguntas: c.perguntas,
         regras: c.regras_salto,
         termo: await parametro(tx, 'termo_consentimento', s.tenantId, f.projeto_id),
+        semOrdem: v.numeracao_original,
       };
     });
     const pdf = await gerarPdf(dados);

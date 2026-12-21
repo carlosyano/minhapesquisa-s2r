@@ -1,0 +1,110 @@
+{
+  "etapa": "GREEN",
+  "commit": "be1ecea5fdcbb09ec808b3aff844187921fcebcc",
+  "nivel": "ELEVADO",
+  "passos": [
+    {
+      "nome": "PREPARAR",
+      "cmd": "npm ci --no-audit --no-fund && npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 29.5,
+      "saida_sha256": "581b6338eabf5589f88105a04650d1ac2370f051260c57d8990ae91e6141d7f8",
+      "saida_final": "npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead\nnpm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 775 packages in 23s\nnpm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:\nnpm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)\nnpm warn install-scripts   cpu-features@0.0.10 (install: node buildcheck.js > buildcheck.gypi && node-gyp rebuild)\nnpm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)\nnpm warn install-scripts   ssh2@1.17.0 (install: node install.js)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.\n\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "LINT",
+      "cmd": "npm run lint",
+      "codigo_saida": 0,
+      "duracao_s": 3.6,
+      "saida_sha256": "d5ac836248130e5176c0b39aaa6120a43de83274926dc92bba15df6ab1542877",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint\n> eslint .\n\n"
+    },
+    {
+      "nome": "BUILD",
+      "cmd": "npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 6.7,
+      "saida_sha256": "8f07a0ccb57f0246dcf9cec03e33cd77266386ebf40aeb225edb10e1fb5bf1b2",
+      "saida_final": "\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "TIPOS",
+      "cmd": "npm run typecheck:tests",
+      "codigo_saida": 0,
+      "duracao_s": 4.0,
+      "saida_sha256": "c771372dcb58980d4d3b8aae2acc0cd1049089c220552ae410ee8f18b4571b54",
+      "saida_final": "\n> minhapesquisa@0.1.0 typecheck:tests\n> tsc -p tests\n\n"
+    },
+    {
+      "nome": "TESTES",
+      "cmd": "NO_COLOR=1 npx --no-install vitest run --reporter=default",
+      "codigo_saida": 1,
+      "duracao_s": 797.8,
+      "saida_sha256": "170248d0ccc09986d647aae05f4a2e0751b642d2b814b74eb987d79083ce2b94",
+      "saida_final": "6ms\n     ✓ retryReading fora de erro_leitura → 409 ERR-018, sem nova leitura  936ms\n     ✓ retryReading com a leitura ainda em andamento (em_leitura) → 409 ERR-018  777ms\n ✓ tests/unit/defender.test.ts (17 tests) 20ms\n ✓ tests/integracao/projetos/ciclo-coleta.test.ts (4 tests) 4290ms\n ✓ tests/integracao/auth/redefinicao-senha.test.ts (6 tests) 21427ms\n     ✓ troca a senha e encerra todas as sessões ativas  4583ms\n     ✓ a redefinição fica na auditoria e nem a auditoria nem o terminal mostram a senha  2892ms\n     ✓ nova senha curta é recusada: a senha e as sessões ficam como estavam  2921ms\n     ✓ nova senha sem maiúscula é recusada: a senha e as sessões ficam como estavam  2813ms\n     ✓ nova senha sem dígito é recusada: a senha e as sessões ficam como estavam  2844ms\n     ✓ sem instalação não há conta a redefinir  5370ms\n ✓ tests/integracao/auth/instalacao.test.ts (7 tests) 20961ms\n     ✓ cria o único tenant e a conta; a usuária já entra com a senha, sem MFA  4413ms\n     ✓ rodar a instalação de novo é recusado, sem alterar nada  2795ms\n     ✓ senha curta é recusada, sem criar nada  2812ms\n     ✓ senha sem maiúscula é recusada, sem criar nada  2644ms\n     ✓ senha sem minúscula é recusada, sem criar nada  2776ms\n     ✓ senha sem dígito é recusada, sem criar nada  2765ms\n     ✓ senha longa demais é recusada, sem criar nada  2752ms\n ✓ tests/unit/cripto.test.ts (16 tests) 81ms\n ✓ tests/support/arquivos.test.ts (4 tests) 3585ms\n     ✓ lerPdf lê o QR e o texto de cada página  630ms\n     ✓ semQr torna o QR ilegível; comQr troca o conteúdo; conteudoForjado mantém o formato  903ms\n     ✓ tamanhos e páginas dos arquivos de limite  1792ms\n ✓ tests/unit/qr.test.ts (18 tests) 20ms\n ✓ tests/unit/cpf.test.ts (17 tests) 18ms\n ✓ tests/unit/marcadores.test.ts (4 tests) 36ms\n ✓ tests/unit/autorizacao.test.ts (3 tests) 4ms\n ✓ tests/unit/pagina-demo-conferencia.test.ts (4 tests) 4ms\n ✓ tests/unit/pagina-demo-titulo.test.ts (2 tests) 4ms\n ✓ tests/support/apoio.test.ts (2 tests) 4ms\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  tests/unit/numeracao-importacao.test.ts > RN-049 — transformação T e ajustes da pergunta lida > tabela de ajustes: descartada, tipo_incerto, texto_cortado; sim_nao e nenhuma_das_anteriores sem aviso\nTypeError: Cannot read properties of undefined (reading 'map')\n ❯ tests/unit/numeracao-importacao.test.ts:375:28\n    373|     expect(p('COR_PREFERIDA').opcoes!.map((o) => o.codigo)).toEqual(['…\n    374|     expect(p('BEBIDAS').opcoes!.map((o) => o.codigo)).toEqual(['cafe',…\n    375|     expect(p('TEM_FILHOS').opcoes!.map((o) => o.codigo)).toEqual(['sim…\n       |                            ^\n    376|     expect(p('LAZER').opcoes![0].rotulo).toBe(rotuloLongo.slice(0, 200…\n    377|     expect(v.perguntas).toHaveLength(5 + 6 + 4);\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed | 55 passed (56)\n      Tests  1 failed | 911 passed (912)\n   Start at  16:53:12\n   Duration  797.13s (transform 1.27s, setup 0ms, import 11.32s, tests 778.69s, environment 6ms)\n\n"
+    },
+    {
+      "nome": "SAST",
+      "cmd": "semgrep scan --config p/typescript --config p/nodejs --config p/secrets --json --quiet --disable-nosem --metrics=off apps packages 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 5.5,
+      "saida_sha256": "5dda5a00d74a9df58351bafbd17fde2d4248ff26aeb35685b0b7070c9b7fa2e1",
+      "saida_final": "ages/db/migracoes/0006_ciclo_coleta.down.sql\",\"packages/db/migracoes/0006_ciclo_coleta.sql\",\"packages/db/migracoes/0007_importacao_formulario.down.sql\",\"packages/db/migracoes/0007_importacao_formulario.sql\",\"packages/db/migracoes/0008_exportacao.down.sql\",\"packages/db/migracoes/0008_exportacao.sql\",\"packages/db/migracoes/0009_papel_antigo.down.sql\",\"packages/db/migracoes/0009_papel_antigo.sql\",\"packages/db/migracoes/0010_complemento_arquivo.down.sql\",\"packages/db/migracoes/0010_complemento_arquivo.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.down.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.sql\",\"packages/db/migracoes/0012_conferencia_importacao.down.sql\",\"packages/db/migracoes/0012_conferencia_importacao.sql\",\"packages/db/migracoes/0013_numeracao_original.down.sql\",\"packages/db/migracoes/0013_numeracao_original.sql\",\"packages/db/package.json\",\"packages/db/src/index.ts\",\"packages/db/tsconfig.json\",\"packages/motor-leitura/package.json\",\"packages/motor-leitura/src/index.ts\",\"packages/motor-leitura/tsconfig.json\"]},\"time\":{\"rules\":[],\"rules_parse_time\":0.09145903587341309,\"profiling_times\":{\"config_time\":0.5215053558349609,\"core_time\":3.3515000343322754,\"ignores_time\":0.0002579689025878906,\"total_time\":3.8815832138061523},\"parsing_time\":{\"total_time\":1.3612735271453857,\"per_file_time\":{\"mean\":0.01432919502258301,\"std_dev\":0.001341871732882426},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_files\":[]},\"scanning_time\":{\"total_time\":6.858089923858643,\"per_file_time\":{\"mean\":0.029308076597686483,\"std_dev\":0.01256556363011456},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_files\":[]},\"matching_time\":{\"total_time\":1.5927393436431885,\"per_file_and_rule_time\":{\"mean\":0.016765677301507246,\"std_dev\":0.0010941108474008764},\"very_slow_stats\":{\"time_ratio\":0.3151972334727405,\"count_ratio\":0.031578947368421054},\"very_slow_rules_on_files\":[{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.injection.raw-html-format.raw-html-format\",\"time\":0.12122702598571777},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.express-ssrf.express-ssrf\",\"time\":0.17154908180236816},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.xss.direct-response-write.direct-response-write\",\"time\":0.20925092697143555}]},\"tainting_time\":{\"total_time\":0.4739358425140381,\"per_def_and_rule_time\":{\"mean\":0.0004479544825274463,\"std_dev\":1.5467700337551159e-06},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_rules_on_defs\":[]},\"fixpoint_timeouts\":[],\"prefiltering\":{\"project_level_time\":0.0,\"file_level_time\":0.0,\"rules_with_project_prefilters_ratio\":0.0,\"rules_with_file_prefilters_ratio\":1.0,\"rules_selected_ratio\":0.018122359994549666,\"rules_matched_ratio\":0.018122359994549666},\"targets\":[],\"total_bytes\":0,\"max_memory_bytes\":459398080},\"engine_requested\":\"OSS\",\"skipped_rules\":[],\"profiling_results\":[]}\n",
+      "formato": "semgrep-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "SEGREDOS",
+      "cmd": "docker run --rm -v \"$PWD:/repo\" zricethezav/gitleaks:v8.28.0 git /repo --redact --exit-code 1",
+      "codigo_saida": 0,
+      "duracao_s": 4.1,
+      "saida_sha256": "f3a28ce459484892c58ba5973496203a4a6fd35025d22e0bb335400d93a4effd",
+      "saida_final": "Unable to find image 'zricethezav/gitleaks:v8.28.0' locally\nv8.28.0: Pulling from zricethezav/gitleaks\n1747dece9491: Pulling fs layer\ndaed8b4062ea: Pulling fs layer\ne590f02e913a: Pulling fs layer\n91da3791a8e8: Pulling fs layer\n91da3791a8e8: Waiting\n1747dece9491: Verifying Checksum\n1747dece9491: Download complete\ndaed8b4062ea: Verifying Checksum\ndaed8b4062ea: Download complete\ne590f02e913a: Download complete\n1747dece9491: Pull complete\n91da3791a8e8: Verifying Checksum\n91da3791a8e8: Download complete\ndaed8b4062ea: Pull complete\ne590f02e913a: Pull complete\n91da3791a8e8: Pull complete\nDigest: sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854\nStatus: Downloaded newer image for zricethezav/gitleaks:v8.28.0\n\n    ○\n    │╲\n    │ ○\n    ○ ░\n    ░    gitleaks\n\n\u001b[90m5:06PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1m458 commits scanned.\u001b[0m\n\u001b[90m5:06PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mscanned ~7709126 bytes (7.71 MB) in 1.97s\u001b[0m\n\u001b[90m5:06PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mno leaks found\u001b[0m\n"
+    },
+    {
+      "nome": "DEPENDENCIAS",
+      "cmd": "npm audit --omit=dev --json 2>/dev/null",
+      "codigo_saida": 1,
+      "duracao_s": 0.9,
+      "saida_sha256": "5fed6452d5073514cd299e882927b798c8130179ea292cf824ba66d9486d31f4",
+      "saida_final": "{\n  \"auditReportVersion\": 2,\n  \"vulnerabilities\": {\n    \"semver\": {\n      \"name\": \"semver\",\n      \"severity\": \"moderate\",\n      \"isDirect\": false,\n      \"via\": [\n        {\n          \"source\": 1253088,\n          \"name\": \"semver\",\n          \"dependency\": \"semver\",\n          \"title\": \"node-semver has Regular Expression Denial of Service (ReDoS) in range parsing\",\n          \"url\": \"https://github.com/advisories/GHSA-rfgr-cjwv-66j6\",\n          \"severity\": \"moderate\",\n          \"cwe\": [\n            \"CWE-400\",\n            \"CWE-770\"\n          ],\n          \"cvss\": {\n            \"score\": 6.2,\n            \"vectorString\": \"CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H\"\n          },\n          \"range\": \">=7.0.0 <7.8.6\"\n        }\n      ],\n      \"effects\": [],\n      \"range\": \"7.0.0 - 7.8.5\",\n      \"nodes\": [\n        \"node_modules/semver\"\n      ],\n      \"fixAvailable\": true\n    }\n  },\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 1,\n      \"high\": 0,\n      \"critical\": 0,\n      \"total\": 1\n    },\n    \"dependencies\": {\n      \"prod\": 146,\n      \"dev\": 638,\n      \"optional\": 83,\n      \"peer\": 20,\n      \"peerOptional\": 0,\n      \"total\": 844\n    }\n  }\n}\n",
+      "formato": "npm-audit-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 1,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "CONSISTENCIA",
+      "cmd": "python3 -m pip install --quiet pyyaml==6.0.2 && python3 tools/gerar_registros.py --check && python3 tools/validar_consistencia.py",
+      "codigo_saida": 0,
+      "duracao_s": 1.4,
+      "saida_sha256": "57a6d026bb0d2a8012e392639de096adaa4e80f98a7d3513f8a820c05c576c08",
+      "saida_final": "\n[notice] A new release of pip is available: 26.3 -> 26.3.1\n[notice] To update, run: pip install --upgrade pip\nOK: registros CSV coerentes com REQ e PLANO.\nOK: nenhuma inconsistência detectada pelos cruzamentos automáticos.\n"
+    },
+    {
+      "nome": "CONTRATO",
+      "cmd": "npm run lint:spec && base=\"$(mktemp -d)\" && git show origin/main:contracts/openapi.yaml > \"$base/openapi-base.yaml\" && docker run --rm -v \"$base:/base:ro\" -v \"$PWD/contracts:/head:ro\" tufin/oasdiff:v1.11.7 breaking /base/openapi-base.yaml /head/openapi.yaml --fail-on ERR --err-ignore /head/oasdiff-erros-aceitos.txt",
+      "codigo_saida": 0,
+      "duracao_s": 3.2,
+      "saida_sha256": "02043faa234b7d24d0e856291573693cbb87dbf53c894f671accceae12a3c625",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint:spec\n> spectral lint contracts/openapi.yaml\n\nNo results with a severity of 'error' found!\nUnable to find image 'tufin/oasdiff:v1.11.7' locally\nv1.11.7: Pulling from tufin/oasdiff\n9824c27679d3: Pulling fs layer\n4f4fb700ef54: Pulling fs layer\n4b5697e84f3f: Pulling fs layer\n4f4fb700ef54: Download complete\n9824c27679d3: Verifying Checksum\n9824c27679d3: Download complete\n4b5697e84f3f: Verifying Checksum\n4b5697e84f3f: Download complete\n9824c27679d3: Pull complete\n4f4fb700ef54: Pull complete\n4b5697e84f3f: Pull complete\nDigest: sha256:d6f1e645251cc1da527311955347d8ce8bd2b7ed09bcce07176b2577b8daf19c\nStatus: Downloaded newer image for tufin/oasdiff:v1.11.7\n\n"
+    },
+    {
+      "nome": "MUTACAO",
+      "cmd": "npm run test:mutacao -- --mutate apps/api/src/regras/importacao.ts",
+      "codigo_saida": 1,
+      "duracao_s": 3.5,
+      "saida_sha256": "7729d7a97623249a5e6adf16bf4a9c22b5559979ef7860d91012bb48488ce8bc",
+      "saida_final": "\n> minhapesquisa@0.1.0 test:mutacao\n> stryker run --mutate apps/api/src/regras/importacao.ts\n\n\u001b[32m17:06:46 (93817) INFO ProjectReader\u001b[39m Found 1 of 388 file(s) to be mutated.\n\u001b[32m17:06:46 (93817) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 612 mutant(s)\n\u001b[32m17:06:46 (93817) INFO ConcurrencyTokenProvider\u001b[39m Creating 4 test runner process(es).\n\u001b[32m17:06:46 (93817) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n\u001b[32m17:06:47 (93817) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n\u001b[91m17:06:48 (93817) ERROR DryRunExecutor\u001b[39m One or more tests failed in the initial test run:\n\tRN-049 — transformação T e ajustes da pergunta lida tabela de ajustes: descartada, tipo_incerto, texto_cortado; sim_nao e nenhuma_das_anteriores sem aviso\n\t\tCannot read properties of undefined (reading 'map')\n\u001b[91m17:06:48 (93817) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\nfile:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:65\n                    throw new ConfigError('There were failed tests in the initial test run.');\n                          ^\n\nConfigError: There were failed tests in the initial test run.\n    at DryRunExecutor.validateResultCompleted (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:65:27)\n    at DryRunExecutor.executeDryRun (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:100:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async WorkItem.execute (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/concurrent/pool.js:32:28)\n    at async file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/concurrent/pool.js:69:13 {\n  innerError: undefined\n}\n\nNode.js v24.22.3\n"
+    }
+  ],
+  "em": "2026-12-20T17:06:48+00:00"
+}

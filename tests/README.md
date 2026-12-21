@@ -141,6 +141,16 @@ a página de outro formulário no mesmo envio é ERR-045; no CA-057 (exemplos 10
 `identifyApplication` é recusada com ERR-039 (DEC-221); CPF e nome (texto curto) sempre vão à conferência (FL-002,
 regras 5 e 6), e o CPF só aparece inteiro depois do `openReview` (DEC-126).
 
+No IMP-014 (numeração do original na importação, CHG-026, DEC-246) os unitários importam do código ainda por
+escrever: `codigoPergunta` e `temNumeracao` em `apps/api/src/regras/importacao.ts` (por especificador em
+variável) e o campo `numeracaoOriginal` de `VersaoImportada` (tipo local); a opção `{ semOrdem }` de `bloco`,
+`posicionar` e `naoCabem` em `apps/api/src/formularios/layout.ts` entra por wrappers tipados. A marca
+`numeracao_original` da versão (migração 0013) é conferida direto no banco de teste pelo acesso de
+`support/conferencia.ts`, porque não sai na API nesta tarefa; `support/numeracao.ts` dá a fonte Helvetica e o
+enunciado na fronteira da largura, que só cabe numa linha sem o número de ordem. O teste aceito do CA-045
+(exemplo 3) e o da transformação T da RN-049 foram ajustados: a pergunta numerada gera `Q3_VOCE_FUMA`,
+`Q1_PRESSAO_ALTA` e `Q12_ACAO_REACAO` (RN-058).
+
 ## Cobertura
 
 | Arquivo | Rastreio |
@@ -171,7 +181,10 @@ regras 5 e 6), e o CPF só aparece inteiro depois do `openReview` (DEC-126).
 | `unit/estado-item.test.ts` | FL-002 (regras 1 a 9), DEC-028, DEC-047, CA-006 |
 | `unit/cpf.test.ts` | RN-012, CA-002, REQ §5.4 |
 | `unit/motor-leitura.test.ts` | DEC-007, DEC-043, DEC-122, DEC-123, RN-045 (fronteira do motor e adaptador Claude), DEC-203 (complemento e teto de tokens) |
-| `integracao/formularios/importacao.test.ts` | RF-011, CA-045, CA-046, CA-047 (exemplos 1 a 8), RN-049, FL-004, DEC-136, DEC-143, DEC-144, DEC-149, T-02 |
+| `integracao/formularios/importacao.test.ts` | RF-011, CA-045, CA-046, CA-047 (exemplos 1 a 8), RN-049, RN-058, FL-004, DEC-136, DEC-143, DEC-144, DEC-149, T-02; ajustado no IMP-014 (CA-045 exemplo 3: Q3_VOCE_FUMA) |
+| `integracao/formularios/numeracao-original.test.ts` | RF-019, CA-089, CA-090, RN-058, RN-028, DEC-143, DEC-246, migração 0013 |
+| `unit/numeracao-importacao.test.ts` | RF-019, RN-058 (itens 1 a 3), CA-089, RN-049, DEC-246 (codigoPergunta, temNumeracao, montarVersao e montarVersaoAntiga) |
+| `unit/layout-sem-ordem.test.ts` | RF-019, RN-058 (item 4), CA-090, DEC-143 (bloco, posicionar e naoCabem com semOrdem) |
 | `integracao/formularios/campos-padrao.test.ts` | CA-048 (exemplos 1 a 9), RN-050, DEC-143, DEC-145, DEC-146, DEC-147 |
 | `integracao/projetos/ciclo-coleta.test.ts` | CA-049, DEC-137, RN-027, RN-028 |
 | `integracao/exportacao/formato-longo.test.ts` | RF-012, CA-050, CA-051 (exemplos 1 a 8), CA-021, RN-051, DEC-153 a DEC-160, DEC-162 a DEC-166; colunas da DEC-201 |
