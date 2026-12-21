@@ -272,7 +272,7 @@
   }
  },
  "limites": {
-  "tentativas_por_papel": 3,
+  "tentativas_por_papel": 3, "retentativas_fornecedor_instavel": 2,
   "timeout_comando_s": 900,
   "mitigacoes": 3,
   "mutacao_tentativas": 3,
