@@ -992,6 +992,7 @@ class Estado:
     instaveis: int = 0                       # DL-100: falhas seguidas por instabilidade do fornecedor (o robô tenta de novo)
     pausa_fornecedor: dict | None = None     # DL-100: tarefa pausada por falha do fornecedor {papel, categoria, volta_em}
     mutacao_ciclo: dict | None = None        # DL-101: mutação perto da meta; o TEST_DESIGNER recebe os sobreviventes
+    delegacoes: dict = field(default_factory=dict)  # DL-105: regras automáticas ligadas pelo PO na issue de configuração
 
     def proxima(self) -> dict:
         if self.fase in ("CANCELADA",):
@@ -1404,7 +1405,8 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     if i.get("aceite_previo"):
                         ap = i["aceite_previo"]
                         st.aceitos[i["chave"]] = {"acao": "ACEITAR_RISCO", "chaves": [i["chave"]], "nome": ap.get("nome"),
-                                                  "justificativa": ap.get("justificativa"), "aceite_previo": True}
+                                                  "justificativa": ap.get("justificativa"), "aceite_previo": True,
+                                                  "automatica": bool(ap.get("automatica"))}
             elif t == "MITIGACAO_VERIFICADA":
                 avancar("REVISADO", "REVISADO")
                 st.mitigacoes += 1
@@ -1423,6 +1425,8 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 st.esgotamento = {k: v for k, v in d.items() if k != "motivo"}
                 st.bloqueio = d.get("motivo") or "o robô parou e pede a decisão do PO"
                 st.ultimo_erro = None
+            elif t == "DELEGACOES":
+                st.delegacoes = dict(d.get("ativas") or {})
             elif t == "TETO_ATINGIDO":
                 if st.fluxo == "1.4":
                     st.teto = {"papel": d["papel"], "motivo": d["motivo"][:400], "escopo": d.get("escopo", "ciclo")}
@@ -1515,8 +1519,12 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 elif acao == "TESTES_CORRIGIDOS":
                     # o PO assume um teste aprovado corrigido depois do RED: a máquina passa a proteger o hash novo
                     st.testes_hash, st.hash_testes_aprovado = d["hash"], d["hash"]
-                    st.bloqueio, st.tentativas, st.teto = None, Counter(), None
-                    st.feedback = f"O PO corrigiu os testes aprovados ({d['motivo']}). Não os altere; ajuste só o código."
+                    if d.get("automatica"):
+                        # DL-105: aceita pela regra automática (só usuário, senha, porta ou fuso). Não zera tentativas nem bloqueio.
+                        st.feedback = f"Os testes aprovados foram corrigidos ({d['motivo']}). Não os altere; ajuste só o código."
+                    else:
+                        st.bloqueio, st.tentativas, st.teto = None, Counter(), None
+                        st.feedback = f"O PO corrigiu os testes aprovados ({d['motivo']}). Não os altere; ajuste só o código."
                 elif acao == "RETOMAR":
                     st.bloqueio, st.tentativas, st.teto = None, Counter(), None
                     st.instaveis, st.pausa_fornecedor = 0, None
@@ -2028,6 +2036,150 @@ def checar_so_acrescimo(diff_u0: str, cfg: dict) -> None:
                      + "\n- ".join(removidas[:20]))
 
 
+# ----------------------------------------------------------------------------- DL-105: regras automáticas (portões delegados)
+PORTOES = {
+    "testes-dados": "aceitar sozinho a correção de teste aprovado que muda só usuário, senha, porta ou fuso horário "
+                    "(fica registrada como risco moderado já aceito)",
+    "mutacao-1-ponto": "aceitar sozinho, como risco moderado, o teste de mutação até 1 ponto abaixo da meta",
+}
+APELIDOS_PORTAO = {"g4": "testes-dados", "g3": "mutacao-1-ponto"}
+RE_DELEGACAO = re.compile(r"/s2r[ \t]+(delegar|revogar)\b[ \t]*([^\s]*)")   # só no início do comentário
+
+
+def delegacoes_da_issue(cfg: dict, comentarios: list[dict]) -> tuple[dict, list[str]]:
+    """Lê os comentários /s2r delegar|revogar da issue de configuração (rótulo s2r-config), em ordem.
+    Vale só comentário do PO (aceite.po), com permissão no repositório e nunca editado. O último comando de cada
+    regra vence. Devolve (regras ligadas, recusas para mostrar)."""
+    po = (cfg.get("aceite") or {}).get("po", cfg["humanos"])
+    ativas: dict = {}
+    recusas: list[str] = []
+    for c in sorted(comentarios, key=lambda c: int(c["id"])):
+        m = RE_DELEGACAO.match(c.get("texto") or "")
+        if not m:
+            continue
+        url = c.get("url", "")
+        if c.get("autor") not in po or c.get("associacao") not in ASSOCIACOES_OK:
+            recusas.append(f"{url}: só o dono do produto (aceite.po do config.json) liga ou desliga regra automática")
+            continue
+        if c.get("atualizado_em") and c.get("criado_em") and _iso(c["atualizado_em"]) != _iso(c["criado_em"]):
+            recusas.append(f"{url}: comentário editado depois de criado não vale; escreva um comentário novo")
+            continue
+        portao = APELIDOS_PORTAO.get(m.group(2).lower(), m.group(2).lower())
+        if portao not in PORTOES:
+            recusas.append(f"{url}: regra desconhecida '{m.group(2)[:40]}'. As regras são: " + ", ".join(PORTOES))
+            continue
+        if m.group(1) == "delegar":
+            ativas[portao] = {"autor": c["autor"], "url": url, "em": c.get("criado_em")}
+        else:
+            ativas.pop(portao, None)
+    return ativas, recusas
+
+
+def registrar_delegacoes(tarefa_dir: str, cfg: dict, comentarios: list[dict]) -> str:
+    """Grava no registro da tarefa as regras automáticas em vigor, quando mudam. Devolve o aviso para a issue da tarefa
+    (vazio se nada mudou)."""
+    ativas, recusas = delegacoes_da_issue(cfg, comentarios)
+    st = estado(tarefa_dir, cfg)
+    txt = ""
+    if ativas != st.delegacoes:
+        Registro(tarefa_dir).anexar("DELEGACOES", {"ativas": ativas})
+        if ativas:
+            txt = ("**Spec2Run Light:** regras automáticas em vigor nesta tarefa (ligadas pelo dono do produto na issue de "
+                   "configuração):\n" + "\n".join(f"- `{k}`: {PORTOES[k]} (ligada por @{v['autor']}: {v['url']})"
+                                                  for k, v in sorted(ativas.items())))
+        else:
+            txt = "**Spec2Run Light:** nenhuma regra automática em vigor nesta tarefa; toda decisão volta a ser sua."
+    if recusas:
+        txt += ("\n\n" if txt else "") + "**Comandos da issue de configuração que não valeram:**\n" + "\n".join(f"- {r}" for r in recusas[:10])
+    return txt
+
+
+# Chaves cujo valor a regra testes-dados aceita trocar: usuário, senha, porta e fuso horário.
+_RX_CHAVE_DADO_TESTE = re.compile(
+    r"(?i)([A-Za-z_.]*?(?:user(?:name)?|password|passwd|pwd|port|ports|tz|timezone|time_zone)[A-Za-z_]*[\"']?\s*(?:[:=]|\()\s*)"
+    r"(\"[^\"]*\"|'[^']*'|`[^`$]*`|[\w.:/+-]+)")
+MAX_LINHAS_DADO_TESTE = 20
+
+
+def _normalizar_dado_teste(linha: str) -> str:
+    return _RX_CHAVE_DADO_TESTE.sub(lambda m: m.group(1) + "<valor>", linha)
+
+
+def so_dados_de_teste(diff_u0: str) -> tuple[bool, str]:
+    """A correção de teste muda só valores de usuário, senha, porta ou fuso? Confere linha a linha: cada linha removida
+    tem uma acrescentada que é igual a ela depois de trocar esses valores por <valor>. Função pura."""
+    removidas: list[str] = []
+    acrescentadas: list[str] = []
+    pares = 0
+
+    def fechar() -> str | None:
+        nonlocal pares
+        if len(removidas) != len(acrescentadas):
+            return "a correção acrescenta ou remove linhas"
+        for a, b in zip(removidas, acrescentadas):
+            if a == b or _normalizar_dado_teste(a) != _normalizar_dado_teste(b):
+                return f"a linha muda mais do que usuário, senha, porta ou fuso: {b.strip()[:120]}"
+        pares += len(removidas)
+        removidas.clear()
+        acrescentadas.clear()
+        return None
+
+    for ln in diff_u0.splitlines():
+        if ln.startswith(("diff --git", "index ", "--- ", "+++ ")):
+            continue
+        if ln.startswith(("new file", "deleted file", "rename ", "similarity ", "old mode", "new mode", "Binary")):
+            return False, "a correção cria, apaga, renomeia ou muda arquivo binário de teste"
+        if ln.startswith("@@"):
+            erro = fechar()
+            if erro:
+                return False, erro
+        elif ln.startswith("-"):
+            removidas.append(ln[1:])
+        elif ln.startswith("+"):
+            acrescentadas.append(ln[1:])
+    erro = fechar()
+    if erro:
+        return False, erro
+    if not pares:
+        return False, "nenhuma linha de teste mudou"
+    if pares > MAX_LINHAS_DADO_TESTE:
+        return False, f"{pares} linhas mudaram (a regra automática aceita até {MAX_LINHAS_DADO_TESTE})"
+    return True, f"{pares} linha(s) mudaram só em usuário, senha, porta ou fuso"
+
+
+def correcao_automatica_de_testes(repo: str, tarefa_dir: str, cfg: dict, st: "Estado", th: str, commit_atual: str) -> dict | None:
+    """DL-105 (regra testes-dados): se o PO ligou a regra e os testes aprovados mudaram só em usuário, senha, porta ou
+    fuso, devolve a decisão TESTES_CORRIGIDOS automática a registrar; senão None (o PO decide, como antes).
+    Base da comparação: o commit da última evidência cujos testes são os aprovados. Sem ela, não decide sozinho."""
+    if "testes-dados" not in st.delegacoes:
+        return None
+    base = next((e["dados"]["commit"] for e in reversed(Registro(tarefa_dir).eventos())
+                 if e["evento"] == "EVIDENCIA" and e["dados"].get("testes_hash") == st.testes_hash and e["dados"].get("commit")), None)
+    if not base:
+        return None
+    globs = list(cfg["testes"]["globs"]) + list(cfg["testes"].get("config_protegida", []))
+    p = subprocess.run(["git", "diff", "--name-only", "--no-renames", base, commit_atual], cwd=repo, capture_output=True, text=True)
+    if p.returncode != 0:
+        return None
+    arquivos = [a for a in p.stdout.splitlines() if a and casa(a, globs)]
+    if not arquivos:
+        return None
+    p = subprocess.run(["git", "diff", "-U0", "--no-renames", "--no-color", base, commit_atual, "--", *arquivos],
+                       cwd=repo, capture_output=True, text=True)
+    if p.returncode != 0:
+        return None
+    ok, motivo = so_dados_de_teste(p.stdout)
+    if not ok:
+        return None
+    dlg = st.delegacoes["testes-dados"]
+    return {"autor": "regra automática testes-dados", "acao": "TESTES_CORRIGIDOS", "automatica": True,
+            "hash": th, "hash_anterior": st.testes_hash, "commit": commit_atual, "commit_base": base,
+            "arquivos": arquivos[:20], "delegada_por": dlg.get("autor"), "delegacao": dlg.get("url"),
+            "motivo": f"{motivo} ({', '.join(arquivos[:5])}); regra automática ligada por @{dlg.get('autor')} (DL-105)",
+            "risco": "MODERADO: teste aprovado foi alterado depois do início do código",
+            "autoridade": "regra automática ligada pelo PO (DL-105)"}
+
+
 def registrar_evidencia(repo: str, tarefa_dir: str, ev: dict, cfg: dict, commit_atual: str) -> dict:
     """Roda no job com token de escrita. Reavalia tudo; não confia no job anterior."""
     st = estado(tarefa_dir, cfg)
@@ -2045,8 +2197,13 @@ def registrar_evidencia(repo: str, tarefa_dir: str, ev: dict, cfg: dict, commit_
         dados["testes_total"] = (_numero(t["regex_falhas"], p["saida_final"]) or 0) + \
                                 (_numero(t["regex_aprovados"], p["saida_final"]) or 0)
     elif th != st.testes_hash:
-        ok = False
-        problemas.append("arquivos de teste ou configuração de teste mudaram depois do RED")
+        auto = correcao_automatica_de_testes(repo, tarefa_dir, cfg, st, th, commit_atual)
+        if auto is None:
+            ok = False
+            problemas.append("arquivos de teste ou configuração de teste mudaram depois do RED")
+        else:
+            Registro(tarefa_dir).anexar("DECISAO", auto)
+            dados["testes_corrigidos_automatico"] = True
     so_mutacao = False
     if ev["etapa"] == "GREEN" and not ok and problemas and all(x.startswith("MUTACAO") for x in problemas) \
             and not any(p["codigo_saida"] != 0 and p["nome"] != "MUTACAO" and not p.get("formato") for p in ev["passos"]):
@@ -2063,6 +2220,8 @@ def registrar_evidencia(repo: str, tarefa_dir: str, ev: dict, cfg: dict, commit_
             if antes + 1 >= n:
                 ok = True
                 dados["mutacao_abaixo"] = {"tentativas": antes + 1, "problemas": problemas[:3]}
+                if mut:
+                    dados["mutacao_abaixo"]["mutacao"] = mut   # DL-105: a regra automática confere a distância da meta
                 problemas = []
             elif mut and mut.get("percentual") is not None and mut.get("minimo") is not None and \
                     mut["minimo"] - mut["percentual"] <= float((cfg.get("limites") or {}).get("mutacao_margem_ciclo_testes", 2)):

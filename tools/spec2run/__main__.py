@@ -740,6 +740,20 @@ def cmd_painel_tarefa(args):
         f.write(texto_painel_tarefa(nx, st, cfg, d) + "\n")
 
 
+def cmd_delegacoes(args):
+    """DL-105: lê os /s2r delegar|revogar da issue de configuração (JSON por linha, do gh api) e grava no registro da
+    tarefa as regras automáticas em vigor quando mudam. O aviso para a issue da tarefa vai para --mensagem-arquivo."""
+    cfg = core.carregar_config(args.repo)
+    _, d = _tarefa(args)
+    if not core.Registro(d).eventos():
+        return
+    linhas = [l for l in core.ler(args.arquivo).splitlines() if l.strip()] if os.path.isfile(args.arquivo) else []
+    txt = core.registrar_delegacoes(d, cfg, [json.loads(l) for l in linhas])
+    if args.mensagem_arquivo and txt:
+        with open(args.mensagem_arquivo, "w", encoding="utf-8") as f:
+            f.write(core.para_o_po(txt) + "\n")
+
+
 def cmd_decisao(args):
     cfg = core.carregar_config(args.repo)
     _, d = _tarefa(args)
@@ -901,6 +915,9 @@ def main(argv=None):
     p.add_argument("--saida")
     p.add_argument("--so-tarefa")
     novo("painel-tarefa", cmd_painel_tarefa).add_argument("--saida", required=True)
+    p = novo("delegacoes", cmd_delegacoes)
+    p.add_argument("--arquivo", required=True)
+    p.add_argument("--mensagem-arquivo")
     args = ap.parse_args(argv)
     try:
         args.f(args)
