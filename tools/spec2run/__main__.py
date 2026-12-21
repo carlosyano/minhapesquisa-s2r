@@ -247,6 +247,8 @@ def cmd_estado(args):
     nx, cfg_, st = _proxima(args)
     _, d = _tarefa(args)
     nx["fase"] = st.fase
+    if nx.get("tipo") == "AGENTE":
+        nx["espera_s"] = core.espera_fornecedor(st)   # DL-100: depois de instabilidade do fornecedor, espera antes de chamar
     if args.formato == "github":
         _saida_github({k: v for k, v in nx.items() if k != "feedback"})
         if args.mensagem_arquivo:
@@ -404,17 +406,19 @@ def cmd_aceitar_entrega(args):
                 core.Registro(d).anexar("TETO_ATINGIDO", {"papel": papel, **teto})
             print(f"revisão em partes parada pelo teto da tarefa: {teto['motivo']}")
             return
+    parte_com_erro = None
     try:
         if multi:
             for n, txt in saidas:
                 erro_cli, credencial = core.diagnosticar_saida_cli(txt)
                 if erro_cli:
-                    saida = txt
-                    raise core.ErroAgente(f"{papel} (parte {n} de {len(plano['partes'])}): {erro_cli}", credencial)
+                    saida, parte_com_erro = txt, n
+                    raise core.ErroAgente(f"{papel} (parte {n} de {len(plano['partes'])}): {erro_cli}", credencial,
+                                          core.categoria_falha_cli(txt))
         else:
             erro_cli, credencial = core.diagnosticar_saida_cli(saida)
             if erro_cli:
-                raise core.ErroAgente(f"{papel}: {erro_cli}", credencial)
+                raise core.ErroAgente(f"{papel}: {erro_cli}", credencial, core.categoria_falha_cli(saida))
         caminhos = core.checar_escopo(raw, papel, alvo, rel, cfg)
         if papel in ("BUILDER", "TEST_DESIGNER"):
             core.checar_marcadores(_git(args.repo, "diff", "--cached", "-U0", "--no-renames", "--no-color"), papel, cfg)
@@ -459,14 +463,23 @@ def cmd_aceitar_entrega(args):
         recusa = {"papel": papel, "alvo": alvo, "motivo": str(e)[:6000],
                   "credencial": bool(getattr(e, "credencial", False)),
                   "fornecedor": nx["fornecedor"], "tentativa": nx["tentativa"]}
+        categoria = getattr(e, "categoria", None) if isinstance(e, core.ErroAgente) else None
         if v14 and isinstance(e, core.ErroAgente) and core.eh_teto_gasto(saida or str(e)):
             recusa["teto"] = True   # o fornecedor disse que o crédito ou a cota acabou: sinal real de teto de gasto
+        elif categoria:
+            recusa["categoria"] = categoria   # DL-100: falha do fornecedor, não gasta tentativa nem chamada
+            volta = core.volta_em(saida or str(e))
+            if volta:
+                recusa["volta_em"] = volta
+        if "não alterou nada" in str(e) and saida:
+            recusa["resposta_agente"] = core.resposta_do_agente(saida)
         core.Registro(d).anexar("ENTREGA_RECUSADA", recusa)
         if v14:
+            erro_forn = bool(categoria or recusa.get("teto"))
             if multi:
-                _custos_partes(args.repo, d, cfg, nx, saidas, plano, tam)
+                _custos_partes(args.repo, d, cfg, nx, saidas, plano, tam, erro_parte=parte_com_erro if erro_forn else None)
             else:
-                _custo_e_teto(args.repo, d, cfg, nx, saida, tam)
+                _custo_e_teto(args.repo, d, cfg, nx, saida, tam, erro_fornecedor=erro_forn)
         print(f"entrega de {papel} recusada:\n{e}")
         sys.exit(3)
 
@@ -479,17 +492,21 @@ def _tamanhos(arquivo: str | None) -> dict:
         return {}
 
 
-def _custo_e_teto(repo: str, d: str, cfg: dict, nx: dict, saida: str | None, tamanhos: dict | None = None) -> None:
+def _custo_e_teto(repo: str, d: str, cfg: dict, nx: dict, saida: str | None, tamanhos: dict | None = None,
+                  erro_fornecedor: bool = False) -> None:
     """1.4: registra o custo que a CLI informa (None se não informa) e para a tarefa se o limite do
     ciclo foi atingido. Só mede o que a CLI informa: o resto é 'gasto não medido' no relatório."""
     usd = core.custo_da_saida(saida)
     reg = core.registro_de_custo(cfg, nx, usd, core.rodada_do_papel(d, nx["papel"], nx.get("alvo")), (tamanhos or {}).get("geral"),
                                  len(saida) if saida is not None else None)
+    if erro_fornecedor:
+        reg["erro_fornecedor"] = True   # DL-100: não conta no teto de chamadas
     core.Registro(d).anexar("CUSTO", reg)
     _checar_teto(repo, d, cfg, nx, reg["usd"])
 
 
-def _custos_partes(repo: str, d: str, cfg: dict, nx: dict, saidas: list[tuple[int, str]], plano: dict, tamanhos: dict | None = None, antes: bool = False) -> None:
+def _custos_partes(repo: str, d: str, cfg: dict, nx: dict, saidas: list[tuple[int, str]], plano: dict, tamanhos: dict | None = None,
+                   antes: bool = False, erro_parte: int | None = None) -> None:
     """Revisão em partes (DL-61): um evento CUSTO por chamada (cada parte conta como chamada no teto da tarefa), com
     o número da parte; depois confere os tetos uma vez. Cada parte a mais custa uma chamada, também para quem não informa US$."""
     ultimo = None
@@ -499,6 +516,8 @@ def _custos_partes(repo: str, d: str, cfg: dict, nx: dict, saidas: list[tuple[in
         reg = core.registro_de_custo(cfg, nx, usd, core.rodada_do_papel(d, nx["papel"], nx.get("alvo")) + (1 if antes else 0),
                                      ((tamanhos or {}).get("partes") or {}).get(str(n)), len(txt))
         reg.update({"parte": n, "partes": len(plano["partes"])})
+        if erro_parte is not None and n == erro_parte:
+            reg["erro_fornecedor"] = True   # DL-100: a parte que o fornecedor recusou não conta no teto de chamadas
         usd = reg["usd"]
         core.Registro(d).anexar("CUSTO", reg)
     _checar_teto(repo, d, cfg, nx, ultimo)
@@ -511,15 +530,14 @@ def _checar_teto(repo: str, d: str, cfg: dict, nx: dict, usd: float | None) -> N
         return
     # Teto por TAREFA (1.4, DL-60): protege uma tarefa em laço de consumir o ciclo inteiro. Chamadas valem para todo
     # fornecedor; dólares só onde a CLI informa o custo.
-    evs = [e["dados"] for e in core.Registro(d).eventos() if e["evento"] == "CUSTO"]
-    chamadas = len(evs)
+    chamadas = core.chamadas_contadas(d)
     max_ch = st.chamadas_max or (cfg.get("limites") or {}).get("chamadas_por_tarefa")
     if max_ch and chamadas >= max_ch:
         core.Registro(d).anexar("TETO_ATINGIDO", {"papel": papel, "escopo": "tarefa_chamadas", "chamadas": chamadas, "limite": max_ch,
                                                  "motivo": f"{chamadas} chamadas de IA nesta tarefa, limite de {max_ch}"})
         return
     lim_t = st.limite_tarefa_usd or (cfg.get("orcamento") or {}).get("limite_por_tarefa_usd")
-    gasto_t = round(sum(float(x["usd"]) for x in evs if x.get("usd") is not None), 4)
+    gasto_t = round(sum(float(x["usd"]) for x in (e["dados"] for e in core.Registro(d).eventos() if e["evento"] == "CUSTO") if x.get("usd") is not None), 4)
     if lim_t and gasto_t >= lim_t:
         core.Registro(d).anexar("TETO_ATINGIDO", {"papel": papel, "escopo": "tarefa_usd", "gasto": gasto_t, "limite": lim_t,
                                                  "motivo": f"gasto de US$ {gasto_t:.2f} nesta tarefa, limite de US$ {lim_t:.2f}"})

@@ -97,9 +97,10 @@ class ErroFL(Exception):
 
 class ErroAgente(ErroFL):
     """A CLI do agente falhou (não é a entrega que errou). credencial=True: chave, acesso ou crédito."""
-    def __init__(self, msg: str, credencial: bool = False):
+    def __init__(self, msg: str, credencial: bool = False, categoria: str | None = None):
         super().__init__(msg)
         self.credencial = credencial
+        self.categoria = categoria   # DL-100: "credencial", "limite_uso" ou "instavel" (falha do fornecedor, não da entrega)
 
 
 _RX_CREDENCIAL = re.compile(
@@ -149,6 +150,76 @@ def diagnosticar_saida_cli(texto: str | None) -> tuple[str | None, bool]:
     else:
         causa = "o provedor de IA recusou a chave ou o acesso. Confira a chave configurada para este papel"
     return f"{causa}. Resposta do provedor: {resto}", True
+
+
+# DL-100: falha do fornecedor não é falha da entrega. Lista fechada de mensagens (cada uma com teste); o que não casar
+# continua sendo falha comum, que gasta tentativa.
+_RX_LIMITE_USO = re.compile(
+    r"usage limits?|rate[ _-]?limit|too many requests|regain access|\bHTTP 429\b|api_error_status\D{0,3}429|"
+    r"credit balance|insufficient[ _](?:balance|quota|credit|funds)|quota exceeded|exceeded.{0,30}quota|"
+    r"spend(?:ing)? limit|payment required|HTTP 402|out of credit|saldo insuficiente", re.I)
+_RX_INSTAVEL = re.compile(
+    r"overloaded|internal server error|service unavailable|bad gateway|gateway time-?out|"
+    r"\bHTTP 5(?:00|02|03|04|29)\b|api_error_status\D{0,3}5(?:00|02|03|04|29)", re.I)
+_RX_CHAVE_INVALIDA = re.compile(
+    r"invalid[ _-]?(?:x-)?api[ _-]?key|authentication[_ ]error|unauthori[sz]ed|incorrect api key|\bHTTP 40[13]\b|"
+    r"permission[_ ]error|access denied|forbidden", re.I)
+_RX_VOLTA_EM = re.compile(r"regain access on (\d{4}-\d{2}-\d{2})(?: at (\d{2}:\d{2}) UTC)?", re.I)
+
+
+def categoria_falha_cli(texto: str | None) -> str | None:
+    """DL-100: classifica o erro que a CLI do agente devolveu. Só olha erro declarado pela CLI (o mesmo critério de
+    diagnosticar_saida_cli). "credencial": chave ou acesso recusados; "limite_uso": limite de uso, de gasto ou de taxa
+    do fornecedor (inclui o HTTP 400 "specified API usage limits" da Anthropic); "instavel": fornecedor fora do ar ou
+    sobrecarregado. None: não é falha do fornecedor (gasta tentativa como sempre)."""
+    erro, _ = diagnosticar_saida_cli(texto)
+    if not erro:
+        return None
+    if _RX_LIMITE_USO.search(erro):
+        return "limite_uso"
+    if _RX_CHAVE_INVALIDA.search(erro) or re.search(r"\(HTTP 40[13]\)", erro):
+        return "credencial"
+    if _RX_INSTAVEL.search(erro) or re.search(r"\(HTTP 5(?:00|02|03|04|29)\)", erro):
+        return "instavel"
+    if _RX_CREDENCIAL.search(erro):
+        return "credencial"
+    return None
+
+
+def volta_em(texto: str | None) -> str | None:
+    """Data e hora (UTC) em que o fornecedor diz que o acesso volta, se a mensagem disser. Ex.: '2027-01-01 00:00 UTC'."""
+    m = _RX_VOLTA_EM.search(texto or "")
+    if not m:
+        return None
+    return f"{m.group(1)} {m.group(2) or '00:00'} UTC"
+
+
+_PAUSA_FORNECEDOR = {
+    "credencial": ("o fornecedor de IA recusou a chave de API (chave vencida, apagada ou errada)",
+                   "Grave a chave nova no ambiente do papel (comando abaixo) e comente /s2r retomar"),
+    "limite_uso": ("o fornecedor de IA recusou por limite de uso ou de gasto da conta",
+                   "Aumente o limite no console do fornecedor, ou espere a data em que ele libera, e comente /s2r retomar"),
+    "instavel": ("o fornecedor de IA estava fora do ar ou sobrecarregado",
+                 "Comente /s2r retomar para tentar de novo"),
+}
+
+
+def espera_fornecedor(st: "Estado") -> int:
+    """Segundos de espera antes de chamar o agente de novo depois de instabilidade do fornecedor (DL-100): 60, depois 120."""
+    return min(300, 60 * 2 ** (st.instaveis - 1)) if st.instaveis > 0 else 0
+
+
+def mensagem_pausa_fornecedor(papel: str, categoria: str, motivo: str, volta: str | None, ambiente: str | None) -> str:
+    """Texto ao PO quando a tarefa pausa por falha do fornecedor (DL-100). Gerado por código."""
+    causa, acao = _PAUSA_FORNECEDOR.get(categoria, _PAUSA_FORNECEDOR["instavel"])
+    txt = f"{papel} não rodou: {causa}. Esta falha não gastou tentativa nem chamada da tarefa"
+    if volta:
+        txt += f". O fornecedor informou que o acesso volta em {volta}"
+    txt += f". {acao}"
+    if categoria == "credencial" and ambiente:
+        txt += (f". No PowerShell: gh secret set AGENT_API_KEY --env {ambiente} --repo <dono>/<repositório> "
+                "(o gh pede a chave sem mostrá-la na tela)")
+    return txt + f". Resposta do fornecedor: {ocultar_segredos(motivo, 400)}"
 
 
 # ----------------------------------------------------------------------------- utilidades
@@ -908,6 +979,8 @@ class Estado:
     leituras_completas: int = 0                         # rodadas do REVIEWER que leram o diff inteiro
     dividir: bool = False                               # a tarefa foi encerrada com /s2r dividir
     invalidacoes: int = 0                    # 2.0: vezes em que a prévia foi refeita porque o código mudou
+    instaveis: int = 0                       # DL-100: falhas seguidas por instabilidade do fornecedor (o robô tenta de novo)
+    pausa_fornecedor: dict | None = None     # DL-100: tarefa pausada por falha do fornecedor {papel, categoria, volta_em}
 
     def proxima(self) -> dict:
         if self.fase in ("CANCELADA",):
@@ -997,7 +1070,25 @@ def _registrar_falha(st: "Estado", origem: str, impressao: str, ids: list[str], 
         st.bloqueio = "o robô repetiu o mesmo erro em duas tentativas seguidas"
 
 
-_ETAPA_ORIGEM = {"GREEN": "as verificações automáticas (compilação, testes, segurança)", "REVISAO": "a revisão do código"}
+_ETAPA_ORIGEM = {"GREEN": "as verificações automáticas (compilação, testes, segurança)", "REVISAO": "a revisão do código",
+                 "SEM_MUDANCA": "a entrega do construtor"}
+
+
+def resposta_do_agente(saida: str | None, limite: int = 600) -> str:
+    """Fim do que o agente respondeu (campo result do Claude Code; texto puro nas outras CLIs), sem segredos."""
+    if not saida:
+        return ""
+    txt = saida
+    try:
+        j = json.loads(saida)
+        if isinstance(j, list):
+            j = next((x for x in reversed(j) if isinstance(x, dict) and "result" in x), None)
+        if isinstance(j, dict) and isinstance(j.get("result"), str):
+            txt = j["result"]
+    except json.JSONDecodeError:
+        pass
+    txt = re.sub(r"\x1b\[[0-9;]*m", "", txt)
+    return ocultar_segredos(txt[-(limite * 2):], limite)
 
 
 def mensagem_esgotamento(st: "Estado") -> str:
@@ -1167,16 +1258,32 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 st.ultimo_erro = d["motivo"]
                 if d.get("teto") and st.fluxo == "1.4":
                     st.teto = {"papel": d["papel"], "motivo": d["motivo"][:400], "escopo": "ciclo"}
+                elif d.get("categoria") in _PAUSA_FORNECEDOR:
+                    # DL-100: falha do fornecedor não gasta tentativa. Instabilidade passageira: o robô tenta de novo sozinho
+                    # até limites.retentativas_fornecedor_instavel vezes seguidas; o resto pausa e pede /s2r retomar.
+                    st.instaveis = st.instaveis + 1 if d["categoria"] == "instavel" else 0
+                    maximo = int((cfg.get("limites") or {}).get("retentativas_fornecedor_instavel", 2))
+                    if d["categoria"] != "instavel" or st.instaveis > maximo:
+                        amb = ((cfg.get("papeis") or {}).get(d["papel"]) or {}).get("ambiente")
+                        st.bloqueio = mensagem_pausa_fornecedor(d["papel"], d["categoria"], d["motivo"], d.get("volta_em"), amb)
+                        st.pausa_fornecedor = {"papel": d["papel"], "categoria": d["categoria"], "volta_em": d.get("volta_em")}
                 elif d.get("credencial"):
                     # Falha de chave, acesso ou crédito não é culpa do papel: não gasta tentativa.
                     st.bloqueio = (f"{d['papel']} não rodou por problema de credencial ou crédito "
                                    f"(esta falha não gastou tentativa). {d['motivo']}")
                 else:
                     st.tentativas[d["papel"]] += 1
+                    if d["papel"] == "BUILDER" and "não alterou nada" in d["motivo"]:
+                        # F4: devolveu sem mudar nada. A 2ª vez seguida com o mesmo pedido para a tarefa (DL-84), e a
+                        # mensagem ao PO mostra o que o agente respondeu.
+                        imp, _ = impressao_erro("sem_mudanca")   # duas devoluções seguidas sem mudança são o mesmo erro
+                        resp = d.get("resposta_agente") or "sem resposta registrada"
+                        _registrar_falha(st, "SEM_MUDANCA", imp, [], f"devolveu sem alterar nenhum arquivo. Resposta: {resp}", cfg)
                     st.feedback = "Sua entrega anterior foi recusada pela máquina:\n" + d["motivo"]
             elif t == "ENTREGA_ACEITA":
                 p = d["papel"]
                 st.feedback = None
+                st.instaveis, st.pausa_fornecedor = 0, None
                 if p == "SPECIFIER":
                     avancar("NOVA", "SPEC")
                     st.nivel, st.dados, st.must_ia = d["nivel"], d["dados"], d.get("must_ia", [])
@@ -1385,6 +1492,7 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     st.feedback = f"O PO corrigiu os testes aprovados ({d['motivo']}). Não os altere; ajuste só o código."
                 elif acao == "RETOMAR":
                     st.bloqueio, st.tentativas, st.teto = None, Counter(), None
+                    st.instaveis, st.pausa_fornecedor = 0, None
                     st.falhas, st.esgotamento, st.leituras_completas = [], None, 0
                 elif acao == "DIVIDIR":
                     st.fase, st.dividir = "CANCELADA", True
@@ -2774,7 +2882,13 @@ def chamadas_livres(cfg: dict, st: "Estado", tarefa_dir: str) -> int | None:
     mx = st.chamadas_max or (cfg.get("limites") or {}).get("chamadas_por_tarefa")
     if not mx:
         return None
-    return max(0, int(mx) - sum(1 for e in Registro(tarefa_dir).eventos() if e["evento"] == "CUSTO"))
+    return max(0, int(mx) - chamadas_contadas(tarefa_dir))
+
+
+def chamadas_contadas(tarefa_dir: str) -> int:
+    """Chamadas de IA que contam no teto da tarefa. A chamada que o fornecedor recusou (chave, limite de uso, fora do ar)
+    não conta (DL-100); o dólar dela, se houve, continua no gasto."""
+    return sum(1 for e in Registro(tarefa_dir).eventos() if e["evento"] == "CUSTO" and not e["dados"].get("erro_fornecedor"))
 
 
 def gasto_da_tarefa(tarefa_dir: str) -> float:
