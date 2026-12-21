@@ -5,9 +5,32 @@
 import { CAMPOS_RN050, CODIGOS_RESERVADOS, padronizar, semColisao, type CampoPadrao } from './campos-padrao.js';
 import { OPCOES_SIM_NAO, type OpcaoEntrada, type PerguntaEntrada } from './formularios.js';
 
-export const TIPOS_PERGUNTA = ['escolha_unica', 'multipla_escolha', 'escala', 'matriz', 'numero', 'data', 'sim_nao', 'cpf', 'texto_curto', 'texto_livre'] as const;
-export const CAMPOS_LIDOS = ['nome', 'data_nascimento', 'cpf', 'data_aplicacao', 'local_aplicacao', 'endereco', 'aplicador'] as const;
-export type CampoLido = (typeof CAMPOS_LIDOS)[number];
+const TIPOS_PERGUNTA_DEF = {
+  escolha_unica: null,
+  multipla_escolha: null,
+  escala: null,
+  matriz: null,
+  numero: null,
+  data: null,
+  sim_nao: null,
+  cpf: null,
+  texto_curto: null,
+  texto_livre: null,
+} as const;
+export type TipoPergunta = keyof typeof TIPOS_PERGUNTA_DEF;
+export const TIPOS_PERGUNTA: readonly TipoPergunta[] = Object.keys(TIPOS_PERGUNTA_DEF) as TipoPergunta[];
+
+const CAMPOS_LIDOS_DEF = {
+  nome: null,
+  data_nascimento: null,
+  cpf: null,
+  data_aplicacao: null,
+  local_aplicacao: null,
+  endereco: null,
+  aplicador: null,
+} as const;
+export type CampoLido = keyof typeof CAMPOS_LIDOS_DEF;
+export const CAMPOS_LIDOS: readonly CampoLido[] = Object.keys(CAMPOS_LIDOS_DEF) as CampoLido[];
 
 /** Uma pergunta como o extrator a devolve: só o que está impresso (RN-049). */
 export interface PerguntaLida {
@@ -207,14 +230,12 @@ function ajustar(q: PerguntaLida, pagina: number, posicao: number, avisar: (m: M
       linhas = [];
       opcoes = [];
     }
-  } else if (tipo === 'escala') {
+  } else if (tipo === 'escala' || tipo === 'numero') {
     faixa = faixaValida(q.faixa);
-    if (!faixa) {
+    if (tipo === 'escala' && !faixa) {
       avisar('tipo_incerto');
       tipo = 'numero';
     }
-  } else if (tipo === 'numero') {
-    faixa = faixaValida(q.faixa);
   }
   return {
     pagina,
@@ -354,13 +375,14 @@ function lerPaginas(paginas: readonly (readonly PerguntaLida[])[], papelAntigo: 
       const c = q.campo_padrao ?? null;
       if (c && !reconhecidas.has(c)) {
         reconhecidas.set(c, q);
-        if (papelAntigo && c !== 'endereco' && c !== 'aplicador') {
+        const dec149 = c === 'endereco' || c === 'aplicador';
+        if (dec149) {
+          const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || CAMPOS_DEC149[c].enunciado;
+          comuns.push({ pagina, posicao, enunciado, tipo: 'texto_curto', opcoes: [], linhas: [], faixa: null, campo: CAMPOS_DEC149[c] });
+        } else if (papelAntigo) {
           const campo = campoDe(c);
           const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || campo.enunciado;
           comuns.push({ pagina, posicao, enunciado, tipo: campo.tipo, opcoes: [], linhas: [], faixa: null, campo });
-        } else if (c === 'endereco' || c === 'aplicador') {
-          const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || CAMPOS_DEC149[c].enunciado;
-          comuns.push({ pagina, posicao, enunciado, tipo: 'texto_curto', opcoes: [], linhas: [], faixa: null, campo: CAMPOS_DEC149[c] });
         }
         return;
       }
