@@ -275,7 +275,7 @@
   "tentativas_por_papel": 3, "retentativas_fornecedor_instavel": 2,
   "timeout_comando_s": 900,
   "mitigacoes": 3,
-  "mutacao_tentativas": 3,
+  "mutacao_tentativas": 3, "mutacao_margem_ciclo_testes": 2,
   "chamadas_por_tarefa": 40,
   "diff_max_caracteres": 40000,
   "arquivos_max_por_tarefa": 6,
