@@ -149,6 +149,23 @@ jobs:
           if [ -s "$RUNNER_TEMP/revalidar.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/revalidar.md"; fi
           git add ".spec2run/tarefas/$TAREFA" 2>/dev/null || true
           git diff --cached --quiet || git commit -q -m "s2r(#$TAREFA): prévia invalidada (o código mudou)"
+      - name: Regras automáticas ligadas pelo dono do produto na issue de configuração (DL-105)
+        working-directory: repo
+        run: |
+          # A issue de configuração é a issue aberta com o rótulo s2r-config (a de número menor, se houver mais de uma).
+          # Sem ela, nenhuma regra automática vale. Falha de leitura nunca derruba a execução: vale o que já estava registrado.
+          : > "$RUNNER_TEMP/delegacoes.jsonl"
+          CFG=$(gh issue list --repo "$GITHUB_REPOSITORY" --label s2r-config --state open --json number --jq 'map(.number) | min // empty' 2>/dev/null || true)
+          if [[ "$CFG" =~ ^[0-9]{1,9}$ ]]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$CFG/comments" \
+              --jq '.[] | select(.body | test("^/s2r[ \t]+(delegar|revogar)")) | {id, autor: .user.login, associacao: .author_association, texto: .body, url: .html_url, criado_em: .created_at, atualizado_em: .updated_at} | tojson' \
+              > "$RUNNER_TEMP/delegacoes.jsonl" || exit 0
+          fi
+          python -P -m spec2run delegacoes --repo . --tarefa "$TAREFA" --arquivo "$RUNNER_TEMP/delegacoes.jsonl" \
+            --mensagem-arquivo "$RUNNER_TEMP/delegacoes.md" || echo "aviso: regras automáticas não lidas; vale o que já estava registrado"
+          if [ -s "$RUNNER_TEMP/delegacoes.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/delegacoes.md" || true; fi
+          git add ".spec2run/tarefas/$TAREFA" 2>/dev/null || true
+          git diff --cached --quiet || git commit -q -m "s2r(#$TAREFA): regras automáticas em vigor"
       - name: Comandos /s2r da issue ainda não aplicados (em qualquer disparo)
         working-directory: repo
         run: |

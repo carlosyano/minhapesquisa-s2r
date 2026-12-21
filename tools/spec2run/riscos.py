@@ -318,8 +318,10 @@ def coletar_contexto(repo: str, tarefa_dir: str, cfg: dict, st: "core.Estado", b
     ctx["mitigacao_nao_eficaz"] = list(st.seguir_chaves)
     ctx["testes_antigos_alterados"] = sorted(st.testes_modificados)
     # DL-92: cada /s2r testes-corrigidos vira um risco moderado já aceito (o comando é o aceite, com o motivo do PO)
-    ctx["testes_corrigidos"] = [{"nome": e["dados"].get("autor"), "motivo": e["dados"].get("motivo", ""), "quando": e["em"]}
+    ctx["testes_corrigidos"] = [{"nome": e["dados"].get("autor"), "motivo": e["dados"].get("motivo", ""), "quando": e["em"],
+                                 "automatica": bool(e["dados"].get("automatica"))}
                                 for e in evs if e["evento"] == "DECISAO" and e["dados"].get("acao") == "TESTES_CORRIGIDOS"]
+    ctx["delegacoes"] = dict(st.delegacoes)   # DL-105: regras automáticas ligadas pelo PO
     return ctx
 
 
@@ -363,7 +365,8 @@ def classificar(ctx: dict, cfg: dict) -> list[dict]:
     for n, tc in enumerate(ctx.get("testes_corrigidos") or [], 1):
         add("B_TESTE_CORRIGIDO", f"correção {n} de {len(ctx['testes_corrigidos'])}: {tc['motivo'][:300]} (PO: {tc['nome']})",
             chave=f"B_TESTE_CORRIGIDO:{n:02d}")
-        out[-1]["aceite_previo"] = {"nome": tc["nome"], "justificativa": tc["motivo"][:2000], "quando": tc["quando"]}
+        out[-1]["aceite_previo"] = {"nome": tc["nome"], "justificativa": tc["motivo"][:2000], "quando": tc["quando"],
+                                    "automatica": tc.get("automatica", False)}
     for nome in ctx.get("testes_antigos_alterados") or []:
         add("B_TESTE_ANTIGO_ALTERADO", f"teste: {nome}", chave=f"B_TESTE_ANTIGO_ALTERADO:{nome}")
     # ---- medições (severidade)
@@ -399,7 +402,17 @@ def classificar(ctx: dict, cfg: dict) -> list[dict]:
         add("B_EXCECAO_DIVERSIDADE", f"{' e '.join(par)} no mesmo fornecedor, por exceção registrada no config.json",
             chave="B_EXCECAO_DIVERSIDADE:" + "+".join(sorted(par)))
     if ctx.get("mutacao_abaixo"):
-        add("B_MUTACAO_ABAIXO", f"abaixo da meta depois de {ctx['mutacao_abaixo'].get('tentativas')} tentativas")
+        mut = ctx["mutacao_abaixo"].get("mutacao") or {}
+        add("B_MUTACAO_ABAIXO", f"abaixo da meta depois de {ctx['mutacao_abaixo'].get('tentativas')} tentativas"
+            + (f" ({mut['percentual']}%, meta {mut['minimo']}%)" if mut.get("percentual") is not None and mut.get("minimo") is not None else ""))
+        dlg = (ctx.get("delegacoes") or {}).get("mutacao-1-ponto")
+        if dlg and mut.get("percentual") is not None and mut.get("minimo") is not None \
+                and 0 <= float(mut["minimo"]) - float(mut["percentual"]) <= 1.0:
+            # DL-105: regra automática ligada pelo PO; o risco continua na lista, já aceito, com o motivo padrão
+            out[-1]["aceite_previo"] = {
+                "nome": "regra automática mutacao-1-ponto", "quando": dlg.get("em"), "automatica": True,
+                "justificativa": (f"mutação {mut['percentual']}% com meta {mut['minimo']}%: até 1 ponto abaixo; aceito pela regra "
+                                  f"automática ligada por @{dlg.get('autor')} ({dlg.get('url')})")}
     if ctx.get("planos_pessoais"):
         add("B_PLANO_PESSOAL", "papéis com plano pessoal: " + ", ".join(ctx["planos_pessoais"]), len(ctx["planos_pessoais"]))
     rev = ctx.get("revisao") or {}
@@ -626,11 +639,17 @@ def mensagem_riscos(tarefa_dir: str, st: "core.Estado") -> str:
     c = os.path.join(tarefa_dir, "relatorio-riscos.md")
     rel = ler(c)[:30000] if os.path.exists(c) else "(o RISK_REPORTER não entregou relatório)"
     pend = [i for i in st.riscos_itens if i["chave"] not in st.aceitos]
-    aceitos = [i["id"] for i in st.riscos_itens if i["chave"] in st.aceitos]
+    aceitos = [i["id"] for i in st.riscos_itens if i["chave"] in st.aceitos and not st.aceitos[i["chave"]].get("automatica")]
+    automaticos = [i for i in st.riscos_itens if i["chave"] in st.aceitos and st.aceitos[i["chave"]].get("automatica")]
     tabela = ["| Id | Gravidade | O que é | Evidência (da máquina) |", "|---|---|---|---|"]
     tabela += [f"| {i['id']} | {NOME_GRAVIDADE.get(i['nivel'], i['nivel'])} | {i['titulo']} | {i['evidencia']} |" for i in pend]
     if not pend:
         tabela.append("| (nenhum) | | | |")
     ja = ("\n\n**Já aceitos por você (saem da lista):** " + ", ".join(aceitos)) if aceitos else ""
+    if automaticos:
+        # DL-105: recibo de cada aceite feito pela regra automática que o PO ligou
+        ja += ("\n\n**Aceitos pela regra automática que você ligou (saem da lista; para desligar, comente /s2r revogar <regra> "
+               "na issue de configuração):**\n" + "\n".join(f"- {i['id']} ({i['titulo']}): {st.aceitos[i['chave']].get('justificativa') or ''}"
+                                                       for i in automaticos))
     return ("\n\n**Riscos que faltam decidir (lista montada e classificada por código, não pela IA):**\n\n" + "\n".join(tabela) + ja + "\n\n" + core.LEGENDA_RISCO
             + "\n\n**Relatório em linguagem simples (escrito pela IA; a lista acima prevalece):**\n\n" + rel)
