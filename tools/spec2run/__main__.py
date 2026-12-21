@@ -129,6 +129,10 @@ def proximos_comandos(nx: dict, st: core.Estado) -> str:
         if st.exige_chg:
             return "/s2r aceitar-itens\n\nSe não quer esses itens:\n/s2r rejeitar spec <o que mudar>"
         return "/s2r aprovar\n\nSe não concordar:\n/s2r rejeitar spec <o que mudar>"
+    if g == "NORMATIVA":
+        return "/s2r aprovar normativa\n\nSe não concordar:\n/s2r rejeitar normativa <o que corrigir>"
+    if g == "NORMATIVA_ESPERA":
+        return ""
     if g == "TESTES":
         return "/s2r aprovar testes"
     if g == "L4":
@@ -756,6 +760,52 @@ def cmd_delegacoes(args):
             f.write(core.para_o_po(txt) + "\n")
 
 
+def cmd_normativa_arquivos(args):
+    """DL-108: lista (um por linha) os arquivos normativos que a branch da tarefa mudou em relação à main."""
+    cfg = core.carregar_config(args.repo)
+    if args.conferir:
+        # o que vai no commit do pedido normativo (inclusive o que o gerador de registros refez) só pode ser normativo
+        globs = list(core.normativa_cfg(cfg).get("arquivos") or [])
+        fora = [a for a in core.ler(args.conferir).splitlines() if a.strip() and not core.casa(a, globs)]
+        if fora:
+            raise ErroFL("o pedido normativo teria arquivo fora da lista normativa: " + ", ".join(fora[:10]))
+        return
+    _, d = _tarefa(args)
+    st = core.estado(d, cfg)
+    if st.fase != "NORMATIVA_PR":
+        raise ErroFL(f"não é hora de abrir o pedido de mesclagem normativo (fase {st.fase})")
+    aprov = next((e["dados"] for e in reversed(core.Registro(d).eventos())
+                  if e["evento"] == "DECISAO" and e["dados"].get("gate") == "NORMATIVA" and e["dados"].get("acao") == "APROVAR"), {})
+    arqs = core.arquivos_normativos_alterados(args.repo, cfg, args.base)
+    if not arqs or arqs != sorted(aprov.get("arquivos") or []):
+        raise ErroFL("os arquivos normativos mudaram depois da sua aprovação (ou não há nenhum): comente /s2r rejeitar normativa <motivo>")
+    print("\n".join(arqs))
+
+
+def cmd_registrar_normativa_pr(args):
+    cfg = core.carregar_config(args.repo)
+    _, d = _tarefa(args)
+    if args.falha:
+        core.Registro(d).anexar("NORMATIVA_PR_FALHOU", {"motivo": args.falha[:500]})
+        return
+    if not re.fullmatch(r"\d{1,9}", args.numero or "") or not re.fullmatch(r"https://[A-Za-z0-9./_-]{1,300}", args.url or ""):
+        raise ErroFL("número ou endereço do pedido de mesclagem inválido")
+    arqs = [a for a in core.ler(args.arquivos).splitlines() if a.strip()] if args.arquivos else []
+    core.Registro(d).anexar("NORMATIVA_PR_ABERTO", {"numero": int(args.numero), "url": args.url,
+                                                    "branch": f"s2r/normativa-{args.tarefa}", "arquivos": arqs})
+
+
+def cmd_conferir_normativa(args):
+    cfg = core.carregar_config(args.repo)
+    _, d = _tarefa(args)
+    if not core.Registro(d).eventos():
+        return
+    txt = core.conferir_normativa(args.repo, d, cfg, args.base)
+    if txt and args.mensagem_arquivo:
+        with open(args.mensagem_arquivo, "w", encoding="utf-8") as f:
+            f.write(core.para_o_po(txt) + "\n")
+
+
 def cmd_decisao(args):
     cfg = core.carregar_config(args.repo)
     _, d = _tarefa(args)
@@ -917,6 +967,15 @@ def main(argv=None):
     p.add_argument("--saida")
     p.add_argument("--so-tarefa")
     novo("painel-tarefa", cmd_painel_tarefa).add_argument("--saida", required=True)
+    p = novo("normativa-arquivos", cmd_normativa_arquivos)
+    p.add_argument("--base", default="origin/main")
+    p.add_argument("--conferir")
+    p = novo("registrar-normativa-pr", cmd_registrar_normativa_pr)
+    for a in ("--numero", "--url", "--arquivos", "--falha"):
+        p.add_argument(a)
+    p = novo("conferir-normativa", cmd_conferir_normativa)
+    p.add_argument("--base", default="origin/main")
+    p.add_argument("--mensagem-arquivo")
     p = novo("delegacoes", cmd_delegacoes)
     p.add_argument("--arquivo", required=True)
     p.add_argument("--mensagem-arquivo")

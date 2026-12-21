@@ -149,6 +149,13 @@ jobs:
           if [ -s "$RUNNER_TEMP/revalidar.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/revalidar.md"; fi
           git add ".spec2run/tarefas/$TAREFA" 2>/dev/null || true
           git diff --cached --quiet || git commit -q -m "s2r(#$TAREFA): prévia invalidada (o código mudou)"
+      - name: Conferir se a mudança normativa já entrou na main (DL-108)
+        working-directory: repo
+        run: |
+          python -P -m spec2run conferir-normativa --repo . --tarefa "$TAREFA" --mensagem-arquivo "$RUNNER_TEMP/normativa.md"
+          if [ -s "$RUNNER_TEMP/normativa.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/normativa.md" || true; fi
+          git add ".spec2run/tarefas/$TAREFA" 2>/dev/null || true
+          git diff --cached --quiet || git commit -q -m "s2r(#$TAREFA): mudança normativa na main; IDs definitivos na SPEC e no DESIGN"
       - name: Regras automáticas ligadas pelo dono do produto na issue de configuração (DL-105)
         working-directory: repo
         run: |
@@ -179,6 +186,15 @@ jobs:
           if [ -s "$RUNNER_TEMP/recibos.md" ]; then gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/recibos.md"; fi
           git add ".spec2run/tarefas/$TAREFA" 2>/dev/null || true
           git diff --cached --quiet || git commit -q -m "s2r(#$TAREFA): comandos da issue"
+      - name: Fechar o pedido normativo rejeitado pelo dono do produto (DL-108)
+        working-directory: repo
+        run: |
+          # Rejeitada a mudança normativa, o pedido aberto antes não pode ser mesclado pelo merge automático.
+          if python -P -m spec2run estado --repo . --tarefa "$TAREFA" 2>/dev/null \
+               | python3 -P -c "import json,sys;d=json.load(sys.stdin);sys.exit(0 if (d.get('papel'), d.get('alvo')) == ('SPECIFIER', 'normativa') else 1)" \
+             && [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "s2r/normativa-$TAREFA" --state open --json number -q '.[].number')" ]; then
+            gh pr close "s2r/normativa-$TAREFA" --repo "$GITHUB_REPOSITORY" --comment "Mudança normativa rejeitada pelo dono do produto; o robô vai refazê-la." || true
+          fi
       - name: Próxima etapa
         id: st
         working-directory: repo
@@ -335,6 +351,108 @@ jobs:
           else
             GH_TOKEN="$GH_TOKEN_WORKFLOW" gh issue comment "$TAREFA" --repo "$GITHUB_REPOSITORY" --body "**Spec2Run Light:** não consegui ativar o merge automático (o repositório precisa permitir auto-merge: Settings > General > Pull Requests > Allow auto-merge; e, se a GitHub App do robô estiver configurada, ela precisa estar instalada neste repositório). Comente /s2r diagnostico e leve o texto ao assistente."
           fi
+
+  # DL-108: abre o pedido de mesclagem só com os arquivos normativos que o dono do produto aprovou (/s2r aprovar normativa)
+  # e liga o merge automático. Usa o token da GitHub App do robô: com o token do workflow o CI do pedido nem rodaria.
+  normativa_pr:
+    needs: orquestrar
+    if: needs.orquestrar.outputs.tipo == 'NORMATIVA_PR'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: s2r-robo
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validar número da tarefa
+        run: '[[ "$TAREFA" =~ ^[0-9]{1,9}$ ]] || { echo "tarefa inválida" >&2; exit 2; }'
+      - uses: actions/checkout@v4
+        with: {path: _fl, ref: main, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: repo, ref: "s2r/tarefa-${{ env.TAREFA }}", fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Token da GitHub App do robô (1 hora, só este repositório, só conteúdo e PR)
+        id: app
+        if: vars.S2R_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.S2R_APP_CLIENT_ID }}
+          private-key: ${{ secrets.S2R_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Montar e abrir o pedido normativo
+        working-directory: repo
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          git config user.name "spec2run[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          B="s2r/normativa-$TAREFA"
+          T="s2r/tarefa-$TAREFA"
+          TAREFA_SHA=$(git rev-parse HEAD)
+          falhar() {
+            git checkout -q -B "$T" "$TAREFA_SHA"
+            python -P -m spec2run registrar-normativa-pr --repo . --tarefa "$TAREFA" --falha "$1"
+            git add ".spec2run/tarefas/$TAREFA" && git commit -q -m "s2r(#$TAREFA): pedido normativo não aberto"
+            git push -q origin "$T"
+            gh workflow run spec2run.yml --repo "$GITHUB_REPOSITORY" --ref main -f tarefa="$TAREFA"
+            exit 0
+          }
+          [ -n "$APP_TOKEN" ] || falhar "a GitHub App do robô não está configurada (roteiro Roteiro_GitHub_App_s2r-robo); sem ela o pedido normativo não roda as verificações nem mescla sozinho"
+          python -P -m spec2run normativa-arquivos --repo . --tarefa "$TAREFA" > "$RUNNER_TEMP/normativos.txt" \
+            || falhar "os arquivos normativos mudaram depois da aprovação"
+          git checkout -q -B "$B" origin/main
+          xargs -a "$RUNNER_TEMP/normativos.txt" -d '\n' git checkout "$TAREFA_SHA" --
+          # Registros gerados (código da main, sem nenhum token no ambiente)
+          GERAR=$(python3 -P -c "import json;print((json.load(open('.spec2run/config.json')).get('normativa') or {}).get('gerar',''))")
+          if [ -n "$GERAR" ]; then env -u GH_TOKEN -u APP_TOKEN bash -c "$GERAR" || falhar "o gerador de registros falhou"; fi
+          git add -A
+          git diff --cached --name-only > "$RUNNER_TEMP/staged.txt"
+          python -P -m spec2run normativa-arquivos --repo . --tarefa "$TAREFA" --conferir "$RUNNER_TEMP/staged.txt" \
+            || falhar "o pedido normativo teria arquivo fora da lista normativa"
+          git commit -q -m "s2r(#$TAREFA): mudança normativa (DL-108)"
+          git -c http.https://github.com/.extraheader= push -q -f "https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$B" \
+            || falhar "o GitHub recusou o envio do pedido normativo"
+          N=$(GH_TOKEN="$APP_TOKEN" gh pr list --repo "$GITHUB_REPOSITORY" --head "$B" --state open --json number -q '.[0].number')
+          if [ -z "$N" ]; then
+            GH_TOKEN="$APP_TOKEN" gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$B" \
+              --title "Spec2Run: mudança normativa da tarefa #$TAREFA" \
+              --body "Mudança nos documentos de requisitos e de arquitetura aprovada pelo dono do produto na issue #$TAREFA (/s2r aprovar normativa, DL-108). Só arquivos normativos." >/dev/null \
+              || falhar "não consegui abrir o pedido normativo"
+            N=$(GH_TOKEN="$APP_TOKEN" gh pr list --repo "$GITHUB_REPOSITORY" --head "$B" --state open --json number -q '.[0].number')
+          fi
+          URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$N"
+          GH_TOKEN="$APP_TOKEN" gh pr merge "$B" --repo "$GITHUB_REPOSITORY" --auto --merge || falhar "não consegui ligar o merge automático do pedido normativo"
+          git checkout -q -B "$T" "$TAREFA_SHA"
+          python -P -m spec2run registrar-normativa-pr --repo . --tarefa "$TAREFA" --numero "$N" --url "$URL" --arquivos "$RUNNER_TEMP/normativos.txt"
+          git add ".spec2run/tarefas/$TAREFA" && git commit -q -m "s2r(#$TAREFA): pedido normativo #$N aberto"
+          git push -q origin "$T"
+          gh workflow run spec2run.yml --repo "$GITHUB_REPOSITORY" --ref main -f tarefa="$TAREFA"
+
+  # DL-108: o merge do pedido normativo (feito pela App) dispara a tarefa de novo, que traz a main e segue.
+  normativa_mesclada:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 's2r/normativa-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - name: Retomar a tarefa
+        run: |
+          [[ "$HEAD_REF" =~ ^s2r/normativa-([0-9]{1,9})$ ]] || exit 0
+          gh workflow run spec2run.yml --repo "$GITHUB_REPOSITORY" --ref main -f tarefa="${BASH_REMATCH[1]}"
 
   agente:
     needs: orquestrar

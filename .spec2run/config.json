@@ -23,6 +23,12 @@
   "fonte_normativa": "docs/spec/REQ.md",
   "registro_chg": "registros/controle_mudancas.csv"
  },
+ "normativa": {
+  "automatica": true,
+  "gerar": "python3 tools/gerar_registros.py",
+  "arquivos": ["docs/spec/REQ.md", "docs/architecture/PLANO.md", "registros/**", "contracts/openapi.yaml"],
+  "_leia": "DL-108: com automatica true, depois de /s2r aceitar-itens o SPECIFIER escreve os itens novos nos arquivos normativos listados (só eles) e o mapa de IDs; o REVIEWER revisa; o PO comenta /s2r aprovar normativa; o robô abre um pedido de mesclagem só com esses arquivos e liga o merge automático (precisa da GitHub App do robô, DL-104). Depois do merge, a máquina troca os IDs provisórios pelos definitivos na SPEC e no DESIGN. Com false, vale o aviso de propagação pendente (DL-93)."
+ },
  "orcamento": {
   "moeda": "USD",
   "limite_mensal_por_chave": 10.0,
