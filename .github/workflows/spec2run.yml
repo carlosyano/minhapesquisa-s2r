@@ -422,6 +422,12 @@ jobs:
           # A CLI (opencode) escreve o erro do fornecedor (ex.: "Insufficient Balance") no stderr, que não vai
           # para a saída guardada. Se a CLI falhar, o fim do stderr é anexado à saída, para a máquina dizer
           # à pessoa a causa real (saldo, chave, acesso) em vez de "não alterou nada".
+          # DL-106: o prompt vai pelo arquivo $PROMPT_ARQUIVO (entrada padrão da CLI). $PROMPT só existe para catálogo antigo
+          # e prompt pequeno: uma variável de ambiente acima de 128 KiB impede o Linux de rodar qualquer comando.
+          usar_prompt() {
+            export PROMPT_ARQUIVO="$1"
+            if [ "$(wc -c < "$1")" -lt 100000 ]; then export PROMPT="$(cat "$1")"; else unset PROMPT; fi
+          }
           rodar_agente() {
             bash -c "$EXECUTAR" 2> "$RUNNER_TEMP/stderr.txt"
             local r=$?
@@ -434,7 +440,8 @@ jobs:
           set +e
           rc=0
           if [ ! -f "$RUNNER_TEMP/revisao/usar_partes" ]; then
-            export PROMPT="$(cat "$RUNNER_TEMP/prompt.md")" PROMPT_ARQUIVO="$RUNNER_TEMP/prompt.md" SAIDA
+            export SAIDA
+            usar_prompt "$RUNNER_TEMP/prompt.md"
             rodar_agente
             rc=$?
           else
@@ -445,7 +452,8 @@ jobs:
             for i in $(seq 1 "$N"); do
               env -u "$VARIAVEL_CHAVE" python -P -m spec2run parte-liberada --repo . --tarefa "$TAREFA" --parte "$i" \
                 --plano-arquivo "$RUNNER_TEMP/revisao/plano.json" --saidas-dir "$SAIDAS_PARTES" || break
-              export PROMPT="$(cat "$RUNNER_TEMP/revisao/prompt-$i.md")" PROMPT_ARQUIVO="$RUNNER_TEMP/revisao/prompt-$i.md" SAIDA="$SAIDAS_PARTES/saida-parte-$i.json"
+              export SAIDA="$SAIDAS_PARTES/saida-parte-$i.json"
+              usar_prompt "$RUNNER_TEMP/revisao/prompt-$i.md"
               rodar_agente
               r=$?
               [ "$r" = 0 ] || rc="$r"

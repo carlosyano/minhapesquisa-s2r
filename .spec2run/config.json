@@ -98,15 +98,15 @@
   "_leia": "Catálogo de CLIs de agente. Para usar outra IA, acrescente uma entrada e aponte o papel para ela. {versao} é obrigatório em instalar. Em executar: $PROMPT (ou o arquivo $PROMPT_ARQUIVO), $MODELO e $SAIDA vêm da máquina; o agente não pode ter shell.",
   "claude-code": {
    "instalar": "npm install -g @anthropic-ai/claude-code@{versao}",
-   "executar": "claude -p \"$PROMPT\" --model \"$MODELO\" --output-format json --allowedTools 'Read,Grep,Glob,Write,Edit' --disallowedTools 'Bash,WebFetch,WebSearch' > \"$SAIDA\""
+   "executar": "claude -p --model \"$MODELO\" --output-format json --allowedTools 'Read,Grep,Glob,Write,Edit' --disallowedTools 'Bash,WebFetch,WebSearch' < \"$PROMPT_ARQUIVO\" > \"$SAIDA\""
   },
   "opencode": {
    "instalar": "npm install -g opencode-ai@{versao}",
-   "executar": "printf '{\"permission\":{\"edit\":\"allow\",\"bash\":\"deny\",\"webfetch\":\"deny\"}}' > \"$RUNNER_TEMP/opencode.json\" && OPENCODE_CONFIG=\"$RUNNER_TEMP/opencode.json\" opencode run \"$PROMPT\" --model \"$MODELO\" --format json > \"$SAIDA\""
+   "executar": "printf '{\"permission\":{\"edit\":\"allow\",\"bash\":\"deny\",\"webfetch\":\"deny\"}}' > \"$RUNNER_TEMP/opencode.json\" && OPENCODE_CONFIG=\"$RUNNER_TEMP/opencode.json\" opencode run --model \"$MODELO\" --format json < \"$PROMPT_ARQUIVO\" > \"$SAIDA\""
   },
   "opencode-alibaba": {
    "instalar": "npm install -g opencode-ai@{versao}",
-   "executar": "[[ \"${AGENT_BASE_URL:-}\" =~ ^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._/-]*)?$ ]] || { echo \"::error::defina a variável AGENT_BASE_URL (https) no Environment do papel\" >&2; exit 2; } && m=\"${MODELO#*/}\" && printf '{\"permission\":{\"edit\":\"allow\",\"bash\":\"deny\",\"webfetch\":\"deny\"},\"provider\":{\"alibaba-sg\":{\"npm\":\"@ai-sdk/anthropic\",\"name\":\"Alibaba Cloud Model Studio\",\"options\":{\"baseURL\":\"{env:AGENT_BASE_URL}\",\"apiKey\":\"{env:DASHSCOPE_API_KEY}\"},\"models\":{\"%s\":{\"name\":\"%s\"}}}}}' \"$m\" \"$m\" > \"$RUNNER_TEMP/opencode.json\" && OPENCODE_CONFIG=\"$RUNNER_TEMP/opencode.json\" opencode run \"$PROMPT\" --model \"$MODELO\" --format json > \"$SAIDA\"",
+   "executar": "[[ \"${AGENT_BASE_URL:-}\" =~ ^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._/-]*)?$ ]] || { echo \"::error::defina a variável AGENT_BASE_URL (https) no Environment do papel\" >&2; exit 2; } && m=\"${MODELO#*/}\" && printf '{\"permission\":{\"edit\":\"allow\",\"bash\":\"deny\",\"webfetch\":\"deny\"},\"provider\":{\"alibaba-sg\":{\"npm\":\"@ai-sdk/anthropic\",\"name\":\"Alibaba Cloud Model Studio\",\"options\":{\"baseURL\":\"{env:AGENT_BASE_URL}\",\"apiKey\":\"{env:DASHSCOPE_API_KEY}\"},\"models\":{\"%s\":{\"name\":\"%s\"}}}}}' \"$m\" \"$m\" > \"$RUNNER_TEMP/opencode.json\" && OPENCODE_CONFIG=\"$RUNNER_TEMP/opencode.json\" opencode run --model \"$MODELO\" --format json < \"$PROMPT_ARQUIVO\" > \"$SAIDA\"",
    "_leia": "OpenCode com o Alibaba Cloud Model Studio (Singapura). AGENT_BASE_URL é variável (não segredo) do Environment do papel: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1 (Token Plan; precisa terminar em /v1). Atenção: os termos do Token Plan Personal proíbem automação; risco aceito pelo responsável (DL-51). Alternativa: https://dashscope-intl.aliyuncs.com/apps/anthropic/v1 (pay-as-you-go). A chave vai em DASHSCOPE_API_KEY (variavel_chave). DL-44."
   }
  },
@@ -278,6 +278,7 @@
   "mutacao_tentativas": 3, "mutacao_margem_ciclo_testes": 2,
   "chamadas_por_tarefa": 40,
   "diff_max_caracteres": 40000,
+  "diff_max_por_fornecedor": {"anthropic": 90000},
   "arquivos_max_por_tarefa": 6,
   "revisao_em_partes": true,
   "revisao_partes_max": 6,
