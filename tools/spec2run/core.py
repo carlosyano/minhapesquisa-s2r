@@ -789,6 +789,53 @@ def ler_spec(md: str, ids: dict | None = None, fonte: str | None = None, nivel_m
     return s
 
 
+def arquivos_previstos(md: str) -> list[str]:
+    """Os caminhos da seção '## Arquivos previstos' do design, na ordem em que aparecem."""
+    out = []
+    for l in _secoes(md).get("arquivos previstos", []):
+        m = re.match(r"^- `?([^`\s]+)`?", l)
+        if m and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def propor_fatias(arquivos: list[str], max_arquivos: int) -> list[list[str]]:
+    """DL-107: divisão proposta, tirada do próprio design. Junta os arquivos por pasta (mantendo a ordem do design) e
+    enche cada fatia até o teto. É só uma proposta para o PO abrir tarefas menores; o robô não divide sozinho."""
+    max_arquivos = max(1, int(max_arquivos))
+    grupos: dict[str, list[str]] = {}
+    for a in arquivos:
+        grupos.setdefault(a.rsplit("/", 1)[0] if "/" in a else ".", []).append(a)
+    fatias: list[list[str]] = []
+    atual: list[str] = []
+    for g in grupos.values():
+        while g:
+            if len(atual) + len(g) <= max_arquivos:
+                atual += g
+                g = []
+            elif not atual:
+                atual, g = g[:max_arquivos], g[max_arquivos:]
+                fatias.append(atual)
+                atual = []
+            else:
+                fatias.append(atual)
+                atual = []
+    if atual:
+        fatias.append(atual)
+    return fatias
+
+
+def texto_fatia(fatia: dict) -> str:
+    linhas = [f"o design prevê {fatia['previstos']} arquivos e o teto por tarefa é {fatia['max']} "
+              "(limites.arquivos_max_por_tarefa). Tarefa grande demora mais, custa mais na revisão e esgota tentativas "
+              "com mais facilidade; por isso o robô parou antes dos testes. Divisão proposta (tirada do próprio design):"]
+    for n, f in enumerate(fatia.get("fatias") or [], 1):
+        linhas.append(f"\n- Tarefa {n}: " + ", ".join(f"`{a}`" for a in f))
+    linhas.append("\n\nDecida: /s2r dividir (encerra esta tarefa; abra uma issue para cada parte acima) ou "
+                  "/s2r seguir-assim (segue com a tarefa inteira; depois ainda é preciso /s2r aprovar)")
+    return "".join(linhas)
+
+
 def checar_design(md: str, spec: Spec, ids: dict | None = None, max_arquivos: int | None = None) -> str | None:
     """Valida o DESIGN. Devolve um AVISO (não recusa) se o design prevê mais arquivos que o teto; None caso contrário."""
     aviso = None
@@ -1009,6 +1056,8 @@ class Estado:
     pausa_fornecedor: dict | None = None     # DL-100: tarefa pausada por falha do fornecedor {papel, categoria, volta_em}
     mutacao_ciclo: dict | None = None        # DL-101: mutação perto da meta; o TEST_DESIGNER recebe os sobreviventes
     delegacoes: dict = field(default_factory=dict)  # DL-105: regras automáticas ligadas pelo PO na issue de configuração
+    fatia: dict | None = None                # DL-107: design acima do teto de arquivos; o PO divide ou segue assim
+    seguir_assim: bool = False               # DL-107: o PO decidiu seguir com a tarefa inteira (/s2r seguir-assim)
 
     def proxima(self) -> dict:
         if self.fase in ("CANCELADA",):
@@ -1045,6 +1094,9 @@ class Estado:
         if tipo == "MAQUINA":
             return {"tipo": tipo, "etapa": alvo, "descricao": extra}
         pedido = extra
+        if alvo == "L1" and self.fatia and not self.seguir_assim:
+            # DL-107: acima do teto de arquivos o robô não segue; mostra a divisão proposta e pede a decisão
+            return {"tipo": "HUMANO", "gate": "L1", "fatia": True, "pedido": texto_fatia(self.fatia)}
         if alvo == "L1" and self.aviso_design:
             pedido += f". Aviso: {self.aviso_design}"
         if alvo == "L1" and self.must_ia:
@@ -1330,6 +1382,7 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 elif p == "ARCHITECT":
                     avancar("SPEC_REVISADA", "DESIGN")
                     st.aviso_design = d.get("aviso")
+                    st.fatia, st.seguir_assim = d.get("fatia"), False   # design novo: a decisão sobre a fatia é refeita
                 elif p == "TEST_DESIGNER" and d.get("alvo") == "testes_mutacao":
                     avancar("L2_MUTACAO", "CODIGO")       # DL-101: testes só acrescentados; o GREEN roda de novo
                     st.testes_hash, st.mutacao_ciclo = d["testes_hash"], None
@@ -1532,6 +1585,8 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     if d["alvo"] == "spec":
                         st.itens_aceitos = []  # SPEC refeita = texto novo: o aceite dos itens vale só para a SPEC anterior
                     st.feedback = f"A pessoa rejeitou {d['alvo'].upper()}: {d['motivo']}"
+                elif acao == "SEGUIR_ASSIM":
+                    st.seguir_assim = True   # DL-107: o PO assumiu a tarefa inteira acima do teto de arquivos
                 elif acao == "TESTES_CORRIGIDOS":
                     # o PO assume um teste aprovado corrigido depois do RED: a máquina passa a proteger o hash novo
                     st.testes_hash, st.hash_testes_aprovado = d["hash"], d["hash"]
@@ -1756,9 +1811,17 @@ def checar_entrega(repo: str, tarefa_dir: str, papel: str, alvo: str, cfg: dict)
             return {"veredito": veredito, "parecer": True}
         return {"veredito": veredito}
     if papel == "ARCHITECT":
-        aviso = checar_design(ler(caminho("design.md")), spec_da_tarefa(repo, tarefa_dir, cfg), ids_de(cfg),
-                              (cfg.get("limites") or {}).get("arquivos_max_por_tarefa") if fluxo(cfg) == "1.4" else None)
-        return {"aviso": aviso} if aviso else {}
+        lim = cfg.get("limites") or {}
+        max_arq = lim.get("arquivos_max_por_tarefa") if fluxo(cfg) == "1.4" else None
+        md = ler(caminho("design.md"))
+        aviso = checar_design(md, spec_da_tarefa(repo, tarefa_dir, cfg), ids_de(cfg), max_arq)
+        if not aviso:
+            return {}
+        out = {"aviso": aviso}
+        if lim.get("fatia_obrigatoria", True):
+            prev = arquivos_previstos(md)
+            out["fatia"] = {"previstos": len(prev), "max": int(max_arq), "fatias": propor_fatias(prev, int(max_arq))}
+        return out
     if papel == "TEST_DESIGNER":
         s = spec_da_tarefa(repo, tarefa_dir, cfg)
         arqs = arquivos_de_teste(repo, tarefa_dir, cfg)
@@ -2483,7 +2546,7 @@ def limite_vigente(cfg: dict, st: "Estado", papel: str) -> float | None:
 
 
 # ----------------------------------------------------------------------------- decisões humanas
-RE_CMD = re.compile(r"^/s2r\s+(aceitar-itens|aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|pre-requisitos|testes-corrigidos|dividir)\b(.*)$", re.M)
+RE_CMD = re.compile(r"^/s2r\s+(aceitar-itens|aprovar|rejeitar|retomar|cancelar|aceite|aceitar|nao-aceitar|seguir-assim|seguir|limite|aguardar|nova-previa|refazer-riscos|continuar|diagnostico|pre-requisitos|testes-corrigidos|dividir)\b(.*)$", re.M)
 RE_ACEITE = re.compile(r"^/s2r\s+aceite\s+(\S+)\s+(atende|nao-atende)\b(.*)$", re.M)
 CMDS_V14 = ("aceite", "aceitar", "nao-aceitar", "seguir", "limite", "aguardar", "nova-previa", "refazer-riscos")
 ASSOCIACOES_OK = ("OWNER", "MEMBER", "COLLABORATOR")
@@ -2523,6 +2586,14 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
                       "motivo": resto[:2000], "risco": "MODERADO: teste aprovado foi alterado depois do início do código",
                       "autoridade": "PO com autoridade total (DL-70)"})
         return Registro(tarefa_dir).anexar("DECISAO", dados)
+    if cmd == "seguir-assim":
+        _exigir_po(cfg, autor)
+        if st.fase != "DESIGN" or not st.fatia:
+            raise ErroFL("/s2r seguir-assim só vale quando o robô parou porque o design prevê arquivos demais")
+        if st.seguir_assim:
+            raise ErroFL("você já decidiu seguir com a tarefa inteira: agora comente /s2r aprovar")
+        dados.update({"acao": "SEGUIR_ASSIM", "previstos": st.fatia.get("previstos"), "max": st.fatia.get("max")})
+        return Registro(tarefa_dir).anexar("DECISAO", dados)
     if cmd in CMDS_V14 or (st.fluxo == "1.4" and cmd == "aprovar" and resto.startswith("codigo")):
         return _decidir_v14(tarefa_dir, cfg, st, autor, texto, cmd, resto, dados)
     if cmd == "aprovar" and st.fase == "RED_OK" and not st.bloqueio:
@@ -2549,6 +2620,9 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
     elif cmd == "aprovar":
         if st.fase != "DESIGN" or st.bloqueio:
             raise ErroFL(f"nada a aprovar agora (fase {st.fase})")
+        if st.fatia and not st.seguir_assim:
+            raise ErroFL(f"o design prevê {st.fatia.get('previstos')} arquivos (teto {st.fatia.get('max')}): antes de aprovar, "
+                         "comente /s2r dividir ou /s2r seguir-assim")
         if st.exige_chg:
             raise ErroFL(f"{', '.join(st.novos)} não existem na fonte normativa: comente /s2r aceitar-itens para o robô "
                          "registrar a mudança (CHG), ou /s2r rejeitar spec <motivo> se eles não deviam existir")
@@ -2914,6 +2988,7 @@ def processar_comentarios(tarefa_dir: str, cfg: dict, comentarios: list[dict], r
 DESCRICAO_ACAO = {
     "APROVAR": "aprovação", "REJEITAR": "rejeição", "RETOMAR": "retomada da tarefa", "CANCELAR": "cancelamento da tarefa",
     "DIVIDIR": "encerramento da tarefa para dividi-la em tarefas menores",
+    "SEGUIR_ASSIM": "decisão de seguir com a tarefa inteira, acima do teto de arquivos",
     "ACEITE_CA": "aceite de critério na prévia", "ACEITAR_RISCOS": "aceitação de riscos", "ACEITAR_RISCO": "aceitação de risco",
     "NAO_ACEITAR": "recusa de risco (a IA vai tentar mitigar)", "SEGUIR": "decisão de seguir com o risco que sobrou",
     "LIMITE": "novo limite de gasto", "AGUARDAR": "espera pelo próximo ciclo de cobrança",
