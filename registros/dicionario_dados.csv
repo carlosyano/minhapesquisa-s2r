@@ -286,6 +286,7 @@ ENT-031 ImportacaoFormulario,projeto_id,projeto que recebe o formulário,uuid,si
 ENT-031 ImportacaoFormulario,nome_formulario,nome do formulário a criar,varchar,sim,200,—,—,—,não,—,não
 ENT-031 ImportacaoFormulario,estado,situação da importação (FL-004),enum,sim,—,—,enfileirada; aguardando_cota; em_andamento; aguardando_conferencia; concluida; cancelada; falhou,enfileirada,não,—,não
 ENT-031 ImportacaoFormulario,total_paginas,páginas do envio,int,sim,—,—,1..50,—,não,—,não
+ENT-031 ImportacaoFormulario,pagina_em_analise,página que o worker está lendo naquele instante; exposta na resposta de `getFormImport` só em `em_andamento` (RF-020; RN-059),int,não,—,—,1..50,NULL,não,—,não
 ENT-031 ImportacaoFormulario,chave_storage,"pasta dos arquivos enviados (NULL ao fim da importação, antes de os arquivos serem apagados, RN-049; o job da RN-054.3 não depende dele)",varchar,não,500,—,—,NULL,não,—,não
 ENT-031 ImportacaoFormulario,formulario_id,formulário criado (só em concluida),uuid,não,36,UUID v4,—,NULL,não,Formulario.id,não
 ENT-031 ImportacaoFormulario,avisos,"ajustes da RN-049 por página e posição no original, sem texto lido",jsonb,não,—,JSON,—,NULL,não,—,não
