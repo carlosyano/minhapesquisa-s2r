@@ -133,6 +133,8 @@ def diagnosticar_saida_cli(texto: str | None) -> tuple[str | None, bool]:
         j = None
     if isinstance(j, list):  # claude pode devolver lista de eventos; o último é o resultado
         j = next((x for x in reversed(j) if isinstance(x, dict) and "is_error" in x), None)
+    if isinstance(j, dict) and "is_error" not in j and "type" in j:
+        j = None   # opencode com um evento só (ex.: só o erro): é linha de evento, tratada abaixo (teste da #67)
     if isinstance(j, dict):
         if not j.get("is_error"):
             return None, False
