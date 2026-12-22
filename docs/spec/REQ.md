@@ -1,9 +1,9 @@
 REQ.md — MinhaPesquisa
 Especificação funcional (fonte da verdade para as IAs)
 
-Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação)
-Versão: 2.14
-Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026)
+Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação) · CHG-027 aceita na v2.15 em 22/12/2026 (página em análise na importação, tarefa #67 do Spec2Run)
+Versão: 2.15
+Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026) · 22/12/2026 (v2.15, CHG-027)
 Nível de rigor: Completo (DEC-001)
 Perfil de plataforma: Bloco P — Web SaaS com dados pessoais (confirmado), aplicado no que couber à aplicação local da DEC-107
 Responsável: Carlos Yano
@@ -29,6 +29,8 @@ Nota da v2.12 (CHG-022, proposta e aceita pelo responsável em 01/12/2026): a ta
 Nota da v2.13 (CHG-025, aceita pelo responsável na issue #47 do Spec2Run em 17/12/2026): a importação de formulário deixa de criar o formulário sozinha ao fim da leitura. Ela passa a parar no estado novo `aguardando_conferencia`, em que a usuária vê, só para leitura, todas as perguntas lidas e os avisos da RN-049, e então confirma (o formulário e a versão 1 em rascunho são criados como antes) ou cancela (tudo é descartado na hora, estado final novo `cancelada`). Sair sem confirmar nem cancelar descarta a conferência ao fim da sessão (RN-057, DEC-245). Entram o RF-018, a RN-057, os CA-077 a CA-088 e o incremento IMP-013; mudam o RF-011, a FL-004, a ENT-031, a RN-053 e os CA-045 e CA-047 (exemplo 8). Alterar ou remover pergunta na conferência fica para outra tarefa (DEC-245).
 
 Nota da v2.14 (CHG-026, pedida pelo responsável em 18/12/2026 nos testes da tarefa #47 e aceita em 19/12/2026): a importação passa a manter a numeração impressa no original. O enunciado guarda o texto como impresso, inclusive o número do início ("3)"), e o código da pergunta numerada começa com `Q` e o número (`Q3_VOCE_FUMA`). A versão importada com numeração é marcada (`numeracao_original`) e o PDF dela sai sem o número de ordem que o sistema imprime antes de cada pergunta, para não mostrar dois números diferentes (DEC-246). Entram o RF-019, a RN-058, os CA-089 e CA-090, o campo `numeracao_original` da Versao (ENT-006) e o incremento IMP-014; mudam a RN-049 e o CA-045 (exemplo 3). Formulários e versões que já existem não mudam. Letras ("a)", "b)") e títulos de grupo ficam para outra mudança.
+
+Nota da v2.15 (CHG-027, itens aceitos pelo responsável na issue #67 do Spec2Run em 22/12/2026): a importação de formulário passa a expor, na situação (`getFormImport`), a página em análise enquanto está em `em_andamento` (`pagina_em_analise`, ENT-031), e a tela mostra "Analisando a página X de Y" nesse estado. Entram o RF-020, o RF-021, a RN-059, os CA-091 a CA-094 e o ERR-048; mudam a ENT-031 e o contrato (campo `pagina_em_analise` no `FormImport`) e o PLANO ganha a DEC-247 e o IMP-015. Nos demais estados a tela continua como hoje (RN-059).
 
 Nota da v2.10 (CHG-020, proposta em 19/11/2026 e aceita em 21/11/2026): o achado F-21 do PLANO (§12.3) previa o job diário que apaga os arquivos que sobram de importações de formulário terminadas, adiado para o job de expurgo da RN-030. O responsável decidiu mantê-lo separado do expurgo (DEC-237). A REQ passa a ter o RF-016, as regras RN-053 a RN-055, os critérios de aceite CA-064 a CA-070 e o ERR-046. O expurgo da RN-030 e a lista de eliminações não mudam e seguem no IMP-004. Nenhuma regra de negócio existente muda: o job só limpa o resto que a RN-028 e a DEC-142 já mandavam apagar. As regras novas da limpeza (RN-053 a RN-055: lista fechada de estados, sem auditoria quando não há o que apagar, nova tentativa no dia seguinte, ação de auditoria nova, banco indisponível) valem pelo aceite da CHG-020 pelo responsável em 21/11/2026, sem Q nova (AGENTS §5, passo 5).
 
@@ -629,6 +631,11 @@ RN-058 — Numeração do original na importação (CHG-026, DEC-246)
 4. Na versão com `numeracao_original = true`, o PDF gerado (`generatePdf`) e a medida de altura da DEC-143 imprimem cada pergunta só com o enunciado, sem o número de ordem que o sistema põe antes dele; os 5 campos da RN-050 e as perguntas sem numeração também saem sem número. Na versão com `false`, nada muda.
 5. Formulários e versões criados antes da v2.14 não mudam: códigos estáveis (RN-018), versão publicada imutável (RN-042), e a marca fica `false`.
 
+RN-059 — Página em análise na tela da importação (CHG-027)
+1. Enquanto a importação está em `em_andamento` e `pagina_em_analise` tem valor, a tela da importação (TL-015) mostra "Analisando a página X de Y", em que X é `pagina_em_analise` e Y é `total_paginas`.
+2. Em `aguardando_cota` a tela não mostra a página em análise: continua mostrando o estado e o total como hoje, porque a parada por cota já é informada pelo aviso ERR-003.
+3. Nos demais estados da FL-004 (`enfileirada`, `aguardando_conferencia`, `concluida`, `cancelada`, `falhou`) e em `em_andamento` com `pagina_em_analise` nulo, a tela continua mostrando o estado e o total como hoje, sem a frase "Analisando a página" (ERR-048).
+
 5. Modelo e dicionário de dados
 
 5.1 Diagrama conceitual (13 entidades principais; 31 no total com as de apoio)
@@ -1133,6 +1140,7 @@ Sem `tenant_id`: o login acontece antes de conhecer o tenant (DEC-054). ENT-030 
 | nome_formulario | nome do formulário a criar | varchar | sim | 200 | — | — | — | não | — | não |
 | estado | situação da importação (FL-004) | enum | sim | — | — | enfileirada; aguardando_cota; em_andamento; aguardando_conferencia; concluida; cancelada; falhou | enfileirada | não | — | não |
 | total_paginas | páginas do envio | int | sim | — | — | 1..50 | — | não | — | não |
+| pagina_em_analise | página que o worker está lendo naquele instante; exposta na resposta de `getFormImport` só em `em_andamento` (RF-020; RN-059) | int | não | — | — | 1..50 | NULL | não | — | não |
 | chave_storage | pasta dos arquivos enviados (NULL ao fim da importação, antes de os arquivos serem apagados, RN-049; o job da RN-054.3 não depende dele) | varchar | não | 500 | — | — | NULL | não | — | não |
 | formulario_id | formulário criado (só em concluida) | uuid | não | 36 | UUID v4 | — | NULL | não | Formulario.id | não |
 | avisos | ajustes da RN-049 por página e posição no original, sem texto lido | jsonb | não | — | JSON | — | NULL | não | — | não |
@@ -1371,6 +1379,28 @@ Erro e timeout: os da RN-049 e do RF-004; nenhum erro novo.
 Registros alterados: Versao (`numeracao_original`), Pergunta (`enunciado`, `codigo`).
 Mensagens: nenhuma nova.
 Estado final: o da importação (FL-004, RN-057).
+
+**RF-020 — Página em análise na situação da importação (CHG-027)**
+Quem executa: o worker, ao gravar a página que está lendo; a situação é consultada pela usuária.
+Quando pode: em toda importação de formulário, enquanto está em `em_andamento`.
+Quando não pode: nos demais estados da FL-004 e enquanto nenhuma página começou (o campo sai nulo).
+Entradas: a página da tarefa de `tarefa_importacao` que o worker está processando.
+Sucesso: `getFormImport` devolve `pagina_em_analise` (inteiro, 1 a 50) só em `em_andamento`; nulo nos demais estados (CA-091, CA-092).
+Erro e timeout: nenhum novo; o ERR-048 cobre o `em_andamento` com o campo nulo.
+Registros alterados: ImportacaoFormulario (`pagina_em_analise`).
+Mensagens: nenhuma nova.
+Estado final: o da importação (FL-004).
+
+**RF-021 — A tela mostra a página em análise (CHG-027)**
+Quem executa: a usuária, ao acompanhar a importação na tela (TL-015).
+Quando pode: com a importação em `em_andamento` e `pagina_em_analise` informado.
+Quando não pode: nos demais estados e com o campo nulo (a tela continua como hoje, RN-059).
+Entradas: a situação da importação (`getFormImport`), que a tela já consulta a cada poucos segundos.
+Sucesso: a tela mostra "Analisando a página X de Y", em que X é `pagina_em_analise` e Y é `total_paginas` (CA-093).
+Erro e timeout: nenhum novo.
+Registros alterados: nenhum.
+Mensagens: "Analisando a página X de Y" (CA-093); nos demais estados, o texto de hoje (CA-094).
+Estado final: o da importação (FL-004).
 
 6.2 Requisitos não funcionais (RNF)
 
@@ -2019,7 +2049,7 @@ E o resultado segue a tabela
 | 6 | Página 1 com `00001.002.01.1/3` (total diferente do `total_paginas` 2 da versão) | ERR-039 (DEC-227); permanece em `sem_assinatura`, sem folha nova |
 
 **US-011 — Como usuária, quero criar um formulário a partir de um formulário em papel que já tenho, sem digitar pergunta por pergunta.**
-Relacionado a: RF-011, RF-013, RF-018, RF-019, CA-045, CA-046, CA-047, CA-048, CA-058, CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088, CA-089, CA-090
+Relacionado a: RF-011, RF-013, RF-018, RF-019, RF-020, RF-021, CA-045, CA-046, CA-047, CA-048, CA-058, CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088, CA-089, CA-090, CA-091, CA-092, CA-093, CA-094
 
 CA-045 — Importação cria o formulário em rascunho
 Dado que o projeto "Saúde 60+" está ativo
@@ -2188,6 +2218,26 @@ Então as perguntas são impressas como na tabela, e a medida de altura da DEC-1
 | 3 | Criada à mão (`createForm`), `numeracao_original = false` | NOME, enunciado "Nome completo", ordem 1 | "1. Nome completo" |
 | 4 | Importada antes da v2.14 (`numeracao_original = false`), enunciado "Você fuma?" | VOCE_FUMA, ordem 6 | "6. Você fuma?" |
 | 5 | Cópia (`createVersion`) da versão do exemplo 2 | Q3_VOCE_FUMA, ordem 8 | "3) Você fuma?" (a cópia leva a marca) |
+
+CA-091 — A situação da importação traz a página em análise (RF-020, CHG-027)
+Dado que a usuária importou um formulário de 5 páginas e a importação está em `em_andamento` com o worker lendo a página 2
+Quando a tela consulta `getFormImport`
+Então a resposta traz `pagina_em_analise` = 2 e `total_paginas` = 5
+
+CA-092 — A página em análise só aparece em andamento (RF-020, CHG-027)
+Dado que uma importação está em `aguardando_cota`, `aguardando_conferencia`, `concluida`, `cancelada` ou `falhou`
+Quando a tela consulta `getFormImport`
+Então a resposta traz `pagina_em_analise` nulo
+
+CA-093 — A tela mostra "Analisando a página X de Y" (RF-021, CHG-027)
+Dado que uma importação está em `em_andamento` com `pagina_em_analise` = 2 e `total_paginas` = 5
+Quando a tela exibe a situação da importação
+Então mostra "Analisando a página 2 de 5"
+
+CA-094 — A tela continua como hoje fora de andamento (RF-021, RN-059, CHG-027)
+Dado que uma importação está em `aguardando_cota`, `aguardando_conferencia`, `concluida`, `cancelada` ou `falhou`
+Quando a tela exibe a situação da importação
+Então não mostra a frase "Analisando a página" e continua mostrando o estado e o total como hoje, por exemplo "aguardando_cota (5 página(s))"
 
 **US-012 — Como usuária, quero exportar os dados em formato longo, uma linha por item, para analisar na planilha sem transformar os dados.**
 Relacionado a: RF-012, CA-021, CA-050, CA-051
@@ -2663,6 +2713,8 @@ A matriz completa é mantida em `registros/matriz_rastreabilidade.csv`, idêntic
 | RF-017 | RN-056 | ENT-010, ENT-013, ENT-019, ENT-025 | FL-001 | US-001 | CA-071, CA-072, CA-073, CA-074, CA-075, CA-076 | — | resolveFormMismatch, getApplication, getPageImage, uploadImages, identifyApplication, addApplicationPages, discardApplication, processAIReading (interna) | CMP-Upload, CMP-MotorIA, CMP-Revisao | IMP-012 |
 | RF-018 | RN-053, RN-057 | ENT-031 | FL-004 | US-011 | CA-077, CA-078, CA-079, CA-080, CA-081, CA-082, CA-083, CA-084, CA-085, CA-086, CA-087, CA-088 | — | — | CMP-Forms | IMP-013 |
 | RF-019 | RN-049, RN-058 | ENT-006, ENT-007 | FL-004 | US-011 | CA-089, CA-090 | — | — | CMP-Forms | IMP-014 |
+| RF-020 | RN-059 | ENT-031 | FL-004 | US-011 | CA-091, CA-092 | — | — | CMP-Forms | IMP-015 |
+| RF-021 | RN-059 | ENT-031 | FL-004 | US-011 | CA-093, CA-094 | — | — | CMP-Forms | IMP-015 |
 
 8.2 Catálogo de Erros (ERR)
 
@@ -2703,6 +2755,7 @@ Formato Problem Details (RFC 9457). Mensagens exatas em pt-BR. Sem stack trace o
 | ERR-045 | FORM_SELECTION_MISMATCH | 409 | O QR legível de alguma folha do envio (`uploadImages`), da folha acrescentada (`addApplicationPages`) ou da página 1 assinada (`attachSignaturePage`) é de projeto ou formulário diferente do escolhido no envio (DEC-215, DEC-222); com várias folhas divergentes, vale a primeira, na ordem do envio, e o ERR-029 vem antes (DEC-224). | O QR desta digitalização é de outro projeto ou formulário. Selecione o projeto e o formulário corretos e envie de novo. | info: form_selection_mismatch (códigos lidos, sem imagem nem nome de arquivo) | Nada é gravado: no envio, nenhuma aplicação é criada; nos demais, a aplicação fica como estava | RF-006, RF-008, RF-013, RF-015, RN-052, CA-044, CA-052, CA-061 | ativo |
 | ERR-046 | IMPORT_CLEANUP_FAILED | — | O job diário de limpeza (RF-016) não consegue apagar os arquivos de uma importação terminada (armazenamento indisponível; com o banco indisponível vale a RN-055.4). Não é resposta HTTP: o job não tem tela. | Sem mensagem para a usuária. | error: import_cleanup_failed (só `tenant_id`, `importacao_id`, contagens e o nome da classe do erro, sem caminho, nome de arquivo nem mensagem do sistema, RN-028); auditoria `LIMPEZA_IMPORTACAO` com `falha` = verdadeiro (RN-055.2); sem banco não há auditoria, só o log e o alerta ao administrador (RN-055.4) | Os arquivos da importação continuam, a limpeza das demais importações e tenants segue, e a importação é tentada de novo no dia seguinte; com o banco indisponível, o job aborta, alerta o administrador e só roda de novo por instrução dele | RF-016, RN-053, RN-054, RN-055, CA-068, CA-069 | ativo |
 | ERR-047 | FORM_FILE_MISMATCH | — | Nenhuma folha tem QR legível e falta alguma pergunta da versão da aplicação nas folhas (RN-056, DEC-238, DEC-240). Aviso na aplicação em `identificacao_pendente`, não resposta de erro; vem antes do ERR-004. Com o aviso pendente, `identifyApplication` e `addApplicationPages` recusam com ERR-018. | Este arquivo parece não ser do formulário escolhido. Prosseguir com a análise ou Cancelar? | info: form_file_mismatch (só identificadores) | Nada é lido; Prosseguir segue a análise com a marca `diferenca_confirmada`; Cancelar descarta o formulário respondido (depois de um `addApplicationPages`, remove só as folhas do pedido e restaura o estado, RN-056, item 6) | RF-006, RF-008, RF-013, RF-017, RN-052, RN-056, CA-071, CA-072, CA-073, CA-074, CA-075 | ativo |
+| ERR-048 | IMPORT_PAGE_PENDING | — | `getFormImport` devolve uma importação em `em_andamento` com `pagina_em_analise` nulo, quando a página em análise ainda não foi registrada naquele instante (antes de a primeira página começar, ou entre uma página e a seguinte). Não é resposta de erro nem aviso: é a ausência do valor. | Sem mensagem para a usuária. | — | Importação em `em_andamento`, campo `pagina_em_analise` nulo na resposta; a tela mostra o estado e o total como hoje, sem a frase `Analisando a página` (RN-059, item 3) | RF-020, RF-021, RN-059, CA-093, CA-094 | ativo |
 
 9. Questões em aberto (Q)
 
@@ -2881,7 +2934,7 @@ Testes sentinela são casos de teste de alto nível que validam os riscos críti
 
 Reavaliado na v1.3. Itens verificáveis por script são checados no CI por `tools/validar_consistencia.py`; o resultado do script prevalece sobre este texto.
 
-- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-019, RNF-001 a RNF-015, RN-001 a RN-058, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 85 CAs (CA-001 a CA-090 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-246, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
+- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-021, RNF-001 a RNF-015, RN-001 a RN-059, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 89 CAs (CA-001 a CA-094 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-247, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
 - [x] 2. BDD com dados concretos: tabelas de exemplos nos CAs de alto risco CA-002, CA-008, CA-012, CA-023, CA-029, CA-030 e CA-032 (adicionadas na v1.3; na v1.2 só o CA-029 tinha tabela).
 - [x] 3. Estados e fluxos fechados: FL-001 com tabela de criação e entradas em `aguardando_cota`; FL-002 com ordem de avaliação explícita; FL-004 com as transições da importação (CHG-014). Estados verificados por script contra o dicionário e o contrato.
 - [x] 4. Dicionário de dados completo: 31 entidades com as 11 propriedades; `registros/dicionario_dados.csv` idêntico, verificado por script.
