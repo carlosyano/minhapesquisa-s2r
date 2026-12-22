@@ -64,13 +64,13 @@
    "plano": "api_por_uso"
   },
   "TEST_DESIGNER": {
-   "fornecedor": "alibaba",
-   "ferramenta": "opencode-alibaba",
+   "fornecedor": "deepseek",
+   "ferramenta": "opencode",
    "versao_ferramenta": "1.19.5",
-   "modelo": "alibaba-sg/qwen4-max",
-   "variavel_chave": "DASHSCOPE_API_KEY",
+   "modelo": "deepseek/deepseek-v4-pro",
+   "variavel_chave": "DEEPSEEK_API_KEY",
    "ambiente": "s2r-test-designer",
-   "plano": "plano_pessoal"
+   "plano": "api_por_uso"
   },
   "BUILDER": {
    "fornecedor": "deepseek",
@@ -139,7 +139,7 @@
     "BUILDER"
    ],
    "modo": "ADVISORY",
-   "motivo": "decisão do Carlos (19/11/2026, DL-44): Qwen testa e DeepSeek codifica, fornecedores diferentes; ADVISORY para permitir voltar ao mesmo fornecedor (ADR-18), com o RED e o hash dos testes compensando"
+   "motivo": "decisão do Carlos (19/11/2026, DL-44): Qwen testa e DeepSeek codifica; em 22/12/2026 o Carlos trocou o TEST_DESIGNER para a DeepSeek (conta Alibaba recusou o acesso ao modelo na tarefa #67). Mesmo fornecedor, modelos diferentes (v4-pro testa, flash codifica); o RED e o hash dos testes compensam (ADR-18)"
   },
   {
    "papeis": [
