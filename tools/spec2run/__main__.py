@@ -160,6 +160,9 @@ def proximos_comandos(nx: dict, st: core.Estado) -> str:
         return "/s2r seguir\n\nOu, para encerrar a tarefa:\n/s2r cancelar"
     if g == "TETO":
         esc = (st.teto or {}).get("escopo")
+        if (st.teto or {}).get("credito"):
+            return ("/s2r retomar   (depois de recarregar o crédito no site do fornecedor)\n"
+                    "/s2r aguardar   (se o fornecedor só libera no próximo ciclo)\n\n(escolha uma das duas)")
         if esc == "tarefa_chamadas":
             return "/s2r limite <novo total de chamadas, por exemplo 40>\n\nOu, para encerrar a tarefa:\n/s2r cancelar"
         return "/s2r limite <novo limite em US$, por exemplo 5>\n/s2r aguardar\n\n(escolha uma das duas)"
