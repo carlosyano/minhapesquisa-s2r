@@ -1,0 +1,11 @@
+# Revisão: normativa
+
+## Achados
+- [MELHORIA] docs/spec/REQ.md (ERR-048, RF-020) e registros/catalogo_erros.csv: o ERR-048 diz que o campo fica nulo em `em_andamento` "entre uma página e a seguinte". O DESIGN e a DEC-247 (R2) mantêm a última página iniciada nesse intervalo, e o worker grava a página no mesmo `UPDATE` que leva a `em_andamento`. O nulo em `em_andamento` só ocorre, na prática, em linhas legadas ou raras. Ajuste o texto do ERR-048 para não contradizer a DEC-247. A origem do requisito (NERR-001) é compatível.
+- [MELHORIA] contracts/openapi.yaml (enum `ErrorCode`): `ERR-048` entra no enum de erros de resposta, mas o ERR-048 não é resposta HTTP (status "—"). O oasdiff pode acusar valor de enum acrescentado numa resposta. `contracts/oasdiff-erros-aceitos.txt` é área protegida e não foi alterado, e o DESIGN (ADR-003) cita o risco só para o campo novo. Confirme que o CI do contrato passa. Se não passar, o responsável trata o arquivo protegido ou retira o ERR-048 do enum, como já é o caso de outros erros sem HTTP, se houver precedente.
+- [MELHORIA] docs/architecture/PLANO.md: o conteúdo normativo muda (DEC-247, IMP-015, §5.3, matriz), mas "Versão do plano" continua 3.29. A CHG-027 registra só a REQ 2.14 → 2.15 (`versao_anterior`/`versao_nova`). A CHG-026 subiu o PLANO para 3.29. Suba para 3.30 e registre na CHG, ou explique por que não sobe.
+- [MELHORIA] registros/controle_mudancas.csv: a CHG-027 cita "PLANO: DEC-247, §3, §4.8, §5.3, §11 (IMP-015), §11.1, §12, §12.2 e Bloco 2". Confira se todas essas seções foram de fato alteradas no diff do PLANO (§3, §4.8, §5.3, §11, §11.1, §12 e §12.2 aparecem). O "Bloco 2" não aparece no diff. Corrija a lista ou a seção.
+
+Verificado sem problemas: a MAPA_IDS está coerente (RF-020/021, RN-059, CA-091 a CA-094, ERR-048); a matriz, o dicionário (ENT-031) e o plano de incrementos CSV batem com o texto da REQ e do PLANO; a contagem de 89 CAs (85 + 4) e o item 1 do checklist da REQ estão atualizados; a faixa 1..50 e o `nullable` batem com o DESIGN; o campo é opcional no contrato; os arquivos alterados estão dentro dos permitidos; nenhuma regra de negócio foi inventada além dos itens aceitos (NCA, NERR, NRF, NRN).
+
+VEREDITO: APROVADO
