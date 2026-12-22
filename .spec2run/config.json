@@ -23,6 +23,12 @@
   "fonte_normativa": "docs/spec/REQ.md",
   "registro_chg": "registros/controle_mudancas.csv"
  },
+ "normativa": {
+  "automatica": false,
+  "gerar": "python3 tools/gerar_registros.py",
+  "arquivos": ["docs/spec/REQ.md", "docs/architecture/PLANO.md", "registros/**", "contracts/openapi.yaml"],
+  "_leia": "DL-108: com automatica true, depois de /s2r aceitar-itens o SPECIFIER escreve os itens novos nos arquivos normativos listados (só eles) e o mapa de IDs; o REVIEWER revisa; o PO comenta /s2r aprovar normativa; o robô abre um pedido de mesclagem só com esses arquivos e liga o merge automático (precisa da GitHub App do robô, DL-104). Depois do merge, a máquina troca os IDs provisórios pelos definitivos na SPEC e no DESIGN. Com false, vale o aviso de propagação pendente (DL-93)."
+ },
  "orcamento": {
   "moeda": "USD",
   "limite_mensal_por_chave": 10.0,
@@ -283,7 +289,7 @@
   "revisao_em_partes": true,
   "revisao_partes_max": 6,
   "_leia_chamadas": "Teto por TAREFA em número de chamadas de IA (todas as entregas de agente, aceitas ou recusadas). Vale para qualquer fornecedor, mesmo sem custo informado. Valor inicial a revisar depois de 5 tarefas medidas.",
-  "_leia_diff": "Caracteres do diff que o REVIEWER lê numa chamada (sem registro, evidências e lockfiles). Para um fornecedor de revisor com janela diferente: diff_max_por_fornecedor: {\"anthropic\": 90000}. Acima disso, com revisao_em_partes true (DL-61), o diff real é dividido por grupos de arquivos e revisado em até revisao_partes_max chamadas dentro do mesmo PR; cada parte conta como uma chamada em chamadas_por_tarefa. O que não couber nas partes (arquivo maior que o limite ou excedente) fica sem leitura e vira risco de nível A que ninguém aceita (DL-91: a revisão completa é obrigatória). arquivos_max_por_tarefa é um teto de referência: o design deve listar os arquivos previstos (seção obrigatória) e, acima do teto, o L1 recebe um AVISO para você considerar pedir uma fatia menor; não recusa o design. Não há teto de critérios de aceite (DL-61). O valor inicial deve ser revisado depois de 5 tarefas medidas. Com revisao_em_partes false, volta ao comportamento da DL-60: acima do limite é risco A e o SPECIFIER deve fatiar a tarefa.",
+  "_leia_diff": "Caracteres do diff que o REVIEWER lê numa chamada (sem registro, evidências e lockfiles). Para um fornecedor de revisor com janela diferente: diff_max_por_fornecedor: {\"anthropic\": 90000}. Acima disso, com revisao_em_partes true (DL-61), o diff real é dividido por grupos de arquivos e revisado em até revisao_partes_max chamadas dentro do mesmo PR; cada parte conta como uma chamada em chamadas_por_tarefa. O que não couber nas partes (arquivo maior que o limite ou excedente) fica sem leitura e vira risco de nível A que ninguém aceita (DL-91: a revisão completa é obrigatória). arquivos_max_por_tarefa é um teto de referência: o design deve listar os arquivos previstos (seção obrigatória) e, acima do teto, o robô não segue: propõe a divisão e pede /s2r dividir ou /s2r seguir-assim (DL-107; limites.fatia_obrigatoria false volta ao aviso da DL-61). Não há teto de critérios de aceite (DL-61). O valor inicial deve ser revisado depois de 5 tarefas medidas. Com revisao_em_partes false, volta ao comportamento da DL-60: acima do limite é risco A e o SPECIFIER deve fatiar a tarefa.",
   "revisao_incremental": true,
   "incremental_max_mudanca_pct": 50,
   "leituras_completas_max": 2,

@@ -684,6 +684,11 @@ def pedido_com_decisoes(tarefa_dir: str) -> str | None:
     if not os.path.isfile(ped):
         return None
     partes = [ler(ped)]
+    mapa = os.path.join(tarefa_dir, "mapa-ids.json")
+    if os.path.isfile(mapa):   # DL-108: os IDs definitivos da propagação normativa que o PO aprovou
+        evs = Registro(tarefa_dir).eventos()
+        if any(e["evento"] == "NORMATIVA_MESCLADA" for e in evs):
+            partes.append(" ".join(str(v) for v in (json.loads(ler(mapa)) or {}).values()))
     for e in Registro(tarefa_dir).eventos():
         d = e.get("dados", {})
         if e.get("evento") == "DECISAO" and d.get("acao") == "REJEITAR" and d.get("alvo") in ("spec", "design"):
@@ -787,6 +792,97 @@ def ler_spec(md: str, ids: dict | None = None, fonte: str | None = None, nivel_m
     if erros:
         raise ErroFL("SPEC inválida:\n- " + "\n- ".join(erros))
     return s
+
+
+# ----------------------------------------------------------------------------- DL-108: propagação normativa pela issue
+def normativa_cfg(cfg: dict) -> dict:
+    return cfg.get("normativa") or {}
+
+
+def normativa_ligada(cfg: dict) -> bool:
+    n = normativa_cfg(cfg)
+    return bool(n.get("automatica") and n.get("arquivos") and ids_de(cfg).get("fonte_normativa"))
+
+
+def arquivos_normativos_alterados(repo: str, cfg: dict, base: str = "origin/main") -> list[str]:
+    """Arquivos normativos (normativa.arquivos) que diferem entre a main e a pasta de trabalho da branch da tarefa."""
+    globs = list(normativa_cfg(cfg).get("arquivos") or [])
+    if not globs:
+        return []
+    p = subprocess.run(["git", "diff", "--name-only", "--no-renames", base], cwd=repo, capture_output=True, text=True)
+    if p.returncode != 0:
+        return []
+    return sorted(a for a in p.stdout.splitlines() if a and casa(a, globs) and re.fullmatch(r"[A-Za-z0-9._/@+-]{1,200}", a))
+
+
+def checar_mapa_ids(repo: str, tarefa_dir: str, cfg: dict) -> dict:
+    """O mapa-ids.json do SPECIFIER normativo: cada item novo aceito vira um ID definitivo que agora existe na fonte
+    normativa e não existia na main. Só o código troca os IDs na SPEC e no DESIGN (renomear_ids)."""
+    st = estado(tarefa_dir, cfg)
+    c = os.path.join(tarefa_dir, "mapa-ids.json")
+    if not os.path.isfile(c):
+        raise ErroFL("falta mapa-ids.json na pasta da tarefa: {\"<ID provisório>\": \"<ID definitivo>\"} para cada item novo")
+    try:
+        mapa = json.loads(ler(c))
+    except ValueError as e:
+        raise ErroFL(f"mapa-ids.json inválido: {e}")
+    if not isinstance(mapa, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in mapa.items()):
+        raise ErroFL("mapa-ids.json deve ser um objeto {\"NRF-006\": \"RF-018\"}")
+    ids = ids_de(cfg)
+    novo = ids.get("prefixo_novo") or ""
+    falta = sorted(set(st.itens_aceitos) - set(mapa))
+    sobra = sorted(set(mapa) - set(st.itens_aceitos))
+    if falta or sobra:
+        raise ErroFL("mapa-ids.json tem de cobrir exatamente os itens aceitos"
+                     + (f"; faltam: {', '.join(falta)}" if falta else "") + (f"; não aceitos: {', '.join(sobra)}" if sobra else ""))
+    fonte = ler(os.path.join(repo, ids["fonte_normativa"]))
+    p = subprocess.run(["git", "show", f"origin/main:{ids['fonte_normativa']}"], cwd=repo, capture_output=True, text=True)
+    fonte_main = p.stdout if p.returncode == 0 else ""
+    erros = []
+    for prov, defin in sorted(mapa.items()):
+        if not re.fullmatch(r"[A-Z]{1,6}-\d{1,5}", defin) or (novo and defin.startswith(novo)):
+            erros.append(f"{prov} -> {defin}: ID definitivo inválido")
+        elif prov.removeprefix(novo).split("-")[0] != defin.split("-")[0]:
+            erros.append(f"{prov} -> {defin}: o tipo do ID muda")
+        elif not re.search(rf"\b{re.escape(defin)}\b", fonte):
+            erros.append(f"{defin} não foi escrito em {ids['fonte_normativa']}")
+        elif fonte_main and re.search(rf"\b{re.escape(defin)}\b", fonte_main):
+            erros.append(f"{defin} já existia na main: use um número livre")
+    if len(set(mapa.values())) != len(mapa):
+        erros.append("dois itens novos com o mesmo ID definitivo")
+    if erros:
+        raise ErroFL("mapa-ids.json:\n- " + "\n- ".join(erros))
+    return mapa
+
+
+def renomear_ids(texto: str, mapa: dict) -> str:
+    """Troca os IDs provisórios pelos definitivos (palavra inteira, um passo só, sem troca em cadeia)."""
+    if not mapa:
+        return texto
+    rx = re.compile(r"\b(" + "|".join(re.escape(k) for k in sorted(mapa, key=len, reverse=True)) + r")\b")
+    return rx.sub(lambda m: mapa[m.group(1)], texto)
+
+
+def conferir_normativa(repo: str, tarefa_dir: str, cfg: dict, base: str = "origin/main") -> str:
+    """Na espera do merge normativo: se a main já tem os arquivos normativos iguais aos da branch da tarefa, troca os IDs
+    na SPEC e no DESIGN e registra NORMATIVA_MESCLADA. Devolve o aviso para a issue (vazio se ainda não entrou)."""
+    st = estado(tarefa_dir, cfg)
+    if st.fase != "NORMATIVA_ESPERA" or not st.normativa_pr:
+        return ""
+    globs = list(normativa_cfg(cfg).get("arquivos") or [])
+    p = subprocess.run(["git", "diff", "--name-only", base, "HEAD", "--", *(st.normativa_pr.get("arquivos") or globs)],
+                       cwd=repo, capture_output=True, text=True)
+    if p.returncode != 0 or p.stdout.strip():
+        return ""
+    for n in ("spec.md", "design.md"):
+        c = os.path.join(tarefa_dir, n)
+        if os.path.isfile(c):
+            novo_texto = renomear_ids(ler(c), st.mapa_ids)
+            with open(c, "w", encoding="utf-8") as f:
+                f.write(novo_texto)
+    Registro(tarefa_dir).anexar("NORMATIVA_MESCLADA", {"mapa": st.mapa_ids, "pr": st.normativa_pr.get("numero")})
+    return ("**Spec2Run Light:** a mudança na REQ e no PLANO entrou na main. Os IDs provisórios da SPEC e do DESIGN foram "
+            "trocados pelos definitivos (" + ", ".join(f"{k} → {v}" for k, v in sorted(st.mapa_ids.items())) + ").")
 
 
 def arquivos_previstos(md: str) -> list[str]:
@@ -983,6 +1079,14 @@ PROXIMA = {
     "SPEC_REVISADA": ("AGENTE", "ARCHITECT", "design"),
     "DESIGN":        ("HUMANO", "L1", "aprovar SPEC e DESIGN: /s2r aprovar  ou  /s2r rejeitar spec|design <motivo>"),
     "L1":            ("AGENTE", "TEST_DESIGNER", "testes"),
+    # DL-108: propagação da REQ e do PLANO pela issue (normativa.automatica)
+    "NORMATIVA":         ("AGENTE", "SPECIFIER", "normativa"),
+    "NORMATIVA_REVISAO": ("AGENTE", "REVIEWER", "normativa"),
+    "NORMATIVA_GATE":    ("HUMANO", "NORMATIVA", "aprovar a mudança na REQ e no PLANO: /s2r aprovar normativa  ou  "
+                          "/s2r rejeitar normativa <o que corrigir>"),
+    "NORMATIVA_PR":      ("NORMATIVA_PR", "ABRIR_PR_NORMATIVO", "o robô abre o pedido de mesclagem só com os arquivos normativos"),
+    "NORMATIVA_ESPERA":  ("HUMANO", "NORMATIVA_ESPERA", "aguardando os checks e o merge automático do pedido de mesclagem "
+                          "da mudança normativa; quando entrar na main, o robô segue sozinho. Nada a fazer agora"),
     "TESTES":        ("MAQUINA", "RED", "testes novos precisam falhar"),
     "RED_OK":        ("HUMANO", "TESTES", "aprovar os testes antes do código: /s2r aprovar testes  ou  /s2r rejeitar testes <motivo>"),
     "L2":            ("AGENTE", "BUILDER", "codigo"),
@@ -1058,6 +1162,8 @@ class Estado:
     delegacoes: dict = field(default_factory=dict)  # DL-105: regras automáticas ligadas pelo PO na issue de configuração
     fatia: dict | None = None                # DL-107: design acima do teto de arquivos; o PO divide ou segue assim
     seguir_assim: bool = False               # DL-107: o PO decidiu seguir com a tarefa inteira (/s2r seguir-assim)
+    mapa_ids: dict = field(default_factory=dict)    # DL-108: ID provisório da SPEC -> ID definitivo na fonte normativa
+    normativa_pr: dict | None = None         # DL-108: pedido de mesclagem só com os arquivos normativos
 
     def proxima(self) -> dict:
         if self.fase in ("CANCELADA",):
@@ -1091,9 +1197,11 @@ class Estado:
         if tipo == "AGENTE":
             return {"tipo": tipo, "papel": alvo, "alvo": extra, "tentativa": self.tentativas[alvo] + 1,
                     "feedback": self.feedback}
-        if tipo == "MAQUINA":
+        if tipo in ("MAQUINA", "NORMATIVA_PR"):
             return {"tipo": tipo, "etapa": alvo, "descricao": extra}
         pedido = extra
+        if alvo == "NORMATIVA_ESPERA" and self.normativa_pr:
+            pedido += f" (pedido de mesclagem: {self.normativa_pr.get('url', '')})"
         if alvo == "L1" and self.fatia and not self.seguir_assim:
             # DL-107: acima do teto de arquivos o robô não segue; mostra a divisão proposta e pede a decisão
             return {"tipo": "HUMANO", "gate": "L1", "fatia": True, "pedido": texto_fatia(self.fatia)}
@@ -1367,7 +1475,15 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 p = d["papel"]
                 st.feedback = None
                 st.instaveis, st.pausa_fornecedor = 0, None
-                if p == "SPECIFIER":
+                if p == "SPECIFIER" and d.get("alvo") == "normativa":
+                    avancar("NORMATIVA", "NORMATIVA_REVISAO")    # DL-108
+                    st.mapa_ids = dict(d.get("mapa") or {})
+                elif p == "REVIEWER" and d.get("alvo") == "normativa":
+                    avancar("NORMATIVA_REVISAO", "NORMATIVA_GATE" if d["veredito"] == "APROVADO" else "NORMATIVA")
+                    if d["veredito"] != "APROVADO":
+                        st.tentativas["SPECIFIER"] += 1
+                        st.feedback = "O REVIEWER bloqueou a mudança normativa. Corrija os achados de revisao-normativa.md."
+                elif p == "SPECIFIER":
                     avancar("NOVA", "SPEC")
                     st.nivel, st.dados, st.must_ia = d["nivel"], d["dados"], d.get("must_ia", [])
                     st.novos = d.get("novos", [])
@@ -1494,6 +1610,16 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 st.esgotamento = {k: v for k, v in d.items() if k != "motivo"}
                 st.bloqueio = d.get("motivo") or "o robô parou e pede a decisão do PO"
                 st.ultimo_erro = None
+            elif t == "NORMATIVA_PR_ABERTO":
+                avancar("NORMATIVA_PR", "NORMATIVA_ESPERA")
+                st.normativa_pr = {k: d.get(k) for k in ("numero", "url", "branch", "arquivos")}
+            elif t == "NORMATIVA_PR_FALHOU":
+                avancar("NORMATIVA_PR", "NORMATIVA_GATE")
+                st.feedback = f"não foi possível abrir o pedido de mesclagem normativo: {d.get('motivo', '')[:500]}"
+            elif t == "NORMATIVA_MESCLADA":
+                avancar("NORMATIVA_ESPERA", "DESIGN")
+                # os IDs provisórios viraram definitivos na SPEC e no DESIGN; nada mais a aceitar
+                st.novos, st.itens_aceitos, st.exige_chg = [], [], False
             elif t == "DELEGACOES":
                 st.delegacoes = dict(d.get("ativas") or {})
             elif t == "TETO_ATINGIDO":
@@ -1517,6 +1643,8 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                         raise ErroFL(f"aceite de itens novos fora de ordem (fase {st.fase})")
                     st.itens_aceitos = sorted(d["itens"])
                     st.exige_chg = bool(set(st.novos) - set(st.itens_aceitos))
+                    if d.get("normativa") and not st.exige_chg:
+                        st.fase, st.normativa_pr, st.mapa_ids = "NORMATIVA", None, {}   # DL-108: o robô propaga REQ e PLANO
                 elif acao == "ACEITE_CA":
                     if st.fase != "ACEITE_PO":
                         raise ErroFL(f"aceite de critério fora de ordem (fase {st.fase})")
@@ -1561,6 +1689,14 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                 elif acao == "AGUARDAR":
                     if st.teto:
                         st.teto["aguardando"] = True
+                elif acao == "APROVAR" and d.get("gate") == "NORMATIVA":
+                    avancar("NORMATIVA_GATE", "NORMATIVA_PR")
+                elif acao == "REJEITAR" and d.get("alvo") == "normativa":
+                    if st.fase not in ("NORMATIVA_GATE", "NORMATIVA_ESPERA"):
+                        raise ErroFL(f"rejeição da mudança normativa fora de ordem (fase {st.fase})")
+                    st.fase, st.normativa_pr = "NORMATIVA", None
+                    st.tentativas["SPECIFIER"] += 1
+                    st.feedback = f"O PO rejeitou a mudança normativa: {d['motivo']}"
                 elif acao == "APROVAR" and d.get("gate") == "TESTES":
                     avancar("RED_OK", "L2")
                     st.hash_testes_aprovado = d["hash"]
@@ -1635,6 +1771,11 @@ def escopo_do_papel(papel: str, alvo: str, tarefa_rel: str, cfg: dict) -> tuple[
     """(pode_alterar, nunca_alterar) em globs relativos à raiz do repositório."""
     t = tarefa_rel.rstrip("/") + "/"
     testes = list(cfg["testes"]["globs"]) + list(cfg["testes"].get("config_protegida", []))
+    if papel == "SPECIFIER" and alvo == "normativa":
+        # DL-108: só os arquivos normativos listados no config.json e o mapa de IDs da tarefa
+        return list(normativa_cfg(cfg).get("arquivos") or []) + [t + "mapa-ids.json"], list(ZONA_PROIBIDA)
+    if papel == "REVIEWER" and alvo == "normativa":
+        return [t + "revisao-normativa.md"], []
     if papel == "SPECIFIER":
         return [t + "spec.md"], []
     if papel == "ARCHITECT":
@@ -1792,6 +1933,8 @@ def spec_da_tarefa(repo: str, tarefa_dir: str, cfg: dict) -> Spec:
 def checar_entrega(repo: str, tarefa_dir: str, papel: str, alvo: str, cfg: dict) -> dict:
     """Confere o que o agente entregou. Devolve os dados do evento ENTREGA_ACEITA."""
     caminho = lambda n: os.path.join(tarefa_dir, n)  # noqa: E731
+    if papel == "SPECIFIER" and alvo == "normativa":
+        return {"mapa": checar_mapa_ids(repo, tarefa_dir, cfg), "arquivos": arquivos_normativos_alterados(repo, cfg)}
     if papel == "SPECIFIER":
         s = spec_da_tarefa(repo, tarefa_dir, cfg)
         return {"nivel": s.nivel, "dados": s.dados, "must_ia": s.must_da_ia(), "novos": s.novos,
@@ -2586,6 +2729,21 @@ def decidir(tarefa_dir: str, cfg: dict, autor: str, associacao: str, texto: str,
                       "motivo": resto[:2000], "risco": "MODERADO: teste aprovado foi alterado depois do início do código",
                       "autoridade": "PO com autoridade total (DL-70)"})
         return Registro(tarefa_dir).anexar("DECISAO", dados)
+    if cmd in ("aprovar", "rejeitar") and resto.split(None, 1)[:1] == ["normativa"]:
+        # DL-108: decisão do PO sobre a mudança na REQ e no PLANO que o robô escreveu
+        _exigir_po(cfg, autor)
+        if cmd == "aprovar":
+            if st.fase != "NORMATIVA_GATE" or st.bloqueio:
+                raise ErroFL(f"não há mudança normativa esperando aprovação (fase {st.fase})")
+            dados.update({"acao": "APROVAR", "gate": "NORMATIVA", "mapa_ids": st.mapa_ids,
+                          "arquivos": arquivos_normativos_alterados(_repo_da_tarefa(tarefa_dir), cfg),
+                          "autoridade": "PO com autoridade total (DL-70)"})
+        else:
+            motivo = resto[len("normativa"):].strip()
+            if len(motivo) < 5:
+                raise ErroFL("diga o que corrigir: /s2r rejeitar normativa <o que corrigir>")
+            dados.update({"acao": "REJEITAR", "gate": "NORMATIVA", "alvo": "normativa", "motivo": motivo[:2000]})
+        return Registro(tarefa_dir).anexar("DECISAO", dados)
     if cmd == "seguir-assim":
         _exigir_po(cfg, autor)
         if st.fase != "DESIGN" or not st.fatia:
@@ -2770,9 +2928,11 @@ def _aceitar_itens(tarefa_dir: str, cfg: dict, st: "Estado", autor: str, dados: 
     if not st.exige_chg:
         raise ErroFL("a SPEC não tem itens novos esperando aceite; para seguir comente /s2r aprovar")
     chg = registrar_chg_itens(_repo_da_tarefa(tarefa_dir), tarefa_dir, cfg, list(st.novos), autor, dados.get("comentario", ""))
+    auto = bool(chg) and normativa_ligada(cfg)
     dados.update({"acao": "ACEITAR_ITENS", "itens": sorted(st.novos), "chg": chg,
-                  "autoridade": "PO com autoridade total (DL-70)",
-                  "propagacao": "pendente: REQ, PLANO e matriz não foram alterados" if chg else "sem registro de mudanças configurado"})
+                  "autoridade": "PO com autoridade total (DL-70)", "normativa": auto,
+                  "propagacao": ("o robô vai escrever a mudança na REQ e no PLANO para você aprovar (DL-108)" if auto else
+                                 "pendente: REQ, PLANO e matriz não foram alterados" if chg else "sem registro de mudanças configurado")})
     return Registro(tarefa_dir).anexar("DECISAO", dados)
 
 
@@ -3476,7 +3636,8 @@ def montar_prompt(repo: str, tarefa_dir: str, papel: str, alvo: str, cfg: dict, 
     rel = os.path.relpath(tarefa_dir, repo).replace(os.sep, "/")
     st = estado(tarefa_dir, cfg)
     pode, nunca = escopo_do_papel(papel, alvo, rel, cfg)
-    partes = [ler(os.path.join(repo, "AGENTS.md")), ler(os.path.join(base, "papeis", f"{papel}.md")),
+    manifesto = "NORMATIVA.md" if (papel == "SPECIFIER" and alvo == "normativa") else f"{papel}.md"   # DL-108
+    partes = [ler(os.path.join(repo, "AGENTS.md")), ler(os.path.join(base, "papeis", manifesto)),
               f"## Sua tarefa agora\nPapel: {papel}. Alvo: {alvo}. Pasta da tarefa: {rel}/\n"
               f"Você só pode alterar: {', '.join(pode)}" + (f"\nNunca altere: {', '.join(nunca)}" if nunca else "")]
 
@@ -3507,10 +3668,27 @@ def montar_prompt(repo: str, tarefa_dir: str, papel: str, alvo: str, cfg: dict, 
         c = os.path.join(tarefa_dir, "parecer-l4.md")
         if os.path.exists(c):
             anexo("PARECER_DO_REVIEWER", ler(c)[:6000])
-    if papel == "SPECIFIER" or (papel == "REVIEWER" and alvo == "spec"):
+    if alvo == "normativa":
+        # DL-108: o que propagar (itens aceitos e o CHG registrado) e, para o revisor, só o diff dos arquivos normativos
+        chg = next((e["dados"] for e in reversed(Registro(tarefa_dir).eventos())
+                    if e["evento"] == "DECISAO" and e["dados"].get("acao") == "ACEITAR_ITENS"), {})
+        anexo("ITENS_A_PROPAGAR", "Itens novos aceitos pelo PO: " + ", ".join(st.itens_aceitos)
+              + f"\nRegistro de mudança: {json.dumps(chg.get('chg'), ensure_ascii=False)}"
+              + "\nArquivos normativos que podem mudar: " + ", ".join(normativa_cfg(cfg).get("arquivos") or []))
+        if papel == "REVIEWER":
+            arqs = list(normativa_cfg(cfg).get("arquivos") or [])
+            pd = subprocess.run(["git", "diff", "origin/main", "HEAD", "--", *arqs], cwd=repo, capture_output=True, text=True)
+            texto, nao_lidos, _ = preparar_diff(pd.stdout if pd.returncode == 0 else "", [], max_diff(cfg))
+            anexo("DIFF_NORMATIVO", texto + ("\n[NÃO INCLUÍDOS POR TAMANHO: " + ", ".join(nao_lidos) + "]" if nao_lidos else ""))
+            c = os.path.join(tarefa_dir, "mapa-ids.json")
+            if os.path.isfile(c):
+                anexo("MAPA_IDS", ler(c))
+    elif papel == "SPECIFIER" or (papel == "REVIEWER" and alvo == "spec"):
         partes.append(regras_da_spec(repo, tarefa_dir, cfg))
     modelo = {"SPECIFIER": "spec.md", "ARCHITECT": "design.md", "REVIEWER": "revisao.md",
               PAPEL_RELATOR: "relatorio-riscos.md"}.get(papel)
+    if papel == "SPECIFIER" and alvo == "normativa":
+        modelo = "normativa.md"
     if modelo:
         partes.append("## Formato obrigatório da entrega\n" + ler(os.path.join(base, "modelos", modelo)))
     if st.feedback:
