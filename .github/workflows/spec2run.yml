@@ -919,8 +919,11 @@ jobs:
           fi
           [ "$ESTADO" != OPEN ] || gh issue close "$N" --repo "$GITHUB_REPOSITORY" --reason completed
 
+  # Só roda com a implantação ligada (variável S2R_IMPLANTAR = true). Sem isso, depois que o merge passou a ser feito
+  # pela GitHub App (DL-104), o job rodava a cada tarefa e falhava na regra do ambiente s2r-producao (teste da #67).
   implantar:
     if: >-
+      vars.S2R_IMPLANTAR == 'true' &&
       github.event_name == 'pull_request' && github.event.action == 'closed' &&
       github.event.pull_request.merged &&
       github.event.pull_request.head.repo.full_name == github.repository &&

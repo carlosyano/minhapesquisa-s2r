@@ -133,6 +133,8 @@ def diagnosticar_saida_cli(texto: str | None) -> tuple[str | None, bool]:
         j = None
     if isinstance(j, list):  # claude pode devolver lista de eventos; o último é o resultado
         j = next((x for x in reversed(j) if isinstance(x, dict) and "is_error" in x), None)
+    if isinstance(j, dict) and "is_error" not in j and "type" in j:
+        j = None   # opencode com um evento só (ex.: só o erro): é linha de evento, tratada abaixo (teste da #67)
     if isinstance(j, dict):
         if not j.get("is_error"):
             return None, False
@@ -1176,6 +1178,13 @@ class Estado:
                 return {"tipo": "HUMANO", "gate": "TETO", "pedido": (
                     f"tarefa parada por teto de gasto em {self.teto['papel']}; você escolheu aguardar o próximo ciclo de "
                     "cobrança. Quando o crédito voltar, comente /s2r retomar (ou /s2r limite <valor> para definir outro limite)")}
+            if self.teto.get("credito"):
+                forn = self.teto.get("fornecedor") or "do papel"
+                return {"tipo": "HUMANO", "gate": "TETO", "pedido": (
+                    f"o crédito da conta do fornecedor de IA ({forn}) acabou ou a cota dele foi atingida, na etapa de "
+                    f"{self.teto['papel']}. Não é o limite de gasto desta tarefa. Recarregue o crédito no site do fornecedor "
+                    "e depois comente /s2r retomar. Se o fornecedor só libera no próximo ciclo de cobrança, comente /s2r aguardar. "
+                    "Nenhuma tentativa foi gasta com isso")}
             return {"tipo": "HUMANO", "gate": "TETO", "pedido": (
                 f"o teto de gasto de IA foi atingido em {self.teto['papel']}: {self.teto['motivo']}. "
                 + ("Escolha: /s2r limite <número de chamadas> (define o novo total de chamadas de IA desta tarefa e continua) "
@@ -1448,7 +1457,10 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
             elif t == "ENTREGA_RECUSADA":
                 st.ultimo_erro = d["motivo"]
                 if d.get("teto") and st.fluxo == "1.4":
-                    st.teto = {"papel": d["papel"], "motivo": d["motivo"][:400], "escopo": "ciclo"}
+                    # o fornecedor recusou por crédito ou cota da conta dele (ex.: HTTP 402 "Insufficient Balance"):
+                    # não é o limite de gasto da tarefa; o PO recarrega na conta do fornecedor e comenta /s2r retomar
+                    st.teto = {"papel": d["papel"], "motivo": d["motivo"][:400], "escopo": "ciclo",
+                               "credito": True, "fornecedor": d.get("fornecedor")}
                 elif d.get("categoria") in _PAUSA_FORNECEDOR:
                     # DL-100: falha do fornecedor não gasta tentativa. Instabilidade passageira: o robô tenta de novo sozinho
                     # até limites.retentativas_fornecedor_instavel vezes seguidas; o resto pausa e pede /s2r retomar.
@@ -3173,6 +3185,10 @@ def recibo(e: dict, c: dict, tarefa_dir: str, cfg: dict) -> str:
         chg = d.get("chg")
         txt += (f"\n\nItens aceitos: {', '.join(d['itens'])}. "
                 + (f"Registrei {chg['id']} em {chg['arquivo']} na branch da tarefa; ele chega à main junto com o PR da tarefa. "
+                   "Agora o robô escreve esses itens na REQ e no PLANO (propagação automática, DL-108); depois da revisão, "
+                   "ele pede a sua decisão com /s2r aprovar normativa. Não precisa comentar nada agora."
+                   if chg and d.get("normativa") else
+                   f"Registrei {chg['id']} em {chg['arquivo']} na branch da tarefa; ele chega à main junto com o PR da tarefa. "
                    "Atenção: a fonte normativa (REQ), o PLANO e a matriz não foram alterados; essa propagação fica pendente "
                    "e deve ser pedida ao assistente depois do merge. Agora comente /s2r aprovar."
                    if chg else "Este repositório não tem registro de mudanças configurado, então nada foi gravado em arquivo. Agora comente /s2r aprovar."))
