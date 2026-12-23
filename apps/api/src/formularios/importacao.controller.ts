@@ -31,6 +31,7 @@ interface LinhaImportacao {
   estado: string;
   aviso: string | null;
   total_paginas: number;
+  pagina_em_analise: number | null;
   formulario_id: string | null;
   versao_id: string | null;
   avisos: unknown[] | null;
@@ -39,7 +40,7 @@ interface LinhaImportacao {
 }
 
 const COLUNAS = sql.raw(
-  'id, projeto_id, nome_formulario, estado, aviso, total_paginas, formulario_id, versao_id, avisos, criada_em, concluida_em',
+  'id, projeto_id, nome_formulario, estado, aviso, total_paginas, pagina_em_analise, formulario_id, versao_id, avisos, criada_em, concluida_em',
 );
 
 const COLUNAS_CONFERENCIA = sql.raw(
@@ -91,6 +92,7 @@ export class ImportacaoController {
       nome_formulario: i.nome_formulario,
       estado: i.estado,
       total_paginas: i.total_paginas,
+      pagina_em_analise: i.estado === 'em_andamento' ? (i.pagina_em_analise ?? null) : null,
       formulario_id: i.formulario_id,
       versao_id: i.versao_id,
       avisos: i.avisos ?? [],

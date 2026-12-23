@@ -185,7 +185,7 @@ export class WorkerImportacao {
       return undefined;
     }
     await tx.execute(sql`UPDATE tarefa_importacao SET custo_reservado_usd = ${String(estimadoUsd)}::numeric WHERE id = ${t.id}`);
-    await tx.execute(sql`UPDATE importacao_formulario SET estado = 'em_andamento', aviso = NULL WHERE id = ${t.importacao_id}`);
+    await tx.execute(sql`UPDATE importacao_formulario SET estado = 'em_andamento', aviso = NULL, pagina_em_analise = ${t.pagina} WHERE id = ${t.importacao_id}`);
     return { extrator, imagem, estimadoUsd, inicio: cota.inicio, cotacao: cota.cotacao };
   }
 
