@@ -1,0 +1,2 @@
+tests/unit/continuacao-importacao.test.ts
+tests/unit/extrator-continuacao.test.ts
