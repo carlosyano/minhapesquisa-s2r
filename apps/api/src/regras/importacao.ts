@@ -415,8 +415,7 @@ export function unirContinuacoes(paginas: readonly (readonly PerguntaLida[])[]):
         const item: TrechoUnido = { q: { ...q }, pagina, posicao };
         resultado.push(item);
         const enunciado = item.q.enunciado.trim();
-        if (enunciado === '') ultimoDaPagina = null;
-        else if (item.q.tipo !== 'desconhecido') ultimoDaPagina = item;
+        ultimoDaPagina = enunciado === '' ? null : item;
       }
     }
     ultimoDaPaginaAnterior = ultimoDaPagina;
