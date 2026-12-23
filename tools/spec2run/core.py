@@ -23,7 +23,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-VERSAO = "2.0"
+VERSAO = "2.1"
 NOME = "Spec2Run Light"
 PAPEIS = ("SPECIFIER", "ARCHITECT", "TEST_DESIGNER", "BUILDER", "REVIEWER")
 PAPEL_RELATOR = "RISK_REPORTER"   # 1.4: escreve o relatório de riscos (só existe no fluxo 1.4)
