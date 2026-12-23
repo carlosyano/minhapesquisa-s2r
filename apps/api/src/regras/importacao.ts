@@ -363,10 +363,11 @@ export interface TrechoUnido {
 }
 
 const temRotuloNaoVazio = (lista?: string[]): boolean => (lista ?? []).some((r) => r.trim() !== '');
+const temFaixa = (f: PerguntaLida['faixa']): boolean => f !== undefined && f !== null;
 
 /** Diz se o trecho traz o conteúdo que caracteriza uma continuação (RN-060, ADR-005). */
 function ehConteudoDeContinuacao(q: PerguntaLida): boolean {
-  return temRotuloNaoVazio(q.opcoes) || temRotuloNaoVazio(q.linhas) || q.faixa != null;
+  return temRotuloNaoVazio(q.opcoes) || temRotuloNaoVazio(q.linhas) || temFaixa(q.faixa);
 }
 
 /** Une um trecho de continuação ao alvo, sem mutar nenhum dos dois (RN-060, ADR-003, AME-005). */
@@ -379,7 +380,7 @@ function unirTrecho(alvo: PerguntaLida, trecho: PerguntaLida): PerguntaLida {
   const opcoes = juntar(alvo.opcoes, trecho.opcoes);
   const opcoes_com_complemento = juntar(alvo.opcoes_com_complemento, trecho.opcoes_com_complemento);
   const linhas = juntar(alvo.linhas, trecho.linhas);
-  const faixa = alvo.faixa != null ? alvo.faixa : trecho.faixa != null ? trecho.faixa : alvo.faixa;
+  const faixa = temFaixa(alvo.faixa) ? alvo.faixa : temFaixa(trecho.faixa) ? trecho.faixa : alvo.faixa;
   return {
     ...alvo,
     tipo,
@@ -407,13 +408,15 @@ export function unirContinuacoes(paginas: readonly (readonly PerguntaLida[])[]):
       const q = lidas[j];
       const continuacao =
         pagina > 1 && posicao === 1 && q.enunciado.trim() === '' && ehConteudoDeContinuacao(q);
-      if (continuacao && ultimoDaPaginaAnterior && ultimoDaPaginaAnterior.q.enunciado.trim() !== '') {
+      if (continuacao && ultimoDaPaginaAnterior) {
         ultimoDaPaginaAnterior.q = unirTrecho(ultimoDaPaginaAnterior.q, q);
         ultimoDaPagina = ultimoDaPaginaAnterior;
       } else {
         const item: TrechoUnido = { q: { ...q }, pagina, posicao };
         resultado.push(item);
-        ultimoDaPagina = item;
+        const enunciado = item.q.enunciado.trim();
+        if (enunciado === '') ultimoDaPagina = null;
+        else if (item.q.tipo !== 'desconhecido') ultimoDaPagina = item;
       }
     }
     ultimoDaPaginaAnterior = ultimoDaPagina;
