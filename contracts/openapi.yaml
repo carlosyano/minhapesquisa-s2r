@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
   title: MinhaPesquisa API
-  version: 0.9.2
+  version: 0.9.3
   description: |
     API da aplicação local MinhaPesquisa (DEC-107) — digitalização de pesquisas em papel com
     leitura por IA, revisão humana e dashboards, em conformidade com a LGPD. Uma única usuária,
     com todas as permissões (DEC-109); servida só em 127.0.0.1 (DEC-113).
-    Fonte normativa: REQ v2.14 e PLANO.md v3.29. Contract-first — este arquivo valida
+    Fonte normativa: REQ v2.15 e PLANO.md v3.29. Contract-first — este arquivo valida
     requisição e resposta (DEC-049). Erros seguem RFC 9457 (Problem Details) com catálogo ERR fechado.
     Segurança: a única rota pública (`login`) declara `security: []`; sem MFA (DEC-108);
     demais rotas exigem sessão, e toda mutação exige também o token CSRF (os dois esquemas no
@@ -573,8 +573,10 @@ paths:
       description: |
         Estado da FL-004; em `aguardando_conferencia`, a estrutura lida é consultada em
         `getFormImportReview`; em `concluida`, o formulário e a versão criados e os avisos; em
-        `aguardando_cota`, o aviso ERR-003; em `falhou`, ERR-044 (CA-047).
-      x-trace: [RF-011, CA-045, CA-047, RN-049]
+        `aguardando_cota`, o aviso ERR-003; em `falhou`, ERR-044 (CA-047). Em `em_andamento`, a
+        resposta traz `pagina_em_analise`, a página que o worker está lendo naquele instante; nos
+        demais estados e enquanto nenhuma página começou, o campo é nulo (RF-020, RN-059).
+      x-trace: [RF-011, RF-020, RF-021, CA-045, CA-047, CA-091, CA-092, CA-093, CA-094, RN-049, RN-059]
       parameters:
         - $ref: '#/components/parameters/ImportId'
       responses:
@@ -1927,7 +1929,7 @@ components:
     ErrorCode:
       type: string
       description: Catálogo fechado de erros ativos (REQ §8.2)
-      enum: [ERR-001, ERR-002, ERR-003, ERR-004, ERR-006, ERR-009, ERR-010, ERR-013, ERR-014, ERR-015, ERR-016, ERR-017, ERR-018, ERR-019, ERR-020, ERR-021, ERR-022, ERR-029, ERR-036, ERR-039, ERR-041, ERR-044, ERR-045, ERR-046, ERR-047]
+      enum: [ERR-001, ERR-002, ERR-003, ERR-004, ERR-006, ERR-009, ERR-010, ERR-013, ERR-014, ERR-015, ERR-016, ERR-017, ERR-018, ERR-019, ERR-020, ERR-021, ERR-022, ERR-029, ERR-036, ERR-039, ERR-041, ERR-044, ERR-045, ERR-046, ERR-047, ERR-048]
 
     ApplicationState:
       type: string
@@ -2170,6 +2172,7 @@ components:
         nome_formulario: { type: string }
         estado: { type: string, enum: [enfileirada, aguardando_cota, em_andamento, aguardando_conferencia, concluida, cancelada, falhou], description: FL-004 / ENT-031.estado }
         total_paginas: { type: integer, minimum: 1, maximum: 50 }
+        pagina_em_analise: { type: integer, minimum: 1, maximum: 50, nullable: true, description: 'Página que o worker está lendo naquele instante; só em em_andamento, nulo nos demais estados e enquanto nenhuma página começou (RF-020, RN-059)' }
         formulario_id: { type: string, format: uuid, nullable: true, description: Só em concluida }
         versao_id: { type: string, format: uuid, nullable: true, description: 'Versão 1 em rascunho, só em concluida' }
         avisos: { type: array, items: { $ref: '#/components/schemas/FormImportWarning' } }
