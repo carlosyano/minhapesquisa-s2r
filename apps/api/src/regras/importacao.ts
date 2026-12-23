@@ -356,6 +356,71 @@ function comoEntrada(a: Ajustada, ordem: number, pagina: number, comNenhuma = tr
   return base;
 }
 
+export interface TrechoUnido {
+  q: PerguntaLida;
+  pagina: number;
+  posicao: number;
+}
+
+const temRotuloNaoVazio = (lista?: string[]): boolean => (lista ?? []).some((r) => r.trim() !== '');
+
+/** Diz se o trecho traz o conteúdo que caracteriza uma continuação (RN-060, ADR-005). */
+function ehConteudoDeContinuacao(q: PerguntaLida): boolean {
+  return temRotuloNaoVazio(q.opcoes) || temRotuloNaoVazio(q.linhas) || q.faixa != null;
+}
+
+/** Une um trecho de continuação ao alvo, sem mutar nenhum dos dois (RN-060, ADR-003, AME-005). */
+function unirTrecho(alvo: PerguntaLida, trecho: PerguntaLida): PerguntaLida {
+  const juntar = (a?: string[], b?: string[]): string[] | undefined =>
+    a === undefined && b === undefined ? undefined : [...(a ?? []), ...(b ?? [])];
+  const alvoTemOpcoes = (alvo.opcoes ?? []).length > 0;
+  const trechoTemOpcoes = (trecho.opcoes ?? []).length > 0;
+  const tipo = !alvoTemOpcoes && trechoTemOpcoes ? trecho.tipo : alvo.tipo;
+  const opcoes = juntar(alvo.opcoes, trecho.opcoes);
+  const opcoes_com_complemento = juntar(alvo.opcoes_com_complemento, trecho.opcoes_com_complemento);
+  const linhas = juntar(alvo.linhas, trecho.linhas);
+  const faixa = alvo.faixa != null ? alvo.faixa : trecho.faixa != null ? trecho.faixa : alvo.faixa;
+  return {
+    ...alvo,
+    tipo,
+    ...(opcoes !== undefined ? { opcoes } : {}),
+    ...(opcoes_com_complemento !== undefined ? { opcoes_com_complemento } : {}),
+    ...(linhas !== undefined ? { linhas } : {}),
+    ...(faixa !== undefined ? { faixa } : {}),
+  };
+}
+
+/**
+ * Une à última pergunta da página anterior o trecho que abre uma página com enunciado vazio e
+ * com opções, linhas ou faixa (RN-060). Devolve a lista plana na ordem do envio, com a página e a
+ * posição do original (ADR-002); a continuação que atravessa páginas vai inteira para a origem.
+ */
+export function unirContinuacoes(paginas: readonly (readonly PerguntaLida[])[]): TrechoUnido[] {
+  const resultado: TrechoUnido[] = [];
+  let ultimoDaPaginaAnterior: TrechoUnido | null = null;
+  for (let i = 0; i < paginas.length; i++) {
+    const pagina = i + 1;
+    const lidas = paginas[i];
+    let ultimoDaPagina: TrechoUnido | null = null;
+    for (let j = 0; j < lidas.length; j++) {
+      const posicao = j + 1;
+      const q = lidas[j];
+      const continuacao =
+        pagina > 1 && posicao === 1 && q.enunciado.trim() === '' && ehConteudoDeContinuacao(q);
+      if (continuacao && ultimoDaPaginaAnterior && ultimoDaPaginaAnterior.q.enunciado.trim() !== '') {
+        ultimoDaPaginaAnterior.q = unirTrecho(ultimoDaPaginaAnterior.q, q);
+        ultimoDaPagina = ultimoDaPaginaAnterior;
+      } else {
+        const item: TrechoUnido = { q: { ...q }, pagina, posicao };
+        resultado.push(item);
+        ultimoDaPagina = item;
+      }
+    }
+    ultimoDaPaginaAnterior = ultimoDaPagina;
+  }
+  return resultado;
+}
+
 /**
  * Leitura das páginas na ordem do envio: ajustes com aviso e campos reconhecidos. Endereço e
  * aplicador ficam entre as comuns; no papel antigo, os da RN-050 também, na posição do original.
@@ -365,32 +430,28 @@ function lerPaginas(paginas: readonly (readonly PerguntaLida[])[], papelAntigo: 
   const reconhecidas = new Map<CampoLido, PerguntaLida>();
   const comuns: Ajustada[] = [];
 
-  paginas.forEach((lidas, i) => {
-    lidas.forEach((q, j) => {
-      const pagina = i + 1;
-      const posicao = j + 1;
-      const avisar = (motivo: MotivoAviso) => {
-        if (!avisos.some((a) => a.pagina === pagina && a.posicao === posicao && a.motivo === motivo)) avisos.push({ pagina, posicao, motivo });
-      };
-      const c = q.campo_padrao ?? null;
-      if (c && !reconhecidas.has(c)) {
-        reconhecidas.set(c, q);
-        const dec149 = c === 'endereco' || c === 'aplicador';
-        if (dec149) {
-          const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || CAMPOS_DEC149[c].enunciado;
-          comuns.push({ pagina, posicao, enunciado, tipo: 'texto_curto', opcoes: [], linhas: [], faixa: null, campo: CAMPOS_DEC149[c] });
-        } else if (papelAntigo) {
-          const campo = campoDe(c);
-          const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || campo.enunciado;
-          comuns.push({ pagina, posicao, enunciado, tipo: campo.tipo, opcoes: [], linhas: [], faixa: null, campo });
-        }
-        return;
+  for (const { q, pagina, posicao } of unirContinuacoes(paginas)) {
+    const avisar = (motivo: MotivoAviso) => {
+      if (!avisos.some((a) => a.pagina === pagina && a.posicao === posicao && a.motivo === motivo)) avisos.push({ pagina, posicao, motivo });
+    };
+    const c = q.campo_padrao ?? null;
+    if (c && !reconhecidas.has(c)) {
+      reconhecidas.set(c, q);
+      const dec149 = c === 'endereco' || c === 'aplicador';
+      if (dec149) {
+        const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || CAMPOS_DEC149[c].enunciado;
+        comuns.push({ pagina, posicao, enunciado, tipo: 'texto_curto', opcoes: [], linhas: [], faixa: null, campo: CAMPOS_DEC149[c] });
+      } else if (papelAntigo) {
+        const campo = campoDe(c);
+        const enunciado = q.enunciado.trim().slice(0, LIMITE_ENUNCIADO) || campo.enunciado;
+        comuns.push({ pagina, posicao, enunciado, tipo: campo.tipo, opcoes: [], linhas: [], faixa: null, campo });
       }
-      if (c) avisar('campo_repetido');
-      const a = ajustar(q, pagina, posicao, avisar);
-      if (a) comuns.push(a);
-    });
-  });
+      continue;
+    }
+    if (c) avisar('campo_repetido');
+    const a = ajustar(q, pagina, posicao, avisar);
+    if (a) comuns.push(a);
+  }
 
   return { avisos, reconhecidas, comuns };
 }
