@@ -1,9 +1,9 @@
 REQ.md — MinhaPesquisa
 Especificação funcional (fonte da verdade para as IAs)
 
-Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação) · CHG-027 aceita na v2.15 em 22/12/2026 (página em análise na importação, tarefa #67 do Spec2Run)
-Versão: 2.15
-Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026) · 22/12/2026 (v2.15, CHG-027)
+Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação) · CHG-027 aceita na v2.15 em 22/12/2026 (página em análise na importação, tarefa #67 do Spec2Run) · CHG-028 aceita na v2.16 em 23/12/2026 (união da pergunta que continua na página seguinte na importação, tarefa #75 do Spec2Run)
+Versão: 2.16
+Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026) · 22/12/2026 (v2.15, CHG-027) · 23/12/2026 (v2.16, CHG-028)
 Nível de rigor: Completo (DEC-001)
 Perfil de plataforma: Bloco P — Web SaaS com dados pessoais (confirmado), aplicado no que couber à aplicação local da DEC-107
 Responsável: Carlos Yano
@@ -31,6 +31,8 @@ Nota da v2.13 (CHG-025, aceita pelo responsável na issue #47 do Spec2Run em 17/
 Nota da v2.14 (CHG-026, pedida pelo responsável em 18/12/2026 nos testes da tarefa #47 e aceita em 19/12/2026): a importação passa a manter a numeração impressa no original. O enunciado guarda o texto como impresso, inclusive o número do início ("3)"), e o código da pergunta numerada começa com `Q` e o número (`Q3_VOCE_FUMA`). A versão importada com numeração é marcada (`numeracao_original`) e o PDF dela sai sem o número de ordem que o sistema imprime antes de cada pergunta, para não mostrar dois números diferentes (DEC-246). Entram o RF-019, a RN-058, os CA-089 e CA-090, o campo `numeracao_original` da Versao (ENT-006) e o incremento IMP-014; mudam a RN-049 e o CA-045 (exemplo 3). Formulários e versões que já existem não mudam. Letras ("a)", "b)") e títulos de grupo ficam para outra mudança.
 
 Nota da v2.15 (CHG-027, itens aceitos pelo responsável na issue #67 do Spec2Run em 22/12/2026): a importação de formulário passa a expor, na situação (`getFormImport`), a página em análise enquanto está em `em_andamento` (`pagina_em_analise`, ENT-031), e a tela mostra "Analisando a página X de Y" nesse estado. Entram o RF-020, o RF-021, a RN-059, os CA-091 a CA-094 e o ERR-048; mudam a ENT-031 e o contrato (campo `pagina_em_analise` no `FormImport`) e o PLANO ganha a DEC-247 e o IMP-015. Nos demais estados a tela continua como hoje (RN-059).
+
+Nota da v2.16 (CHG-028, itens aceitos pelo responsável na issue #75 do Spec2Run em 23/12/2026): ao importar um formulário (RF-011), quando uma pergunta começa no fim de uma página e continua no início da seguinte, a importação tratava o trecho da página seguinte como pergunta com enunciado vazio e o descartava com o aviso `descartada`, deixando a pergunta de origem com opções faltando. A importação passa a unir esse trecho à última pergunta da página anterior, na importação comum e na de papel antigo. Entram o RF-022, a RN-060 e os CA-095 a CA-100; muda a RN-049; o PLANO ganha a DEC-248 e o IMP-016. Sem operação nova no contrato. Enunciado cujo texto continua na página seguinte fica fora desta mudança.
 
 Nota da v2.10 (CHG-020, proposta em 19/11/2026 e aceita em 21/11/2026): o achado F-21 do PLANO (§12.3) previa o job diário que apaga os arquivos que sobram de importações de formulário terminadas, adiado para o job de expurgo da RN-030. O responsável decidiu mantê-lo separado do expurgo (DEC-237). A REQ passa a ter o RF-016, as regras RN-053 a RN-055, os critérios de aceite CA-064 a CA-070 e o ERR-046. O expurgo da RN-030 e a lista de eliminações não mudam e seguem no IMP-004. Nenhuma regra de negócio existente muda: o job só limpa o resto que a RN-028 e a DEC-142 já mandavam apagar. As regras novas da limpeza (RN-053 a RN-055: lista fechada de estados, sem auditoria quando não há o que apagar, nova tentativa no dia seguinte, ação de auditoria nova, banco indisponível) valem pelo aceite da CHG-020 pelo responsável em 21/11/2026, sem Q nova (AGENTS §5, passo 5).
 
@@ -516,7 +518,7 @@ RN-046 — Conjunto-ouro e limites por domínio
 O conjunto-ouro e os limites de confiança SÃO por domínio. O conjunto-ouro do MinhaPesquisa (formulários de pesquisa, público 60+) NÃO serve para o MeuRemedio (receitas médicas). Cada domínio DEVE ter seu próprio gabarito humano e suas próprias metas de erro silencioso.
 
 RN-049 — Importação de formulário (DEC-132, DEC-133, DEC-136, DEC-138, DEC-139, DEC-143, DEC-144, DEC-146)
-Entradas: o projeto, ativo (arquivado → ERR-001, DEC-146); o nome do formulário novo; a declaração `sem_dados_reais` (sem ela, ERR-001); e um ou mais arquivos nos tipos e limites da DEC-029, com no máximo 50 páginas no envio, varredura de malware e remoção de metadados como no RF-006 (ERR-029). As páginas são lidas na ordem do envio. O extrator é instruído a devolver só o que está impresso e a ignorar respostas e marcas feitas à mão; a garantia de que não há dado pessoal é a declaração da usuária (DEC-133). Por pergunta, o extrator devolve: enunciado, como impresso, inclusive a numeração do início (RN-058); tipo (um dos 10 do ENT-007, ou desconhecido); rótulos das opções e, em cada uma, se pede um texto ao lado ("Outro", "Outros", "Especifique", "Qual?" ou uma linha para escrever, DEC-197); linhas de matriz; faixa, em escala e número; e `campo_padrao`, um dos 5 campos da RN-050, `endereco`, `aplicador` ou nenhum (DEC-144, DEC-149). A saída é validada contra esse formato (RN-037); saída fora do formato conta como falha da chamada, com as mesmas retentativas (FL-004). Primeiro, a pergunta com `campo_padrao` é tratada pelo passo 1 abaixo; as demais são ajustadas pela tabela; cada ajuste gera um aviso com a página e a posição no original, sem texto lido. Os avisos ficam em ordem de página e posição.
+Entradas: o projeto, ativo (arquivado → ERR-001, DEC-146); o nome do formulário novo; a declaração `sem_dados_reais` (sem ela, ERR-001); e um ou mais arquivos nos tipos e limites da DEC-029, com no máximo 50 páginas no envio, varredura de malware e remoção de metadados como no RF-006 (ERR-029). As páginas são lidas na ordem do envio. O extrator é instruído a devolver só o que está impresso e a ignorar respostas e marcas feitas à mão; a garantia de que não há dado pessoal é a declaração da usuária (DEC-133). Por pergunta, o extrator devolve: enunciado, como impresso, inclusive a numeração do início (RN-058); tipo (um dos 10 do ENT-007, ou desconhecido); rótulos das opções e, em cada uma, se pede um texto ao lado ("Outro", "Outros", "Especifique", "Qual?" ou uma linha para escrever, DEC-197); linhas de matriz; faixa, em escala e número; e `campo_padrao`, um dos 5 campos da RN-050, `endereco`, `aplicador` ou nenhum (DEC-144, DEC-149). A saída é validada contra esse formato (RN-037); saída fora do formato conta como falha da chamada, com as mesmas retentativas (FL-004). Antes da tabela, o trecho que abre uma página como continuação da última pergunta da página anterior é unido a ela (RN-060), e a pergunta unida passa uma vez só pela tabela de ajustes. Primeiro, a pergunta com `campo_padrao` é tratada pelo passo 1 abaixo; as demais são ajustadas pela tabela; cada ajuste gera um aviso com a página e a posição no original, sem texto lido. Os avisos ficam em ordem de página e posição.
 
 | Pergunta lida | Resultado | Aviso |
 |---|---|---|
@@ -635,6 +637,14 @@ RN-059 — Página em análise na tela da importação (CHG-027)
 1. Enquanto a importação está em `em_andamento` e `pagina_em_analise` tem valor, a tela da importação (TL-015) mostra "Analisando a página X de Y", em que X é `pagina_em_analise` e Y é `total_paginas`.
 2. Em `aguardando_cota` a tela não mostra a página em análise: continua mostrando o estado e o total como hoje, porque a parada por cota já é informada pelo aviso ERR-003.
 3. Nos demais estados da FL-004 (`enfileirada`, `aguardando_conferencia`, `concluida`, `cancelada`, `falhou`) e em `em_andamento` com `pagina_em_analise` nulo, a tela continua mostrando o estado e o total como hoje, sem a frase "Analisando a página" (ERR-048).
+
+RN-060 — Continuação de pergunta entre páginas na importação (CHG-028)
+1. Na importação de formulário (RN-049), comum e de papel antigo, o trecho que abre uma página que não é a primeira (posição 1) com enunciado vazio e com opções, linhas de matriz ou faixa é a continuação da última pergunta da página anterior e é unido a ela, antes da tabela de ajustes da RN-049, sem gerar aviso novo e sem contar como pergunta descartada.
+2. A união: as opções e linhas do trecho entram depois das da pergunta de origem, na ordem do original; o enunciado, o `campo_padrao`, a página e a posição ficam os da pergunta de origem, e a pergunta unida fica na página em que começa; o tipo é o do primeiro trecho e, se o primeiro trecho não trouxer opções, o do trecho que as trouxer; a faixa é a da pergunta de origem e, se ela não a tem, a do trecho.
+3. A continuação que atravessa mais de uma página é unida inteira: o trecho da página seguinte une-se à pergunta que recebeu o último trecho da página anterior (a pergunta de origem).
+4. Só há união quando existe alvo: a página anterior tem ao menos um trecho e o último dela é pergunta mantida (com enunciado ou já unida a uma que tem). Sem alvo — começo da página 1, página anterior sem trecho, ou último trecho da página anterior descartado —, o trecho segue o caminho de hoje e é descartado com o aviso `descartada`.
+5. Trecho com enunciado vazio sem opções, sem linhas e sem faixa continua descartado com o aviso `descartada`, inclusive no começo da página 1.
+6. A instrução dada à leitura da página diz que a página pode começar com a continuação de uma pergunta da página anterior, para o trecho vir sem enunciado e com as opções, linhas de matriz ou faixa.
 
 5. Modelo e dicionário de dados
 
@@ -1401,6 +1411,17 @@ Erro e timeout: nenhum novo.
 Registros alterados: nenhum.
 Mensagens: "Analisando a página X de Y" (CA-093); nos demais estados, o texto de hoje (CA-094).
 Estado final: o da importação (FL-004).
+
+**RF-022 — União da continuação de pergunta na importação (CHG-028)**
+Quem executa: o sistema, na importação (RN-049), antes da tabela de ajustes, comum e de papel antigo.
+Quando pode: em toda importação de formulário, quando uma página não primeira começa com um trecho com enunciado vazio e com opções, linhas de matriz ou faixa (RN-060).
+Quando não pode: trecho com enunciado vazio sem opções, sem linhas e sem faixa, e trecho sem enunciado no começo da página 1 (RN-060, CA-097).
+Entradas: as páginas lidas pelo extrator (`importForm`), na ordem do envio.
+Sucesso: o trecho é unido à última pergunta da página anterior, com as opções e linhas depois das dela, na ordem do original; a pergunta unida fica na página em que começa, sem aviso novo e sem contar como pergunta descartada (CA-095, CA-096, CA-098).
+Erro e timeout: os da RN-049; nenhum erro novo.
+Registros alterados: nenhum além dos da RN-049 (a união trabalha em memória sobre a saída do extrator; nenhuma entidade, coluna ou campo de API novo).
+Mensagens: nenhuma nova.
+Estado final: o da importação (FL-004, RN-057).
 
 6.2 Requisitos não funcionais (RNF)
 
@@ -2239,6 +2260,37 @@ Dado que uma importação está em `aguardando_cota`, `aguardando_conferencia`, 
 Quando a tela exibe a situação da importação
 Então não mostra a frase "Analisando a página" e continua mostrando o estado e o total como hoje, por exemplo "aguardando_cota (5 página(s))"
 
+CA-095 — Continuação de pergunta unida na página seguinte (RF-022, RN-060, CHG-028)
+Dado que a página 1 de um formulário termina com a pergunta "5) …" com as opções A e B
+E a página 2 começa com um trecho sem enunciado com as opções C e D
+Quando a importação lê as duas páginas
+Então o resultado é uma só pergunta, com as opções A, B, C e D nessa ordem, na página 1, sem aviso e sem pergunta extra
+
+CA-096 — Continuação que atravessa três páginas é unida inteira (RF-022, RN-060, CHG-028)
+Dado que uma pergunta começa numa página e a sua continuação atravessa as duas páginas seguintes, cada uma começando com um trecho sem enunciado com opções
+Quando a importação lê as três páginas
+Então todos os trechos são unidos numa só pergunta, com as opções na ordem do original, na página em que a pergunta começa, sem aviso e sem pergunta extra
+
+CA-097 — Trecho sem enunciado sem conteúdo continua descartado (RF-022, RN-060, CHG-028)
+Dado que uma página tem um trecho sem enunciado, sem opções e sem linhas, ou um trecho sem enunciado no começo da página 1
+Quando a importação lê a página
+Então o trecho é descartado com o aviso `descartada`
+
+CA-098 — Os avisos das outras perguntas não mudam (RF-022, RN-060, CHG-028)
+Dado que uma importação tem uma continuação unida e avisos de outras perguntas
+Quando a importação termina
+Então as páginas e posições dos avisos das outras perguntas são as mesmas de uma importação sem a continuação
+
+CA-099 — Continuação unida na importação de papel antigo (RF-022, RN-060, CHG-028)
+Dado que uma importação de papel antigo tem uma pergunta cuja continuação abre a página seguinte
+Quando a importação lê as páginas
+Então a continuação é unida à última pergunta da página anterior, com as opções na ordem do original, como na importação comum
+
+CA-100 — Reimportação do arquivo de 8 páginas sem perguntas descartadas (RF-022, RN-060, CHG-028)
+Dado que o mesmo arquivo de 8 páginas, com as continuações das páginas 3, 4, 6 e 7, é reimportado
+Quando a conferência final é feita
+Então as linhas "pergunta descartada" das páginas 3, 4, 6 e 7 somem e as perguntas de origem ficam com todas as opções
+
 **US-012 — Como usuária, quero exportar os dados em formato longo, uma linha por item, para analisar na planilha sem transformar os dados.**
 Relacionado a: RF-012, CA-021, CA-050, CA-051
 
@@ -2715,6 +2767,7 @@ A matriz completa é mantida em `registros/matriz_rastreabilidade.csv`, idêntic
 | RF-019 | RN-049, RN-058 | ENT-006, ENT-007 | FL-004 | US-011 | CA-089, CA-090 | — | — | CMP-Forms | IMP-014 |
 | RF-020 | RN-059 | ENT-031 | FL-004 | US-011 | CA-091, CA-092 | — | — | CMP-Forms | IMP-015 |
 | RF-021 | RN-059 | ENT-031 | FL-004 | US-011 | CA-093, CA-094 | — | — | CMP-Forms | IMP-015 |
+| RF-022 | RN-049, RN-060 | ENT-006, ENT-007 | FL-004 | US-011 | CA-095, CA-096, CA-097, CA-098, CA-099, CA-100 | — | — | CMP-Forms | IMP-016 |
 
 8.2 Catálogo de Erros (ERR)
 
@@ -2934,7 +2987,7 @@ Testes sentinela são casos de teste de alto nível que validam os riscos críti
 
 Reavaliado na v1.3. Itens verificáveis por script são checados no CI por `tools/validar_consistencia.py`; o resultado do script prevalece sobre este texto.
 
-- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-021, RNF-001 a RNF-015, RN-001 a RN-059, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 89 CAs (CA-001 a CA-094 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-247, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
+- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-022, RNF-001 a RNF-015, RN-001 a RN-060, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 95 CAs (CA-001 a CA-100 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-248, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
 - [x] 2. BDD com dados concretos: tabelas de exemplos nos CAs de alto risco CA-002, CA-008, CA-012, CA-023, CA-029, CA-030 e CA-032 (adicionadas na v1.3; na v1.2 só o CA-029 tinha tabela).
 - [x] 3. Estados e fluxos fechados: FL-001 com tabela de criação e entradas em `aguardando_cota`; FL-002 com ordem de avaliação explícita; FL-004 com as transições da importação (CHG-014). Estados verificados por script contra o dicionário e o contrato.
 - [x] 4. Dicionário de dados completo: 31 entidades com as 11 propriedades; `registros/dicionario_dados.csv` idêntico, verificado por script.
