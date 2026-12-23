@@ -544,7 +544,11 @@ async function mostrarImportacao(i) {
     }, 2000);
   } else cota();
   $('importacao').hidden = false;
-  $('estado-importacao').textContent = i.estado + ' (' + i.total_paginas + ' página(s))';
+  if (i.estado === 'em_andamento' && i.pagina_em_analise !== null && i.pagina_em_analise !== undefined) {
+    $('estado-importacao').textContent = 'Analisando a página ' + i.pagina_em_analise + ' de ' + i.total_paginas;
+  } else {
+    $('estado-importacao').textContent = i.estado + ' (' + i.total_paginas + ' página(s))';
+  }
   $('aviso-importacao').textContent = i.aviso ? '(aviso ' + i.aviso + ')' : '';
   const avisos = $('avisos-importacao'); avisos.replaceChildren();
   if ((i.avisos || []).length) {
