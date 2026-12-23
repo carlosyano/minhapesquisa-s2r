@@ -1,0 +1,269 @@
+{
+  "etapa": "GREEN",
+  "commit": "1eab5083434ca1c4703939e3a524273f1e44b1e0",
+  "nivel": "ELEVADO",
+  "passos": [
+    {
+      "nome": "PREPARAR",
+      "cmd": "npm ci --no-audit --no-fund && npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 21.8,
+      "saida_sha256": "9a80a4516207170d360751c7ef75a72a0c3b58224bcd9d3bef1e2bc987716c2e",
+      "saida_final": "npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead\nnpm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 775 packages in 16s\nnpm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:\nnpm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)\nnpm warn install-scripts   cpu-features@0.0.10 (install: node buildcheck.js > buildcheck.gypi && node-gyp rebuild)\nnpm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)\nnpm warn install-scripts   ssh2@1.17.0 (install: node install.js)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.\n\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "LINT",
+      "cmd": "npm run lint",
+      "codigo_saida": 0,
+      "duracao_s": 2.7,
+      "saida_sha256": "d5ac836248130e5176c0b39aaa6120a43de83274926dc92bba15df6ab1542877",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint\n> eslint .\n\n"
+    },
+    {
+      "nome": "BUILD",
+      "cmd": "npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 5.0,
+      "saida_sha256": "8f07a0ccb57f0246dcf9cec03e33cd77266386ebf40aeb225edb10e1fb5bf1b2",
+      "saida_final": "\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "TIPOS",
+      "cmd": "npm run typecheck:tests",
+      "codigo_saida": 0,
+      "duracao_s": 2.9,
+      "saida_sha256": "c771372dcb58980d4d3b8aae2acc0cd1049089c220552ae410ee8f18b4571b54",
+      "saida_final": "\n> minhapesquisa@0.1.0 typecheck:tests\n> tsc -p tests\n\n"
+    },
+    {
+      "nome": "TESTES",
+      "cmd": "NO_COLOR=1 npx --no-install vitest run --reporter=default",
+      "codigo_saida": 0,
+      "duracao_s": 620.5,
+      "saida_sha256": "45c352e9b688ce128d2a01811135d7b54cff5028c226de043d7e19899d260372",
+      "saida_final": "s\n     ✓ CPF e data voltam com valor, confiança e região, e nenhum vai a a_revisar por estar perto do outro  376ms\n     ✓ o estado de cada item segue a confiança e a validação: CPF inválido ou confiança baixa vai a a_revisar, o vizinho não  742ms\n ✓ tests/support/planilha.test.ts (4 tests) 8ms\n ✓ tests/integracao/leitura/falha.test.ts (7 tests) 9331ms\n     ✓ tempo_esgotado em duas tentativas e sucesso na seguinte → em_revisao  810ms\n     ✓ erro em duas tentativas e sucesso na seguinte → em_revisao  686ms\n     ✓ malformada em duas tentativas e sucesso na seguinte → em_revisao  725ms\n     ✓ falha persistente → erro_leitura na terceira falha, com auditoria; exatamente 3 chamadas  750ms\n     ✓ erro_leitura → 202 em_leitura; a nova leitura termina em em_revisao  827ms\n     ✓ retryReading fora de erro_leitura → 409 ERR-018, sem nova leitura  683ms\n     ✓ retryReading com a leitura ainda em andamento (em_leitura) → 409 ERR-018  565ms\n ✓ tests/unit/defender.test.ts (17 tests) 13ms\n ✓ tests/integracao/projetos/ciclo-coleta.test.ts (4 tests) 3288ms\n ✓ tests/integracao/auth/redefinicao-senha.test.ts (6 tests) 17399ms\n     ✓ troca a senha e encerra todas as sessões ativas  3400ms\n     ✓ a redefinição fica na auditoria e nem a auditoria nem o terminal mostram a senha  2275ms\n     ✓ nova senha curta é recusada: a senha e as sessões ficam como estavam  2283ms\n     ✓ nova senha sem maiúscula é recusada: a senha e as sessões ficam como estavam  2382ms\n     ✓ nova senha sem dígito é recusada: a senha e as sessões ficam como estavam  2285ms\n     ✓ sem instalação não há conta a redefinir  4771ms\n ✓ tests/integracao/auth/instalacao.test.ts (7 tests) 16799ms\n     ✓ cria o único tenant e a conta; a usuária já entra com a senha, sem MFA  3444ms\n     ✓ rodar a instalação de novo é recusado, sem alterar nada  2256ms\n     ✓ senha curta é recusada, sem criar nada  2195ms\n     ✓ senha sem maiúscula é recusada, sem criar nada  2226ms\n     ✓ senha sem minúscula é recusada, sem criar nada  2195ms\n     ✓ senha sem dígito é recusada, sem criar nada  2186ms\n     ✓ senha longa demais é recusada, sem criar nada  2295ms\n ✓ tests/unit/cripto.test.ts (16 tests) 49ms\n ✓ tests/support/arquivos.test.ts (4 tests) 2751ms\n     ✓ lerPdf lê o QR e o texto de cada página  459ms\n     ✓ semQr torna o QR ilegível; comQr troca o conteúdo; conteudoForjado mantém o formato  644ms\n     ✓ tamanhos e páginas dos arquivos de limite  1419ms\n ✓ tests/unit/qr.test.ts (18 tests) 13ms\n ✓ tests/unit/cpf.test.ts (17 tests) 9ms\n ✓ tests/unit/marcadores.test.ts (4 tests) 29ms\n ✓ tests/unit/autorizacao.test.ts (3 tests) 3ms\n ✓ tests/unit/pagina-demo-conferencia.test.ts (4 tests) 3ms\n ✓ tests/unit/pagina-demo-importacao.test.ts (3 tests) 3ms\n ✓ tests/unit/pagina-demo-titulo.test.ts (2 tests) 3ms\n ✓ tests/support/apoio.test.ts (2 tests) 3ms\n\n Test Files  58 passed (58)\n      Tests  924 passed (924)\n   Start at  13:54:42\n   Duration  620.03s (transform 981ms, setup 0ms, import 8.71s, tests 605.55s, environment 4ms)\n\n"
+    },
+    {
+      "nome": "SAST",
+      "cmd": "semgrep scan --config p/typescript --config p/nodejs --config p/secrets --json --quiet --disable-nosem --metrics=off apps packages 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 4.2,
+      "saida_sha256": "b8f5b0b6a321c4551419ae13d6e8571f60bf99ddfc97298e7a7a2de45324e513",
+      "saida_final": "ackages/db/migracoes/0005_checks_aplicacao.sql\",\"packages/db/migracoes/0006_ciclo_coleta.down.sql\",\"packages/db/migracoes/0006_ciclo_coleta.sql\",\"packages/db/migracoes/0007_importacao_formulario.down.sql\",\"packages/db/migracoes/0007_importacao_formulario.sql\",\"packages/db/migracoes/0008_exportacao.down.sql\",\"packages/db/migracoes/0008_exportacao.sql\",\"packages/db/migracoes/0009_papel_antigo.down.sql\",\"packages/db/migracoes/0009_papel_antigo.sql\",\"packages/db/migracoes/0010_complemento_arquivo.down.sql\",\"packages/db/migracoes/0010_complemento_arquivo.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.down.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.sql\",\"packages/db/migracoes/0012_conferencia_importacao.down.sql\",\"packages/db/migracoes/0012_conferencia_importacao.sql\",\"packages/db/migracoes/0013_numeracao_original.down.sql\",\"packages/db/migracoes/0013_numeracao_original.sql\",\"packages/db/migracoes/0014_pagina_em_analise.down.sql\",\"packages/db/migracoes/0014_pagina_em_analise.sql\",\"packages/db/package.json\",\"packages/db/src/index.ts\",\"packages/db/tsconfig.json\",\"packages/motor-leitura/package.json\",\"packages/motor-leitura/src/index.ts\",\"packages/motor-leitura/tsconfig.json\"]},\"time\":{\"rules\":[],\"rules_parse_time\":0.06687784194946289,\"profiling_times\":{\"config_time\":0.5367960929870605,\"core_time\":2.4196653366088867,\"ignores_time\":0.00020194053649902344,\"total_time\":2.964923620223999},\"parsing_time\":{\"total_time\":0.88584303855896,\"per_file_time\":{\"mean\":0.009324663563778523,\"std_dev\":0.0005388368081637896},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_files\":[]},\"scanning_time\":{\"total_time\":4.692078351974487,\"per_file_time\":{\"mean\":0.019714614924262564,\"std_dev\":0.005624263402113819},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_files\":[]},\"matching_time\":{\"total_time\":1.0411343574523926,\"per_file_and_rule_time\":{\"mean\":0.010959309025814656,\"std_dev\":0.000589810481109216},\"very_slow_stats\":{\"time_ratio\":0.2891154094705684,\"count_ratio\":0.021052631578947368},\"very_slow_rules_on_files\":[{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.xss.direct-response-write.direct-response-write\",\"time\":0.11057305335998535},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.express-ssrf.express-ssrf\",\"time\":0.19043493270874023}]},\"tainting_time\":{\"total_time\":0.3399326801300049,\"per_def_and_rule_time\":{\"mean\":0.00032129742923440915,\"std_dev\":6.913262770611933e-07},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_rules_on_defs\":[]},\"fixpoint_timeouts\":[],\"prefiltering\":{\"project_level_time\":0.0,\"file_level_time\":0.0,\"rules_with_project_prefilters_ratio\":0.0,\"rules_with_file_prefilters_ratio\":1.0,\"rules_selected_ratio\":0.01794629604641749,\"rules_matched_ratio\":0.01794629604641749},\"targets\":[],\"total_bytes\":0,\"max_memory_bytes\":449372288},\"engine_requested\":\"OSS\",\"skipped_rules\":[],\"profiling_results\":[]}\n",
+      "formato": "semgrep-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "SEGREDOS",
+      "cmd": "docker run --rm -v \"$PWD:/repo\" zricethezav/gitleaks:v8.28.0 git /repo --redact --exit-code 1",
+      "codigo_saida": 0,
+      "duracao_s": 3.3,
+      "saida_sha256": "74c6fd91f307638e132991d0e7f155ca28b4d5bfd831208bd97edc3386fe9f45",
+      "saida_final": "Unable to find image 'zricethezav/gitleaks:v8.28.0' locally\nv8.28.0: Pulling from zricethezav/gitleaks\n1747dece9491: Pulling fs layer\ndaed8b4062ea: Pulling fs layer\ne590f02e913a: Pulling fs layer\n91da3791a8e8: Pulling fs layer\n91da3791a8e8: Waiting\ne590f02e913a: Verifying Checksum\ne590f02e913a: Download complete\n1747dece9491: Verifying Checksum\n1747dece9491: Download complete\ndaed8b4062ea: Verifying Checksum\ndaed8b4062ea: Download complete\n1747dece9491: Pull complete\n91da3791a8e8: Verifying Checksum\n91da3791a8e8: Download complete\ndaed8b4062ea: Pull complete\ne590f02e913a: Pull complete\n91da3791a8e8: Pull complete\nDigest: sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854\nStatus: Downloaded newer image for zricethezav/gitleaks:v8.28.0\n\n    ○\n    │╲\n    │ ○\n    ○ ░\n    ░    gitleaks\n\n\u001b[90m2:05PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1m526 commits scanned.\u001b[0m\n\u001b[90m2:05PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mscanned ~8083620 bytes (8.08 MB) in 1.42s\u001b[0m\n\u001b[90m2:05PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mno leaks found\u001b[0m\n"
+    },
+    {
+      "nome": "DEPENDENCIAS",
+      "cmd": "npm audit --omit=dev --json 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 0.5,
+      "saida_sha256": "fbe1cf086408e1e7a0824a0d12820c7eee0d7a13fa9e490567f6e9b069ddc263",
+      "saida_final": "{\n  \"auditReportVersion\": 2,\n  \"vulnerabilities\": {},\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 0,\n      \"high\": 0,\n      \"critical\": 0,\n      \"total\": 0\n    },\n    \"dependencies\": {\n      \"prod\": 155,\n      \"dev\": 638,\n      \"optional\": 83,\n      \"peer\": 0,\n      \"peerOptional\": 0,\n      \"total\": 844\n    }\n  }\n}\n",
+      "formato": "npm-audit-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "CONSISTENCIA",
+      "cmd": "python3 -m pip install --quiet pyyaml==6.0.2 && python3 tools/gerar_registros.py --check && python3 tools/validar_consistencia.py",
+      "codigo_saida": 0,
+      "duracao_s": 1.2,
+      "saida_sha256": "57a6d026bb0d2a8012e392639de096adaa4e80f98a7d3513f8a820c05c576c08",
+      "saida_final": "\n[notice] A new release of pip is available: 26.3 -> 26.3.1\n[notice] To update, run: pip install --upgrade pip\nOK: registros CSV coerentes com REQ e PLANO.\nOK: nenhuma inconsistência detectada pelos cruzamentos automáticos.\n"
+    },
+    {
+      "nome": "CONTRATO",
+      "cmd": "npm run lint:spec && base=\"$(mktemp -d)\" && git show origin/main:contracts/openapi.yaml > \"$base/openapi-base.yaml\" && docker run --rm -v \"$base:/base:ro\" -v \"$PWD/contracts:/head:ro\" tufin/oasdiff:v1.11.7 breaking /base/openapi-base.yaml /head/openapi.yaml --fail-on ERR --err-ignore /head/oasdiff-erros-aceitos.txt",
+      "codigo_saida": 0,
+      "duracao_s": 2.3,
+      "saida_sha256": "c960b6ec4231fe96d4f53a9146872edda8b3070c7082eba3aab6d319b5ee8f6b",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint:spec\n> spectral lint contracts/openapi.yaml\n\nNo results with a severity of 'error' found!\nUnable to find image 'tufin/oasdiff:v1.11.7' locally\nv1.11.7: Pulling from tufin/oasdiff\n9824c27679d3: Pulling fs layer\n4f4fb700ef54: Pulling fs layer\n4b5697e84f3f: Pulling fs layer\n4f4fb700ef54: Verifying Checksum\n4f4fb700ef54: Download complete\n4b5697e84f3f: Verifying Checksum\n4b5697e84f3f: Download complete\n9824c27679d3: Download complete\n9824c27679d3: Pull complete\n4f4fb700ef54: Pull complete\n4b5697e84f3f: Pull complete\nDigest: sha256:d6f1e645251cc1da527311955347d8ce8bd2b7ed09bcce07176b2577b8daf19c\nStatus: Downloaded newer image for tufin/oasdiff:v1.11.7\n\n"
+    },
+    {
+      "nome": "MUTACAO",
+      "cmd": "npm run test:mutacao",
+      "codigo_saida": 0,
+      "duracao_s": 12.8,
+      "saida_sha256": "a601a7f05f1d8dbb93a3e925f550fa53a59165e1de0f2a30b5b05f4700a7a160",
+      "saida_final": "1) throw new ErroApi('ERR-001', { campos: [\"\"] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] EqualityOperator\napps/api/src/regras/autorizacao.ts:30:36\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite <= 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] ObjectLiteral\napps/api/src/regras/autorizacao.ts:30:93\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', {});\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] StringLiteral\napps/api/src/regras/autorizacao.ts:30:104\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: [\"\"] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\n[Survived] ArrayDeclaration\napps/api/src/regras/autorizacao.ts:30:103\n-     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });\n+     if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: [] });\nTests ran:\n    paginação (PLANO §5.1) padrão 20, máximo 100, página ≥ 1\n\n\nRan 1.85 tests per mutant on average.\n-----------------|------------------|----------|-----------|------------|----------|----------|\n                 | % Mutation score |          |           |            |          |          |\nFile             |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\n-----------------|--------|---------|----------|-----------|------------|----------|----------|\nAll files        |  83.33 |   86.78 |      105 |         0 |         16 |        5 |        0 |\n infra           |  82.35 |   88.89 |       56 |         0 |          7 |        5 |        0 |\n  cripto.ts      |  82.35 |   88.89 |       56 |         0 |          7 |        5 |        0 |\n regras          |  84.48 |   84.48 |       49 |         0 |          9 |        0 |        0 |\n  autorizacao.ts |  84.48 |   84.48 |       49 |         0 |          9 |        0 |        0 |\n-----------------|--------|---------|----------|-----------|------------|----------|----------|\n\u001b[32m14:05:26 (82428) INFO MutationTestReportHelper\u001b[39m Final mutation score of 83.33 is greater than or equal to break threshold 80\n\u001b[32m14:05:26 (82428) INFO HtmlReporter\u001b[39m Your report can be found at: file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/reports/mutacao/index.html\n\u001b[32m14:05:26 (82428) INFO MutationTestExecutor\u001b[39m Done in 12 seconds.\n",
+      "mutacao": {
+        "percentual": 83.33,
+        "minimo": null,
+        "sobreviventes": [
+          {
+            "status": "NoCoverage",
+            "tipo": "BooleanLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 21,
+            "original": "const ok = await argonVerify(alvo, senha).catch(() => false);",
+            "mutado": "const ok = await argonVerify(alvo, senha).catch(() => true);"
+          },
+          {
+            "status": "NoCoverage",
+            "tipo": "StringLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 44,
+            "original": "return randomBytes(32).toString('base64url');",
+            "mutado": "return randomBytes(32).toString(\"\");"
+          },
+          {
+            "status": "NoCoverage",
+            "tipo": "StringLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 48,
+            "original": "return createHash('sha256').update(valor).digest();",
+            "mutado": "return createHash(\"\").update(valor).digest();"
+          },
+          {
+            "status": "Survived",
+            "tipo": "StringLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 20,
+            "original": "const alvo = hashGuardado?.startsWith('$argon2id$') ? hashGuardado : await hashFicticio;",
+            "mutado": "const alvo = hashGuardado?.startsWith(\"\") ? hashGuardado : await hashFicticio;"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ArrowFunction",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 21,
+            "original": "const ok = await argonVerify(alvo, senha).catch(() => false);",
+            "mutado": "const ok = await argonVerify(alvo, senha).catch(() => undefined);"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ConditionalExpression",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 22,
+            "original": "return ok && alvo === hashGuardado;",
+            "mutado": "return ok && true;"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ObjectLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 68,
+            "original": "const c = createCipheriv('aes-256-gcm', chave, iv, { authTagLength: 16 });",
+            "mutado": "const c = createCipheriv('aes-256-gcm', chave, iv, {});"
+          },
+          {
+            "status": "Survived",
+            "tipo": "StringLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 69,
+            "original": "const ct = Buffer.concat([c.update(texto, 'utf8'), c.final()]);",
+            "mutado": "const ct = Buffer.concat([c.update(texto, \"\"), c.final()]);"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ObjectLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 75,
+            "original": "const d = createDecipheriv('aes-256-gcm', chave, bruto.subarray(0, 12), { authTagLength: 16 });",
+            "mutado": "const d = createDecipheriv('aes-256-gcm', chave, bruto.subarray(0, 12), {});"
+          },
+          {
+            "status": "Survived",
+            "tipo": "StringLiteral",
+            "arquivo": "apps/api/src/infra/cripto.ts",
+            "linha": 26,
+            "original": "export const SENHA_INDEFINIDA = '!pendente';",
+            "mutado": "export const SENHA_INDEFINIDA = \"\";"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ConditionalExpression",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 22,
+            "original": "return !!cookie && typeof cabecalho === 'string' && iguais(cookie, cabecalho) && typeof origem === 'string' && permitidas.includes(origem);",
+            "mutado": "return !!cookie && true && iguais(cookie, cabecalho) && typeof origem === 'string' && permitidas.includes(origem);"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ConditionalExpression",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 22,
+            "original": "return !!cookie && typeof cabecalho === 'string' && iguais(cookie, cabecalho) && typeof origem === 'string' && permitidas.includes(origem);",
+            "mutado": "return !!cookie && typeof cabecalho === 'string' && iguais(cookie, cabecalho) && true && permitidas.includes(origem);"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ObjectLiteral",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 29,
+            "original": "if (!Number.isInteger(pagina) || pagina < 1) throw new ErroApi('ERR-001', { campos: ['pagina'] });",
+            "mutado": "if (!Number.isInteger(pagina) || pagina < 1) throw new ErroApi('ERR-001', {});"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ArrayDeclaration",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 29,
+            "original": "if (!Number.isInteger(pagina) || pagina < 1) throw new ErroApi('ERR-001', { campos: ['pagina'] });",
+            "mutado": "if (!Number.isInteger(pagina) || pagina < 1) throw new ErroApi('ERR-001', { campos: [] });"
+          },
+          {
+            "status": "Survived",
+            "tipo": "StringLiteral",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 29,
+            "original": "if (!Number.isInteger(pagina) || pagina < 1) throw new ErroApi('ERR-001', { campos: ['pagina'] });",
+            "mutado": "if (!Number.isInteger(pagina) || pagina < 1) throw new ErroApi('ERR-001', { campos: [\"\"] });"
+          },
+          {
+            "status": "Survived",
+            "tipo": "EqualityOperator",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 30,
+            "original": "if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });",
+            "mutado": "if (!Number.isInteger(limite) || limite <= 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ObjectLiteral",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 30,
+            "original": "if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });",
+            "mutado": "if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', {});"
+          },
+          {
+            "status": "Survived",
+            "tipo": "StringLiteral",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 30,
+            "original": "if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });",
+            "mutado": "if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: [\"\"] });"
+          },
+          {
+            "status": "Survived",
+            "tipo": "ArrayDeclaration",
+            "arquivo": "apps/api/src/regras/autorizacao.ts",
+            "linha": 30,
+            "original": "if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: ['limite'] });",
+            "mutado": "if (!Number.isInteger(limite) || limite < 1 || limite > 100) throw new ErroApi('ERR-001', { campos: [] });"
+          }
+        ],
+        "sobreviventes_total": 19
+      }
+    }
+  ],
+  "em": "2026-12-23T14:05:26+00:00"
+}
