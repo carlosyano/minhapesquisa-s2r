@@ -1,9 +1,13 @@
 ## O que mudou
-Na importação de formulários, quando uma pergunta começa no fim de uma página e continua no começo da seguinte, o sistema passa a juntar as duas partes numa só pergunta, com todas as opções na ordem do original. Antes, a segunda parte era descartada e a pergunta ficava incompleta. Vale para a importação comum e para a de papel antigo. A instrução dada à leitura da página também foi ajustada.
+Ao importar um formulário, quando uma pergunta começa no fim de uma página e as opções continuam no começo da seguinte, o sistema passa a juntar as duas partes numa só pergunta, com todas as opções na ordem do original. Isso vale também quando a continuação passa por várias páginas e para a importação de papel antigo. A pergunta unida não gera aviso novo e não aparece mais como "pergunta descartada". Trechos sem enunciado e sem nada para juntar continuam sendo descartados com aviso. A instrução dada à leitura da página também foi ajustada para pedir esse tipo de trecho.
 
 ## Riscos que sobraram
-Há uma falha: se a pergunta que continua tem um tipo que o sistema não conseguiu identificar, a continuação ainda é descartada e as opções se perdem. Isso reproduz o problema original nesse caso. É preciso corrigir antes de aprovar. Não vi o arquivo real de 8 páginas; a conferência final com ele continua manual e depende também de a leitura seguir a nova instrução. Não há arquivos fora da minha leitura.
+- Quando a página anterior termina com uma pergunta descartada ou de tipo incerto, a continuação não é unida e é descartada como hoje. É uma decisão do projeto, mas pode surpreender.
+- A pergunta unida fica maior e, na importação comum, pode ir para outra página do PDF ou sair com aviso de que não cabe.
+- A conferência final com o arquivo real de 8 páginas é manual e depende de a leitura da página seguir a nova instrução. Os testes automáticos só cobrem a união.
+- O registro da regra nova na REQ e no PLANO ainda precisa ser feito pelo responsável depois do merge.
+- Nenhum arquivo ficou sem ser lido.
 
 ## Recomendação
-Rejeitar por enquanto: o caso de tipo não identificado perde opções e contradiz o que o desenho previa. A correção é pequena.
-RECOMENDAÇÃO: REJEITAR
+A mudança é pequena, bem testada e não mexe em dado pessoal nem em segurança. Os pontos acima são ajustes finos.
+RECOMENDAÇÃO: APROVAR

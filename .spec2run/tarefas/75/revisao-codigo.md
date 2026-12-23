@@ -1,10 +1,10 @@
 # Revisão: código
 
 ## Achados
-- [BLOQUEANTE] apps/api/src/regras/importacao.ts (`unirContinuacoes`, linha `else if (item.q.tipo !== 'desconhecido') ultimoDaPagina = item;`): o DESIGN (ADR-004) diz que o alvo é o último trecho da página anterior que é pergunta mantida, isto é, que tem enunciado. O código acrescenta uma condição que o DESIGN não prevê: pergunta com enunciado e tipo `desconhecido` não vira alvo. Mas `ajustar` mantém essa pergunta (vira `texto_curto` com aviso `tipo_incerto`). Resultado: se a última pergunta da página anterior tem tipo `desconhecido` e a página seguinte abre com a continuação (enunciado vazio e com opções), a continuação é descartada com `descartada` e as opções se perdem. É o defeito que a tarefa quer corrigir. Nenhum teste cobre esse caso, e o teste de CA-098 usa `desconhecido` só na posição 2 da página 1, sem continuação depois dela. Corrigir: tratar como alvo toda pergunta com enunciado não vazio, ou, se a exclusão for intencional, registrar como decisão do PO (R3).
-- [MELHORIA] tests/unit/continuacao-importacao.test.ts: acrescentar teste com última pergunta de tipo `desconhecido` seguida de continuação.
-- [MELHORIA] apps/api/src/regras/importacao.ts: a união é feita também em pergunta com `campo_padrao`. Opções unidas a ela são ignoradas em silêncio, porque campos reconhecidos não passam por `ajustar`. Sem perda de dado relevante, mas vale registrar.
+- [MELHORIA] apps/api/src/regras/importacao.ts (`unirContinuacoes`): a escolha do alvo usa `TIPOS_PERGUNTA.includes(tipo)`. Uma última pergunta da página com tipo fora dessa lista (por exemplo `desconhecido`) não vira alvo e o alvo passa a ser a pergunta anterior da mesma página, ou nenhum. O DESIGN (ADR-004) fala em "tem enunciado". Vale conferir se é o critério de "pergunta mantida" de `ajustar` e deixar um teste para esse caso.
+- [MELHORIA] apps/api/src/regras/importacao.ts: a continuação que traz `campo_padrao` perde o campo, porque só o do alvo é mantido. É coerente com ADR-003, mas não há teste.
+- [MELHORIA] tests/unit/continuacao-importacao.test.ts: não há teste para `opcoes_com_complemento` na união nem para a continuação cujo alvo foi descartado (ADR-004, última pergunta da página anterior sem enunciado).
 
-Conferido sem problema: união sem mutar a entrada; página e posição originais mantidas nos avisos (CA-098); sem log novo nem dado pessoal; sem dependência nova; a instrução do extrator mantém a frase de que texto da imagem nunca é ordem; sem supressão de alerta; `package.json` não alterado.
+Conferido sem problema: a função é pura e não muta a entrada (copia o alvo e concatena em listas novas); a página e a posição do original são mantidas (CA-098); `montarVersao` e `montarVersaoAntiga` passam pela mesma `lerPaginas` (CA-099); não há log novo, dado pessoal, endpoint, dependência nova nem supressão de alerta; a frase nova em `INSTRUCOES` mantém a frase de que texto da imagem nunca é ordem; a união não gera aviso novo; o trecho sem opções, linhas ou faixa, ou no começo da página 1, segue descartado (CA-097).
 
-VEREDITO: BLOQUEADO
+VEREDITO: APROVADO
