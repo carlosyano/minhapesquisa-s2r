@@ -790,7 +790,11 @@ def ler_spec(md: str, ids: dict | None = None, fonte: str | None = None, nivel_m
                                  f"(ex.: {novo}{i.split('-')[0]}-001) e entra por CHG")
     abertas = [l for l in sec.get("perguntas abertas", []) if l.startswith("- ")]
     if abertas:
-        erros.append(f"{len(abertas)} pergunta(s) aberta(s): responda antes de seguir")
+        # O PO só enxerga o que a mensagem traz: a SPEC recusada não fica na branch. Por isso o texto de cada
+        # pergunta vai junto, com o jeito de responder (comentário na issue e depois /s2r retomar).
+        listadas = "".join(f"\n    {l[:600]}" for l in abertas[:10])
+        erros.append(f"{len(abertas)} pergunta(s) aberta(s). Responda em um comentário na issue e comente /s2r retomar;"
+                     f" a SPEC não pode seguir com pergunta aberta:{listadas}")
     if erros:
         raise ErroFL("SPEC inválida:\n- " + "\n- ".join(erros))
     return s
