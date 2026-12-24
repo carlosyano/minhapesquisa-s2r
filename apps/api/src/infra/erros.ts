@@ -15,6 +15,8 @@ export interface ExtrasErro {
   retryAfter?: number;
   /** Texto que substitui o marcador entre colchetes da mensagem do catálogo (ERR-029, ERR-036). */
   substituir?: string;
+  /** Texto que substitui a mensagem inteira do catálogo no `detail`; só números e palavras fixas (RN-028). */
+  detalhe?: string;
   /** Motivo exato da recusa de arquivo (ERR-029, extensão `motivo`). */
   motivo?: string;
   /** Posição do arquivo recusado no envio de imagens, a partir de 1 (ERR-029, DEC-198); nunca o nome. */

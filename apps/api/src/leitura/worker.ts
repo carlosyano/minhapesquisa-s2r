@@ -299,11 +299,18 @@ export class WorkerLeitura {
     const limite = Number(await parametro(tx, 'limite_confianca_localizacao', tenantId, a.projeto_id));
     const conferir: FolhaLocalizada[] = folhas.map((f) => {
       const qr = f.qr_codigo ? lerConteudoQr(f.qr_codigo) : null;
+      // Folha sem QR com página gravada no envio (a ordem das folhas) e sem páginas informadas pela usuária:
+      // a página atribuída é conferida como a do QR, e a IA só confirma (DEC-171).
+      const atribuida = !f.qr_codigo && !a.paginas_informadas ? f.numero_pagina : null;
+      const confianca = f.confianca_localizacao === null ? null : Number(f.confianca_localizacao);
+      // Página atribuída que não tem perguntas (capa, agradecimento): a identificação não tem o que reconhecer
+      // nela, e a ordem vale sem confirmação (DEC-188). Se a IA reconhece outra página com confiança, diverge.
+      const semNada = atribuida !== null && semPerguntas.has(atribuida) && (f.pagina_localizada === null || (confianca ?? 0) < limite);
       return {
         id: f.id,
-        paginaQr: qr && qr.versao === v.numero ? qr.pagina : null,
-        paginaLocalizada: f.pagina_localizada,
-        confianca: f.confianca_localizacao === null ? null : Number(f.confianca_localizacao),
+        paginaQr: qr && qr.versao === v.numero ? qr.pagina : atribuida,
+        paginaLocalizada: semNada ? atribuida : f.pagina_localizada,
+        confianca: semNada ? 1 : confianca,
         numeroPagina: f.numero_pagina,
       };
     });

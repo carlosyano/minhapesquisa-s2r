@@ -80,18 +80,18 @@ async function pendenteSemLeitura(id: string): Promise<void> {
 
 describe('CA-053 — ordem das folhas indicada pela identificação (DEC-171, DEC-178, DEC-188, DEC-216)', () => {
   // @trace CA-053, DEC-171, DEC-216, DEC-220, RN-052
-  it('exemplo 1: foto 1 = página 2 e foto 2 = página 1 → lidas nessa ordem, cada uma inteira com o gabarito da sua página', async () => {
+  it('exemplo 1: foto 1 = página 1 e foto 2 = página 2, como a ordem do envio → lidas, cada uma inteira com o gabarito da sua página', async () => {
     const { id, f } = await fotos(2);
     await localizarELer(
       h,
       id,
-      { [f[0]]: { pagina: 2 }, [f[1]]: { pagina: 1 } },
+      { [f[0]]: { pagina: 1 }, [f[1]]: { pagina: 2 } },
       leiturasAntigas({ NOME: { valor: 'Maria Souza', confianca: 0.97, regiao: faixa(0.2, 0.1) } }),
     );
-    expect(await paginasGravadas(id)).toEqual([2, 1]);
+    expect(await paginasGravadas(id)).toEqual([1, 2]);
     expect(await estado(id)).toBe('em_revisao');
-    // As regiões vêm da leitura e ficam gravadas na folha da página 1 (a segunda do envio).
-    const gravada = (await h.inspect.folhas(id))[1];
+    // As regiões vêm da leitura e ficam gravadas na folha da página 1 (a primeira do envio).
+    const gravada = (await h.inspect.folhas(id))[0];
     expect(gravada.regioes).toEqual(expect.arrayContaining([expect.objectContaining({ codigo: 'NOME', linha: null, ...faixa(0.2, 0.1) })]));
 
     // Uma leitura por página, com a imagem inteira (sem recorte, sem folga) e o gabarito da página.
@@ -106,6 +106,21 @@ describe('CA-053 — ordem das folhas indicada pela identificação (DEC-171, DE
       expect(c.largura).toBe(LARGURA);
       expect(c.altura).toBe(ALTURA);
     }
+  });
+
+  // @trace CA-053, DEC-171, DEC-178, ERR-004
+  it('fotos fora de ordem (a IA indica a página 2 para a foto 1 e a 1 para a foto 2) → pendente sem leitura; a usuária informa as páginas e as duas são lidas', async () => {
+    const { id, f } = await fotos(2);
+    await localizarELer(h, id, { [f[0]]: { pagina: 2 }, [f[1]]: { pagina: 1 } });
+    await pendenteSemLeitura(id);
+    const ok = await identificar(dig, id, condicoes.versaoId, [
+      { imagem_id: f[0], numero_pagina: 2 },
+      { imagem_id: f[1], numero_pagina: 1 },
+    ]);
+    expect(ok.status, ok.texto).toBe(200);
+    await localizarELer(h, id, {}, leiturasAntigas());
+    expect(await paginasGravadas(id)).toEqual([2, 1]);
+    expect(await estado(id)).toBe('em_revisao');
   });
 
   // @trace CA-053, DEC-178, ERR-004
@@ -189,14 +204,21 @@ describe('CA-053 — ordem das folhas indicada pela identificação (DEC-171, DE
   });
 
   // @trace CA-053, DEC-188, RN-052
-  it('exemplo 7: 3 páginas, a 3 sem perguntas; a foto de página nula passa a ser a página 3, por eliminação, sem regiões e sem leitura', async () => {
+  it('exemplo 7: 3 páginas, a 3 sem perguntas; a foto 3 não é indicada pela IA e a ordem vale: página 3, sem regiões e sem leitura', async () => {
     const { id, f } = await fotos(3, memorias.versaoId);
-    await localizarELer(h, id, { [f[0]]: { pagina: 1, confianca: 0.9 }, [f[1]]: { pagina: null }, [f[2]]: { pagina: 2, confianca: 0.9 } }, leiturasAntigas());
-    expect(await paginasGravadas(id)).toEqual([1, 3, 2]);
-    expect((await h.inspect.folhas(id))[1].regioes).toBeNull();
+    await localizarELer(h, id, { [f[0]]: { pagina: 1, confianca: 0.9 }, [f[1]]: { pagina: 2, confianca: 0.9 }, [f[2]]: { pagina: null } }, leiturasAntigas());
+    expect(await paginasGravadas(id)).toEqual([1, 2, 3]);
+    expect((await h.inspect.folhas(id))[2].regioes).toBeNull();
     expect(await estado(id)).toBe('em_revisao');
     const paginasLidas = new Set((await h.motor.chamadas(id)).map((c) => c.pagina));
     expect([...paginasLidas].sort()).toEqual([1, 2]);
+  });
+
+  // @trace CA-053, DEC-188, ERR-004
+  it('a página sem perguntas vale pela ordem, mas se a IA indica outra página com confiança para essa foto → pendente', async () => {
+    const { id, f } = await fotos(3, memorias.versaoId);
+    await localizarELer(h, id, { [f[0]]: { pagina: 1, confianca: 0.9 }, [f[1]]: { pagina: 3, confianca: 0.9 }, [f[2]]: { pagina: 2, confianca: 0.9 } });
+    await pendenteSemLeitura(id);
   });
 
   // @trace CA-053, DEC-188, ERR-004
@@ -214,27 +236,11 @@ describe('CA-053 — ordem das folhas indicada pela identificação (DEC-171, DE
   });
 
   // @trace CA-053, RN-052, FL-001, DEC-196
-  it('exemplo 9: terceira foto repetida → pendente já no envio, sem identificação; descartada a terceira, as duas são lidas com a página informada, sem nova identificação', async () => {
+  it('exemplo 9: terceira foto para a versão de 2 páginas, sem QR → o envio é recusado com ERR-004 e as duas contagens; nada é criado nem identificado', async () => {
     const r = await enviarAntigo(dig, projeto, await folhasAntigas(3, 'foto'), { versaoId: condicoes.versaoId });
-    expect(r.status, r.texto).toBe(202);
-    expect(r.corpo).toMatchObject({ estado: 'identificacao_pendente', aviso: 'ERR-004' });
-    const id: string = r.corpo.aplicacao_id;
-    const f = imagens(r);
-    await h.worker.processar();
-    expect(await h.identificador.chamadas(id)).toHaveLength(0);
-
-    const ok = await identificar(dig, id, condicoes.versaoId, [
-      { imagem_id: f[0], numero_pagina: 1 },
-      { imagem_id: f[1], numero_pagina: 2 },
-      { imagem_id: f[2], descartar: true },
-    ]);
-    expect(ok.status, ok.texto).toBe(200);
-    expect(ok.corpo.estado).toBe('em_leitura');
-    await localizarELer(h, id, {}, leiturasAntigas());
-    expect(await h.identificador.chamadas(id)).toHaveLength(0);
-    expect(await paginasGravadas(id)).toEqual([1, 2]);
-    expect(await estado(id)).toBe('em_revisao');
-    expect((await h.motor.chamadas(id)).map((c) => c.pagina).sort()).toEqual([1, 2]);
+    expect(r.status, r.texto).toBe(400);
+    expect(r.corpo.errorCode).toBe('ERR-004');
+    expect(r.corpo.detail).toBe('Foram enviadas 3 folhas, mas a versão escolhida tem 2 páginas. Envie uma folha por página, na ordem.');
   });
 
   // @trace CA-053, RN-052, DEC-129

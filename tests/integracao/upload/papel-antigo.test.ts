@@ -117,8 +117,10 @@ describe('CA-052 — papel antigo sem QR, com a versão escolhida no envio (DEC-
   });
 
   // @trace CA-052, CA-040, ERR-004, FL-001
-  it('exemplo 2: versão de 2 páginas escolhida e 3 folhas → identificacao_pendente com ERR-004; nada é lido', async () => {
-    await pendenteSemLeitura(await enviarAntigo(dig, projeto, await folhasAntigas(3), { versaoId: condicoes.versaoId }), 'ERR-004');
+  it('exemplo 2: versão de 2 páginas escolhida e 3 folhas sem QR → envio recusado com ERR-004 e as duas contagens; nada é criado', async () => {
+    const r = await enviarAntigo(dig, projeto, await folhasAntigas(3), { versaoId: condicoes.versaoId });
+    expect(r.status, r.texto).toBe(400);
+    expect(r.corpo).toMatchObject({ errorCode: 'ERR-004', detail: 'Foram enviadas 3 folhas, mas a versão escolhida tem 2 páginas. Envie uma folha por página, na ordem.' });
   });
 
   // @trace CA-052, ERR-004, FL-001
