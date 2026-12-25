@@ -17,7 +17,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-from . import core, previa_local, riscos
+from . import core, pacote, previa_local, riscos
 from .core import ErroFL
 
 RAIZ_TAREFAS = ".spec2run/tarefas"
@@ -901,6 +901,20 @@ def cmd_pos_merge(args):
         raise ErroFL("a verificação depois do merge não passou")
 
 
+def cmd_pacote_conferir(args):
+    """3.0-a (DL-114, rascunho): confere um pacote escrito no chat. Só lê; não altera registro, branch nem issue.
+    Código de saída 0 = passou, 1 = há problemas (o texto para colar no chat sai na tela), 2 = erro de uso."""
+    cfg = core.carregar_config(args.repo)
+    r = pacote.conferir_forma(core.ler(args.arquivo), cfg)
+    txt = r.texto()
+    if args.saida:
+        with open(args.saida, "w", encoding="utf-8") as f:
+            f.write(txt + "\n")
+    print(txt)
+    if not r.ok:
+        sys.exit(1)
+
+
 def cmd_verificar(args):
     _, d = _tarefa(args)
     n = len(core.Registro(d).verificar())
@@ -957,6 +971,9 @@ def main(argv=None):
     for a in ("--autor", "--associacao", "--texto-arquivo", "--url"):
         p.add_argument(a, required=True)
     novo("verificar-pr", cmd_verificar_pr).add_argument("--base", default="origin/main")
+    p = novo("pacote-conferir", cmd_pacote_conferir, tarefa=False)
+    p.add_argument("--arquivo", required=True)
+    p.add_argument("--saida")
     novo("verificar", cmd_verificar)
     novo("pos-merge", cmd_pos_merge).add_argument("--saida", required=True)
     p = novo("revalidar", cmd_revalidar)
