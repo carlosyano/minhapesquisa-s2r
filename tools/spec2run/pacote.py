@@ -28,6 +28,7 @@ Só biblioteca padrão, como o núcleo.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from dataclasses import dataclass, field
 
@@ -254,8 +255,9 @@ def _texto_estranho(p: Pacote, dados: str | None, erros: list, avisos: list) -> 
                 avisos.append(f"{ref}: CPF ou e-mail no texto; confirme que é fictício (dado {dados or 'a declarar'})")
 
 
-def conferir_forma(texto: str, cfg: dict | None = None) -> Resultado:
-    """Conferência de FORMA: nada de repositório, nada de IA. Devolve todos os problemas de uma vez."""
+def conferir_forma(texto: str, cfg: dict | None = None, fonte: str | None = None, pedido: str | None = None) -> Resultado:
+    """Conferência de FORMA: nada de IA. Sem `fonte` não lê repositório; com `fonte` (texto dos arquivos normativos) e
+    `pedido` (o que autoriza citar ID que já existe), o núcleo também confere os IDs contra a fonte. Devolve todos os problemas de uma vez."""
     cfg = cfg or {}
     lim = limites(cfg)
     r = Resultado(hash=hash_pacote(texto))
@@ -282,7 +284,7 @@ def conferir_forma(texto: str, cfg: dict | None = None) -> Resultado:
             erros.append(f"{len(abertas)} pergunta(s) aberta(s) na SPEC. A issue só abre com tudo respondido; responda no chat e tire da lista: "
                          + " | ".join(a[:120] for a in abertas[:10]))
         try:
-            spec = core.ler_spec(spec_md, ids=ids, nivel_minimo=cfg.get("nivel_minimo", "PADRAO"))
+            spec = core.ler_spec(spec_md, ids=ids, fonte=fonte, nivel_minimo=cfg.get("nivel_minimo", "PADRAO"), pedido=pedido)
         except ErroFL as e:
             erros += _erros_do_nucleo(e, "spec")
     dados = None
@@ -394,3 +396,146 @@ def _decisoes(p: Pacote, spec, erros: list) -> None:
             continue
         if not re.search(r"Por\s+qu[eê]\s*:", l, re.I):
             erros.append(f"decisão D-{m.group(1)} sem 'Por quê:' (sem o motivo, quem executa não sabe o que pode mudar)")
+
+
+# ----------------------------------------------------------------------------- PR 2: contra o repositório
+_RE_VERSAO_PADRAO = r"^\**\s*Vers[ãa]o[^:\n]*:\**\s*v?(\d[\d.]*)"
+
+
+def normativos(repo: str, cfg: dict) -> list:
+    """Arquivos normativos que o pacote declara em `Base:`. Vêm de `pacote.normativos` (lista de
+    {arquivo, versao_regex}); sem a seção, só a fonte normativa de `ids.fonte_normativa`, se houver."""
+    lista = ((cfg or {}).get("pacote") or {}).get("normativos")
+    if not lista:
+        f = core.ids_de(cfg).get("fonte_normativa")
+        lista = [{"arquivo": f}] if f else []
+    out = []
+    for n in lista:
+        a = n["arquivo"] if isinstance(n, dict) else str(n)
+        rx = (n.get("versao_regex") if isinstance(n, dict) else None) or _RE_VERSAO_PADRAO
+        out.append({"arquivo": a, "versao_regex": rx})
+    return out
+
+
+def _caminho_seguro(repo: str, rel: str) -> str | None:
+    """Caminho dentro do repositório ou None. O texto do pacote vem do chat: nada de `..`, absoluto ou barra invertida."""
+    if not rel or os.path.isabs(rel) or "\\" in rel or "\x00" in rel or ".." in rel.split("/"):
+        return None
+    c = os.path.realpath(os.path.join(repo, rel))
+    raiz = os.path.realpath(repo)
+    return c if c == raiz or c.startswith(raiz + os.sep) else None
+
+
+def versao_do_arquivo(texto: str, regex: str) -> str | None:
+    m = re.search(regex, texto, re.M)
+    return m.group(1).rstrip(".") if m else None
+
+
+def base_do_repositorio(repo: str, cfg: dict) -> dict:
+    """Versão declarada em cada arquivo normativo e um hash do conjunto, calculado aqui (a IA do chat só copia)."""
+    itens, h = [], hashlib.sha256()
+    for n in normativos(repo, cfg):
+        c = _caminho_seguro(repo, n["arquivo"])
+        if not c or not os.path.isfile(c):
+            raise ErroFL(f"arquivo normativo '{n['arquivo']}' não existe no repositório (config.json -> pacote.normativos)")
+        txt = core.ler(c)
+        v = versao_do_arquivo(txt, n["versao_regex"])
+        itens.append({"arquivo": n["arquivo"], "versao": v, "texto": txt})
+        h.update(f"{n['arquivo']}\0{hashlib.sha256(normalizar(txt).encode('utf-8')).hexdigest()}\n".encode("utf-8"))
+    return {"itens": itens, "hash": "sha256:" + h.hexdigest()}
+
+
+def linha_base(base: dict) -> str:
+    """O texto que o cabeçalho do pacote copia: `Base: arquivo=versão; ...` e `Base-hash: ...`."""
+    partes = "; ".join(f"{i['arquivo']}={i['versao'] or '?'}" for i in base["itens"])
+    return f"Base: {partes}\nBase-hash: {base['hash']}"
+
+
+def _base_declarada(p: Pacote, base: dict, erros: list) -> None:
+    if not base["itens"]:
+        return
+    esperado = linha_base(base).replace("\n", " e ")
+    dec = p.campos.get("base")
+    if not dec:
+        erros.append(f"cabeçalho: falta 'Base:'. Copie do repositório: {esperado}")
+        return
+    pares = {}
+    for trecho in dec.split(";"):
+        if "=" in trecho:
+            k, v = trecho.rsplit("=", 1)
+            pares[k.strip()] = v.strip().lstrip("v")
+    for i in base["itens"]:
+        d = pares.get(i["arquivo"])
+        if d is None:
+            erros.append(f"cabeçalho: 'Base:' não cita {i['arquivo']} (versão atual {i['versao'] or '?'})")
+        elif d != (i["versao"] or "?"):
+            erros.append(f"base velha: o pacote foi escrito sobre {i['arquivo']} {d} e o repositório está em {i['versao'] or '?'}. "
+                         "Peça ao chat para reler o recorte atual e entregar nova versão do pacote")
+    h = p.campos.get("base-hash")
+    if not h:
+        erros.append(f"cabeçalho: falta 'Base-hash:' (use o do recorte: {base['hash']})")
+    elif h != base["hash"] and not any(e.startswith("base velha") for e in erros):
+        erros.append("o texto de um arquivo normativo mudou depois do recorte que o chat leu (a versão é a mesma, o hash não): "
+                     "gere o recorte de novo")
+
+
+def _arquivos_do_design(design: str) -> list:
+    """(caminho, novo) de cada linha da seção '## Arquivos previstos'; 'novo' vem de '(novo)' na linha."""
+    out = []
+    for l in core._secoes(design).get("arquivos previstos", []):
+        m = re.match(r"^- `?([^`\s]+)`?(.*)$", l)
+        if m:
+            out.append((m.group(1), bool(re.search(r"\(\s*novo\s*\)", m.group(2), re.I))))
+    return out
+
+
+def _conferir_arquivos(p: Pacote, repo: str, cfg: dict, r: Resultado) -> None:
+    if "design" not in p.blocos:
+        return
+    prev = _arquivos_do_design(p.blocos["design"])
+    maximo = (cfg.get("limites") or {}).get("arquivos_max_por_tarefa")
+    escopo = []
+    for rel, novo in prev:
+        c = _caminho_seguro(repo, rel)
+        if c is None:
+            r.erros.append(f"design: caminho inválido em 'Arquivos previstos': {rel} (use caminho relativo ao repositório, com '/')")
+            continue
+        existe = os.path.isfile(c)
+        if novo and existe:
+            r.erros.append(f"design: {rel} está marcado '(novo)' mas já existe")
+        elif not novo and not existe:
+            r.erros.append(f"design: {rel} não existe no repositório; se é arquivo novo, escreva '(novo)' na linha")
+        if core.casa(rel, cfg.get("protegidos") or []):
+            r.erros.append(f"design: {rel} é arquivo protegido (config.json -> protegidos); mudança nele não é da story, "
+                           "vai por decisão do PO fora do robô")
+        escopo.append(rel)
+    r.resumo["escopo_de_escrita"] = len(escopo)
+    if maximo and len(escopo) > maximo:
+        r.erros.append(f"o design prevê {len(escopo)} arquivos e o teto por story é {maximo} (limites.arquivos_max_por_tarefa): "
+                       "divida a story no chat antes de abrir a issue")
+
+
+def conferir(texto: str, repo: str, cfg: dict) -> Resultado:
+    """Conferência COMPLETA (forma + repositório). É o que o robô refaz na abertura da issue; a local é só retorno rápido.
+    Lê o repositório como está no disco: o robô roda isto no checkout da `main`, nunca na branch de uma tarefa."""
+    base = base_do_repositorio(repo, cfg)
+    fonte = "\n".join(i["texto"] for i in base["itens"]) if base["itens"] else None
+    p, _ = ler_pacote(texto)
+    # Quem autoriza citar um ID que já existe: a normativa (MODIFIED/REMOVED) e as decisões do pacote.
+    pedido = "\n".join([p.titulo, p.blocos.get("normativa", ""), p.blocos.get("decisoes", "")])
+    r = conferir_forma(texto, cfg, fonte=fonte, pedido=pedido if fonte is not None else None)
+    if not base["itens"]:
+        r.avisos.append("este repositório não declara arquivo normativo (ids.fonte_normativa ou pacote.normativos): "
+                        "base, IDs e deltas não foram conferidos contra o repositório")
+    else:
+        _base_declarada(p, base, r.erros)
+        r.resumo["base"] = "; ".join(f"{i['arquivo']} {i['versao'] or '?'}" for i in base["itens"])
+        ids = core.ids_de(cfg)
+        for op, i, _ in _ler_deltas(p, ids, []):
+            existe = bool(re.search(rf"\b{re.escape(i)}\b", fonte))
+            if op in ("MODIFIED", "REMOVED") and not existe:
+                r.erros.append(f"normativa: {op} {i}, mas {i} não existe nos arquivos normativos")
+            if op == "ADDED" and existe:
+                r.erros.append(f"normativa: ADDED {i}, mas {i} já existe nos arquivos normativos")
+    _conferir_arquivos(p, repo, cfg, r)
+    return r

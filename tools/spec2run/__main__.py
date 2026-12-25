@@ -902,10 +902,11 @@ def cmd_pos_merge(args):
 
 
 def cmd_pacote_conferir(args):
-    """3.0-a (DL-114, rascunho): confere um pacote escrito no chat. Só lê; não altera registro, branch nem issue.
+    """3.0-a (DL-114, rascunho): confere um pacote escrito no chat (forma e repositório; --so-forma só a forma). Só lê; não altera registro, branch nem issue.
     Código de saída 0 = passou, 1 = há problemas (o texto para colar no chat sai na tela), 2 = erro de uso."""
     cfg = core.carregar_config(args.repo)
-    r = pacote.conferir_forma(core.ler(args.arquivo), cfg)
+    texto = core.ler(args.arquivo)
+    r = pacote.conferir_forma(texto, cfg) if args.so_forma else pacote.conferir(texto, args.repo, cfg)
     txt = r.texto()
     if args.saida:
         with open(args.saida, "w", encoding="utf-8") as f:
@@ -974,6 +975,7 @@ def main(argv=None):
     p = novo("pacote-conferir", cmd_pacote_conferir, tarefa=False)
     p.add_argument("--arquivo", required=True)
     p.add_argument("--saida")
+    p.add_argument("--so-forma", action="store_true", help="não lê o repositório (só a forma do pacote)")
     novo("verificar", cmd_verificar)
     novo("pos-merge", cmd_pos_merge).add_argument("--saida", required=True)
     p = novo("revalidar", cmd_revalidar)
