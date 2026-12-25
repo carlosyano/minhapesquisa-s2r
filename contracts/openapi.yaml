@@ -6,7 +6,7 @@ info:
     API da aplicação local MinhaPesquisa (DEC-107) — digitalização de pesquisas em papel com
     leitura por IA, revisão humana e dashboards, em conformidade com a LGPD. Uma única usuária,
     com todas as permissões (DEC-109); servida só em 127.0.0.1 (DEC-113).
-    Fonte normativa: REQ v2.16 e PLANO.md v3.29. Contract-first — este arquivo valida
+    Fonte normativa: REQ v2.17 e PLANO.md v3.29. Contract-first — este arquivo valida
     requisição e resposta (DEC-049). Erros seguem RFC 9457 (Problem Details) com catálogo ERR fechado.
     Segurança: a única rota pública (`login`) declara `security: []`; sem MFA (DEC-108);
     demais rotas exigem sessão, e toda mutação exige também o token CSRF (os dois esquemas no
@@ -1863,7 +1863,7 @@ components:
               - $ref: '#/components/schemas/ProblemDetails'
               - example: { type: 'https://api.minhapesquisa.example.com.br/errors/ERR-029', title: Arquivo recusado, status: 400, detail: 'Arquivo recusado: [motivo].', errorCode: ERR-029, correlationId: 3f1c2b9e-0000-4000-8000-000000000001, motivo: excede o limite de 20 MB, posicao: 2 }
     FileOrQrRejected:
-      description: 'Recusa do pedido, sem gravar nada e sem mudar a aplicação: arquivo recusado (ERR-029, com motivo e `posicao`); no addApplicationPages, `data_aplicacao` futura (ERR-001, DEC-182) e `versao_id` de outro formulário (ERR-039, DEC-221, DEC-225; as outras causas de ERR-039 voltam 200 com aviso, DEC-230); no attachSignaturePage, QR legível de página diferente de 1 (ERR-004) ou de outra versão do formulário ou com total de páginas diferente (ERR-039, DEC-227)'
+      description: 'Recusa do pedido, sem gravar nada e sem mudar a aplicação: arquivo recusado (ERR-029, com motivo e `posicao`); no addApplicationPages, `data_aplicacao` futura (ERR-001, DEC-182) e `versao_id` de outro formulário (ERR-039, DEC-221, DEC-225; as outras causas de ERR-039 voltam 200 com aviso, DEC-230); no attachSignaturePage, QR legível de página diferente de 1 (ERR-004) ou de outra versão do formulário ou com total de páginas diferente (ERR-039, DEC-227); no uploadImages, sem QR legível em nenhuma folha e com a versão escolhida válida, número de folhas diferente do total de páginas da versão (ERR-004, com as duas contagens no `detail`; RN-061, DEC-249)'
       headers: { X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' } }
       content:
         application/problem+json:
