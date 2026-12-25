@@ -168,7 +168,7 @@ def test_cli_codigo_de_saida_e_texto(tmp_path):
     ruim = tmp_path / "ruim.md"
     ruim.write_text(pacote(cab={"Kit": None}), encoding="utf-8")
     def rodar(arq):
-        return subprocess.run([sys.executable, "-P", "-m", "spec2run", "pacote-conferir", "--repo", str(repo), "--arquivo", str(arq)],
+        return subprocess.run([sys.executable, "-P", "-m", "spec2run", "pacote-conferir", "--repo", str(repo), "--arquivo", str(arq), "--so-forma"],
                               env={**os.environ, "PYTHONPATH": os.path.abspath(TOOLS)}, capture_output=True, text=True)
     a = rodar(bom)
     assert a.returncode == 0, a.stdout + a.stderr

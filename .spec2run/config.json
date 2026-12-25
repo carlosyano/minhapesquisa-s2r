@@ -340,5 +340,12 @@
   "motivo": "Os termos do Token Plan Personal da Alibaba proíbem automação (risco de suspensão e banimento da chave); Carlos decidiu manter o plano e aceitar o risco (DL-51). Reavaliar antes de uso em produção.",
   "decidido_por": "carlosyano",
   "em": "2026-11-21"
+ },
+ "pacote": {
+  "_leia": "3.0-a (rascunho, DL-114): arquivos normativos que o pacote do chat declara em 'Base:' (versão e hash). Dado do piloto, não regra do produto. versao_regex é opcional; o padrão acha 'Versão: 2.17' e '**Versão do plano:** 3.29'.",
+  "normativos": [
+   {"arquivo": "docs/spec/REQ.md"},
+   {"arquivo": "docs/architecture/PLANO.md"}
+  ]
  }
 }

@@ -1,0 +1,175 @@
+"""PR 2 da 3.0-a: conferência do pacote contra o repositório (base, IDs, deltas, arquivos do design)."""
+import json
+import os
+import re
+
+import pytest
+
+from spec2run import core, pacote as pk
+from pacotes_exemplo import DESIGN, SPEC_ELEVADA, SPEC_MINIMA, pacote
+
+REQ = """# REQ.md — Sistema de teste
+
+Versão: 2.17
+Responsável: alguém
+
+- REQ-050 [FUNCIONAL][MUST][USUARIO] regra antiga
+- CA-050 (REQ-050) Dado x Quando y Então z
+- RN-009 regra de negócio antiga
+- ERR-050 (REQ-050) erro antigo
+"""
+PLANO = """# PLANO
+
+**Versão do plano:** 3.29
+"""
+CFG = {
+    "ids": {"requisito": ["REQ"], "criterio": ["CA"], "erro": ["ERR"], "regra": ["RN"], "prefixo_novo": "N",
+            "fonte_normativa": "docs/spec/REQ.md"},
+    "pacote": {"normativos": [{"arquivo": "docs/spec/REQ.md"}, {"arquivo": "docs/architecture/PLANO.md"}]},
+    "protegidos": ["docs/spec/**", "docs/architecture/**"],
+    "limites": {"arquivos_max_por_tarefa": 6},
+}
+
+
+@pytest.fixture()
+def repo(tmp_path):
+    for rel, txt in (("docs/spec/REQ.md", REQ), ("docs/architecture/PLANO.md", PLANO), ("src/tela_soma.py", "x = 1\n")):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(txt, encoding="utf-8")
+    return str(tmp_path)
+
+
+def cab(repo, **k):
+    b = pk.base_do_repositorio(repo, CFG)
+    c = {"Base": "; ".join(f"{i['arquivo']}={i['versao']}" for i in b["itens"]), "Base-hash": b["hash"]}
+    c.update(k)
+    return c
+
+
+def erros(t, repo):
+    return pk.conferir(t, repo, CFG).erros
+
+
+def tem(l, trecho):
+    return any(trecho in e for e in l)
+
+
+def design_novo(repo):
+    return DESIGN.replace("- `src/historico.py`", "- `src/historico.py` (novo)").replace("(REQ-002)", "(NREQ-002)")
+
+
+def _nova(txt):
+    for a in ("REQ", "CA", "ERR"):
+        txt = re.sub(rf"\b{a}-(\d+)", rf"N{a}-\1", txt)
+    return txt
+
+
+SPEC_NOVA = _nova(SPEC_ELEVADA)
+NORM = "\n".join(f"- ADDED {i} texto do item {i}" for i in ("NREQ-001", "NREQ-002", "NCA-001", "NCA-002", "NERR-001"))
+
+
+def ok(repo, **k):
+    """Pacote completo e correto sobre o repositório de teste: itens novos declarados como ADDED, design com arquivos."""
+    args = dict(spec=SPEC_NOVA, design=design_novo(repo), normativa=NORM, cab=cab(repo))
+    args.update(k)
+    return pacote(**args)
+
+
+def test_pacote_correto_passa_com_base_certa(repo):
+    r = pk.conferir(ok(repo), repo, CFG)
+    assert r.ok, r.erros
+    assert r.resumo["base"] == "docs/spec/REQ.md 2.17; docs/architecture/PLANO.md 3.29"
+    assert r.resumo["escopo_de_escrita"] == 2
+
+
+def test_versao_extraida_dos_dois_formatos(repo):
+    b = pk.base_do_repositorio(repo, CFG)
+    assert [i["versao"] for i in b["itens"]] == ["2.17", "3.29"]
+    assert pk.linha_base(b).startswith("Base: docs/spec/REQ.md=2.17; docs/architecture/PLANO.md=3.29\nBase-hash: sha256:")
+
+
+def test_base_ausente_velha_e_hash_alterado(repo):
+    t = ok(repo, cab={})
+    assert tem(erros(t, repo), "falta 'Base:'. Copie do repositório: Base: docs/spec/REQ.md=2.17")
+    sem_hash = ok(repo, cab={"Base": cab(repo)["Base"]})
+    assert tem(erros(sem_hash, repo), "falta 'Base-hash:'")
+    velha = ok(repo, cab=cab(repo, Base="docs/spec/REQ.md=2.16; docs/architecture/PLANO.md=3.29"))
+    assert tem(erros(velha, repo), "base velha: o pacote foi escrito sobre docs/spec/REQ.md 2.16 e o repositório está em 2.17")
+    bom = ok(repo)
+    with open(os.path.join(repo, "docs/spec/REQ.md"), "a", encoding="utf-8") as f:
+        f.write("- RN-010 nova regra sem mudar a versão\n")
+    assert tem(erros(bom, repo), "a versão é a mesma, o hash não")
+
+
+def test_base_nao_cita_um_dos_arquivos(repo):
+    t = ok(repo, cab=cab(repo, Base="docs/spec/REQ.md=2.17"))
+    assert tem(erros(t, repo), "'Base:' não cita docs/architecture/PLANO.md")
+
+
+def test_id_que_nao_existe_na_fonte_e_recusado(repo):
+    # REQ-001 não existe no REQ de teste e não tem o prefixo de item novo
+    t = ok(repo, spec=SPEC_ELEVADA, normativa=None)
+    assert tem(erros(t, repo), "REQ-001 não existe em docs/spec/REQ.md")
+
+
+def test_id_existente_so_com_citacao_na_normativa_ou_nas_decisoes(repo):
+    spec = SPEC_MINIMA.replace("REQ-001", "REQ-050").replace("CA-001", "CA-050").replace("CA-002", "CA-051").replace("ERR-001", "ERR-050")
+    sem = erros(pacote(spec=spec, cab=cab(repo)), repo)
+    assert tem(sem, "REQ-050 já existe") 
+    com = erros(pacote(spec=spec, cab=cab(repo), decisoes="- D-001 REQ-050, CA-050, ERR-050 e CA-051 mudam. Alternativas: nenhuma. Por quê: pedido do PO."), repo)
+    assert not tem(com, "já existe")
+
+
+def test_deltas_contra_a_fonte(repo):
+    assert tem(erros(ok(repo, normativa=NORM + "\n- MODIFIED RN-777 texto novo"), repo), "MODIFIED RN-777, mas RN-777 não existe")
+    assert tem(erros(ok(repo, normativa=NORM + "\n- REMOVED RN-777 motivo da retirada"), repo), "REMOVED RN-777, mas RN-777 não existe")
+    assert not tem(erros(ok(repo, normativa=NORM + "\n- MODIFIED RN-009 texto novo da regra"), repo), "RN-009")
+    assert tem(erros(ok(repo, normativa=NORM + "\n- ADDED NRN-009 regra nova"), repo), "ADDED NRN-009") is False
+    assert tem(erros(ok(repo, normativa=NORM + "\n- ADDED RN-009 regra nova"), repo), "deve usar o prefixo")
+
+
+def test_arquivos_do_design(repo):
+    d = design_novo(repo).replace(" (novo)", "")  # src/historico.py sem "(novo)" e inexistente
+    assert tem(erros(ok(repo, design=d), repo), "src/historico.py não existe no repositório")
+    d2 = design_novo(repo).replace("- `src/tela_soma.py`", "- `src/tela_soma.py` (novo)")
+    assert tem(erros(ok(repo, design=d2), repo), "marcado '(novo)' mas já existe")
+    d3 = design_novo(repo).replace("- `src/tela_soma.py`", "- `../fora.py` (novo)")
+    assert tem(erros(ok(repo, design=d3), repo), "caminho inválido")
+    d4 = design_novo(repo).replace("- `src/tela_soma.py`", "- `docs/spec/REQ.md`")
+    assert tem(erros(ok(repo, design=d4), repo), "arquivo protegido")
+
+
+def test_mais_arquivos_que_o_teto_manda_dividir_a_story(repo):
+    extra = "".join(f"- `src/novo{i}.py` (novo)\n" for i in range(7))
+    d = design_novo(repo).replace("- `src/tela_soma.py`\n", "- `src/tela_soma.py`\n" + extra)
+    assert tem(erros(ok(repo, design=d), repo), "divida a story no chat antes de abrir a issue")
+
+
+def test_repositorio_sem_arquivo_normativo_avisa_e_nao_confere_base(tmp_path):
+    r = pk.conferir(pacote(), str(tmp_path), {})
+    assert r.ok, r.erros
+    assert any("não declara arquivo normativo" in a for a in r.avisos)
+
+
+def test_arquivo_normativo_configurado_e_inexistente_para_com_erro(tmp_path):
+    with pytest.raises(core.ErroFL, match="não existe no repositório"):
+        pk.conferir(pacote(), str(tmp_path), CFG)
+
+
+def test_cli_completo_e_so_forma(repo, tmp_path):
+    import subprocess, sys
+    (tmp_path / "x").mkdir()
+    os.makedirs(os.path.join(repo, ".spec2run"), exist_ok=True)
+    cfg = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", ".spec2run", "config.json"), encoding="utf-8"))
+    cfg["ids"] = CFG["ids"]; cfg["pacote"] = CFG["pacote"]; cfg["protegidos"] = CFG["protegidos"]
+    json.dump(cfg, open(os.path.join(repo, ".spec2run", "config.json"), "w", encoding="utf-8"))
+    arq = tmp_path / "p.md"
+    arq.write_text(ok(repo, cab={}), encoding="utf-8")   # sem Base
+    tools = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    def rodar(*extra):
+        return subprocess.run([sys.executable, "-P", "-m", "spec2run", "pacote-conferir", "--repo", repo, "--arquivo", str(arq), *extra],
+                              env={**os.environ, "PYTHONPATH": tools}, capture_output=True, text=True)
+    assert rodar().returncode == 1
+    a = rodar("--so-forma")
+    assert a.returncode == 0, a.stdout + a.stderr
