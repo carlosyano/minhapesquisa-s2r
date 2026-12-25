@@ -958,6 +958,13 @@ def cmd_plano_conferir(args):
 
 def cmd_pacote_kit(args):
     """3.0-a (DL-121, rascunho): gera o texto único do kit (versão e hash carimbados por código) para o PO colar no chat."""
+    if args.saida_dir:
+        os.makedirs(args.saida_dir, exist_ok=True)
+        for nome, txt in pacote.montar_embalagens(args.repo).items():
+            with open(os.path.join(args.saida_dir, nome), "w", encoding="utf-8", newline="") as f:
+                f.write(txt)
+            print(f"{nome}: {len(txt)} caracteres")
+        return
     txt = pacote.montar_kit(args.repo)
     if args.saida:
         with open(args.saida, "w", encoding="utf-8") as f:
@@ -1040,6 +1047,7 @@ def main(argv=None):
     p.add_argument("--saida")
     p = novo("pacote-kit", cmd_pacote_kit, tarefa=False)
     p.add_argument("--saida")
+    p.add_argument("--saida-dir", help="grava KIT.md, SKILL.md e GEMINI.md juntos, da mesma versão e hash")
     novo("verificar", cmd_verificar)
     novo("pos-merge", cmd_pos_merge).add_argument("--saida", required=True)
     p = novo("revalidar", cmd_revalidar)

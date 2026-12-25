@@ -103,3 +103,61 @@ def test_cli_pacote_kit(tmp_path):
                        env={**os.environ, "PYTHONPATH": os.path.join(RAIZ, "tools")}, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert saida.read_text(encoding="utf-8") == pk.montar_kit(RAIZ)
+
+
+# --- Embalagens do kit: texto para colar, skill do Claude e skill do Gemini, sempre da mesma fonte ---
+PASTA_KIT = os.path.join(RAIZ, ".spec2run", "kit")
+
+
+def _le(nome):
+    with open(os.path.join(PASTA_KIT, nome), encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+@pytest.mark.parametrize("nome", ["KIT.md", "SKILL.md", "GEMINI.md"])
+def test_embalagens_versionadas_batem_com_as_geradas(nome):
+    gerado = pk.montar_embalagens(RAIZ)[nome]
+    assert _le(nome) == gerado, "rode: PYTHONPATH=tools python3 -P -m spec2run pacote-kit --repo . --saida-dir .spec2run/kit"
+
+
+def test_todas_as_embalagens_tem_a_mesma_versao_e_o_mesmo_hash():
+    e = pk.montar_embalagens(RAIZ)
+    v = pk.kit_versao(RAIZ)
+    h = re.search(r"Kit-hash: (sha256:[0-9a-f]{64})", e["KIT.md"]).group(1)
+    assert e["KIT.md"] in e["SKILL.md"].replace("\r", "") + "\n" or e["KIT.md"].rstrip("\n") in e["SKILL.md"]
+    assert h in e["SKILL.md"] and h in e["GEMINI.md"]
+    for nome, txt in e.items():
+        assert v in txt, nome
+        assert "{{" not in txt, nome
+
+
+def test_embalagens_sao_neutras_e_nao_prometem_o_que_nao_podem():
+    e = pk.montar_embalagens(RAIZ)
+    for nome in ("SKILL.md", "GEMINI.md"):
+        baixo = e[nome].lower()
+        for proibido in ("minhapesquisa", "carlos", "deepseek"):
+            assert proibido not in baixo, (nome, proibido)
+        assert "nunca diga que o pacote" in baixo
+        assert "conferido" in baixo
+    assert "conversa temporária" in e["GEMINI.md"] and "Importar código" in e["GEMINI.md"]
+    assert e["SKILL.md"].startswith("---\nname: spec2run-copiloto-po\ndescription: ")
+
+
+def test_descricao_da_skill_cabe_no_limite_e_nao_tem_sinais_de_maior_menor():
+    desc = re.search(r"^description: (.+)$", pk.montar_embalagens(RAIZ)["SKILL.md"], re.M).group(1)
+    assert len(desc) < 1024 and "<" not in desc and ">" not in desc
+
+
+def test_instrucoes_do_gemini_ficam_curtas_e_apontam_para_o_kit():
+    g = pk.montar_embalagens(RAIZ)["GEMINI.md"]
+    instr = re.search(r"## Instruções\n\n(.*?)\n\n## Plano B", g, re.S).group(1)
+    assert len(instr) < 2500 and "arquivo de referência KIT" in instr
+    assert "~~~pacote-exemplo" not in instr
+
+
+def test_embalagem_sem_modelo_da_erro_claro(tmp_path):
+    import shutil
+    shutil.copytree(PASTA_KIT, tmp_path / ".spec2run" / "kit")
+    os.remove(tmp_path / ".spec2run" / "kit" / "embalagens" / "skill-gemini.md")
+    with pytest.raises(core.ErroFL, match="falta o modelo"):
+        pk.montar_embalagens(str(tmp_path))

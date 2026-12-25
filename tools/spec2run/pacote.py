@@ -969,6 +969,33 @@ def montar_kit(repo: str) -> str:
     return corpo + f"\n\n---\nKit-hash: {hash_pacote(corpo)}\n"
 
 
+def montar_embalagens(repo: str) -> dict:
+    """Os artefatos do kit, TODOS da mesma fonte, versão e hash: o texto para colar (KIT.md), a skill do Claude (SKILL.md) e as
+    instruções da skill do Gemini (GEMINI.md). As embalagens são modelos em `.spec2run/kit/embalagens/`; não têm regra própria,
+    só o texto do kit entra por `{{KIT}}`. Mudou o kit ou um modelo: gere de novo (um teste acusa se algum arquivo ficou velho)."""
+    kit = montar_kit(repo)
+    versao = kit_versao(repo)
+    m = re.search(r"Kit-hash: (sha256:[0-9a-f]{64})\n$", kit)
+    if not m:
+        raise ErroFL("kit sem hash no fim")
+    pasta = os.path.join(repo, PASTA_KIT, "embalagens")
+
+    def modelo(nome: str) -> str:
+        cam = os.path.join(pasta, nome)
+        if not os.path.isfile(cam):
+            raise ErroFL(f"falta o modelo {os.path.join(PASTA_KIT, 'embalagens', nome)}")
+        return normalizar(core.ler(cam))
+
+    skill = modelo("skill-claude.md").replace("{{VERSAO}}", versao).replace("{{KIT}}", kit.rstrip("\n"))
+    g = modelo("skill-gemini.md").replace("{{VERSAO}}", versao).replace("{{HASH}}", m.group(1)).replace("{{TAMANHO}}", str(len(kit)))
+    instr = re.search(r"## Instruções\n\n(.*?)\n\n## Plano B", g, re.S)
+    g = g.replace("{{TAM_INSTR}}", str(len(instr.group(1)) if instr else 0))
+    for nome, txt in (("SKILL.md", skill), ("GEMINI.md", g)):
+        if "{{" in txt:
+            raise ErroFL(f"{nome}: sobrou marcador {{{{...}}}} sem preencher")
+    return {"KIT.md": kit, "SKILL.md": skill.rstrip("\n") + "\n", "GEMINI.md": g.rstrip("\n") + "\n"}
+
+
 def _kit_atual(p: Pacote, repo: str, erros: list) -> None:
     """Pacote escrito com kit velho (ou com versão inventada) é recusado. Não prova que a IA SEGUIU o kit: só que ela o recebeu
     na versão certa; o resto o conferidor pega pelo formato."""
