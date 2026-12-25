@@ -51,6 +51,16 @@ export function nomeDoArquivo(filename: string | undefined): string | null {
   return nome === '' ? null : nome;
 }
 
+/**
+ * Texto da recusa do envio sem QR cujo número de folhas difere do total de páginas da versão
+ * escolhida: só as duas contagens, nunca nome de arquivo nem conteúdo (RN-028, DEC-198).
+ */
+export function textoContagemDeFolhas(folhas: number, paginas: number): string {
+  const enviadas = folhas === 1 ? 'Foi enviada 1 folha' : `Foram enviadas ${folhas} folhas`;
+  const daVersao = paginas === 1 ? '1 página' : `${paginas} páginas`;
+  return `${enviadas}, mas a versão escolhida tem ${daVersao}. Envie uma folha por página, na ordem.`;
+}
+
 interface LinhaPagina {
   id: string;
   tipo: 'formulario' | 'assinatura';
@@ -270,7 +280,7 @@ export class UploadController {
   }
 
   /** Grava as imagens; se algo falhar depois, o chamador apaga as que gravou. */
-  private async gravarPaginas(tx: Executor, s: SessaoAtiva, aplicacaoId: string, paginas: PaginaProcessada[], resolver: (numero: number) => VersaoDoQr | undefined, versaoId: string | null, gravadas: string[]): Promise<void> {
+  private async gravarPaginas(tx: Executor, s: SessaoAtiva, aplicacaoId: string, paginas: PaginaProcessada[], resolver: (numero: number) => VersaoDoQr | undefined, versaoId: string | null, gravadas: string[], pelaOrdem = false): Promise<void> {
     const ordem = (await linha<{ n: number }>(tx, sql`SELECT coalesce(max(ordem_envio), 0)::int AS n FROM pagina_aplicacao WHERE aplicacao_id = ${aplicacaoId}`))!.n;
     for (const [i, p] of paginas.entries()) {
       const id = this.n.id();
@@ -280,7 +290,7 @@ export class UploadController {
       await tx.execute(sql`
         INSERT INTO pagina_aplicacao (id, tenant_id, aplicacao_id, tipo, numero_pagina, ordem_envio, qr_codigo, chave_storage,
                                       sha256, registro_ok, criado_em, nome_arquivo)
-        VALUES (${id}, ${s.tenantId}, ${aplicacaoId}, 'formulario', ${this.paginaDoQr(p.qr, resolver, versaoId)}, ${ordem + i + 1},
+        VALUES (${id}, ${s.tenantId}, ${aplicacaoId}, 'formulario', ${pelaOrdem ? i + 1 : this.paginaDoQr(p.qr, resolver, versaoId)}, ${ordem + i + 1},
                 ${p.qr?.slice(0, 200) ?? null}, ${chave}, ${p.sha256}, ${p.registroOk}, ${this.n.agora()}, ${p.nomeArquivo})`);
     }
   }
@@ -365,8 +375,15 @@ export class UploadController {
                     ${envio.data ?? null}::date, ${this.n.cifrar(envio.local ?? null)})`);
           const resolver = await this.versoesDoFormulario(tx, formulario.id);
           const escolhida = await this.resolverEscolhida(tx, s, { aplicacaoId: id, projetoId, formularioId: formulario.id, comQr: paginas.some((x) => x.qr) }, envio.versaoId);
+          // Sem QR legível em nenhuma folha e com a versão escolhida válida, a folha N vale como página N da
+          // versão (a usuária garante a ordem). Folhas em número diferente do total da versão: recusa antes de
+          // gravar imagem ou chamar a IA; o rollback desfaz a aplicação. Envio misto e versão inválida: como antes.
+          const pelaOrdem = escolhida.informada && escolhida.versao !== undefined && paginas.every((x) => x.qr === null);
+          if (pelaOrdem && paginas.length !== escolhida.versao!.totalPaginas) {
+            throw new ErroApi('ERR-004', { detalhe: textoContagemDeFolhas(paginas.length, escolhida.versao!.totalPaginas) });
+          }
           const c = classificarCriacao(paginas, resolver, escolhida);
-          await this.gravarPaginas(tx, s, id, paginas, resolver, c.versaoId, gravadas);
+          await this.gravarPaginas(tx, s, id, paginas, resolver, c.versaoId, gravadas, pelaOrdem);
           await this.aplicarEstado(tx, s, id, c);
           await this.atualizarPadrao(tx, projetoId, envio);
           await this.auditarQrOutro(tx, s, id, paginas);

@@ -139,7 +139,7 @@ export class FiltroErros implements ExceptionFilter {
       type: `https://api.minhapesquisa.example.com.br/errors/${api.errId}`,
       title: def.titulo,
       status,
-      detail: api.extras.substituir !== undefined ? def.mensagem.replace(/\[[^\]]+\]/, api.extras.substituir) : def.mensagem,
+      detail: api.extras.detalhe !== undefined ? api.extras.detalhe : api.extras.substituir !== undefined ? def.mensagem.replace(/\[[^\]]+\]/, api.extras.substituir) : def.mensagem,
       errorCode: api.errId,
       correlationId: req.correlationId,
     };
