@@ -48,9 +48,9 @@ LIMITES_PADRAO = {
     "linhas_bloco_codigo": 15,
     "criterios_max": 30,
     "caracteres_max": 200_000,
+    "stories_por_feature": 15,       # ponto de partida; o teto técnico do GitHub é 100 sub-issues por pai
 }
 
-_RE_TITULO = re.compile(r"^#\s+PACOTE:\s*(.+?)\s*$")
 _RE_BLOCO = re.compile(r"^#\s+BLOCO:\s*(\S+)\s*$", re.I)
 _RE_CAMPO = re.compile(r"^([A-Za-zÀ-ú][\w-]*):\s*(.*)$")
 _RE_NOME = re.compile(r"^[\w.\-]{1,40}$")
@@ -132,7 +132,14 @@ def hash_pacote(texto: str) -> str:
 
 
 def ler_pacote(texto: str) -> tuple[Pacote, list]:
-    """Separa cabeçalho e blocos. Devolve o pacote e os erros de estrutura (nunca levanta)."""
+    """Separa cabeçalho e blocos do pacote. Devolve o pacote e os erros de estrutura (nunca levanta)."""
+    return _ler_estrutura(texto, "PACOTE", BLOCOS)
+
+
+def _ler_estrutura(texto: str, rotulo: str, blocos_validos: tuple) -> tuple[Pacote, list]:
+    """Cabeçalho `Chave: valor` e blocos `# BLOCO: nome`, sob a primeira linha `# <ROTULO>: <título>`. Serve ao pacote
+    da story e ao plano da feature (mesma mecânica, outros blocos)."""
+    re_titulo = re.compile(rf"^#\s+{rotulo}:\s*(.+?)\s*$")
     erros: list = []
     p = Pacote(texto=normalizar(texto))
     atual = None
@@ -144,8 +151,8 @@ def ler_pacote(texto: str) -> tuple[Pacote, list]:
             if atual:
                 p.blocos[atual] = "\n".join(buf).strip("\n") + "\n"
             nome = mb.group(1).lower()
-            if nome not in BLOCOS:
-                erros.append(f"linha {n}: bloco '{mb.group(1)}' não existe. Os blocos são: {', '.join(BLOCOS)}")
+            if nome not in blocos_validos:
+                erros.append(f"linha {n}: bloco '{mb.group(1)}' não existe. Os blocos são: {', '.join(blocos_validos)}")
                 atual, buf = None, []
                 continue
             if nome in p.blocos or nome == atual:
@@ -158,7 +165,7 @@ def ler_pacote(texto: str) -> tuple[Pacote, list]:
             continue
         if not linha.strip():
             continue
-        mt = _RE_TITULO.match(linha)
+        mt = re_titulo.match(linha)
         if mt and not visto_titulo:
             p.titulo, visto_titulo = mt.group(1), True
             continue
@@ -174,7 +181,7 @@ def ler_pacote(texto: str) -> tuple[Pacote, list]:
     if atual:
         p.blocos[atual] = "\n".join(buf).strip("\n") + "\n"
     if not visto_titulo:
-        erros.append("falta a primeira linha '# PACOTE: <título>'")
+        erros.append(f"falta a primeira linha '# {rotulo}: <título>'")
     return p, erros
 
 
@@ -687,3 +694,229 @@ def dividir(texto: str, limite: int) -> list:
         partes.append(atual)
     n = len(partes)
     return [f"**Parte {i}/{n} do recorte de contexto. Só use o recorte depois de ler as {n} partes.**\n\n{p}" for i, p in enumerate(partes, 1)]
+
+
+# ----------------------------------------------------------------------------- PR 4: plano da feature
+# A feature é a unidade de PLANEJAMENTO (DL-115): stories em ordem, dependências, teto de custo próprio. O plano é
+# conferido aqui, offline, sem chamar o GitHub; o vínculo por sub-issue e os painéis são da 3.0-c.
+BLOCOS_PLANO = ("escopo", "stories", "normativa", "decisoes", "fora_de_escopo")
+TIPOS_STORY = ("FUNCIONAL", "TECNICA", "NORMATIVA", "PREPARACAO", "EXPANDIR", "MIGRAR", "CONTRAIR")
+RISCOS = ("ALTO", "MEDIO", "BAIXO")
+_PESO_RISCO = {"ALTO": 3, "MEDIO": 2, "BAIXO": 1}
+_RE_ESCOPO = re.compile(r"^- (E-\d{3})\s+\[(MUST|SHOULD|COULD)\]\s+(.+)$")
+_RE_STORY_LINHA = re.compile(r"^- ([\w.\-]{1,40}-S\d{1,3})\s+\[([A-Z]+)\]\s+(.+)$")
+_RE_FICHA = re.compile(r"^\s{2,}([a-z]+):\s*(.*)$")
+_CAMPOS_FICHA = ("cobre", "depende", "escreve", "valida", "estimativa", "aceite", "risco")
+
+
+def _lista(v: str) -> list:
+    return [x.strip() for x in re.split(r"[,;]", v or "") if x.strip()]
+
+
+def _stories(p: Pacote, erros: list) -> list:
+    out, atual = [], None
+    for l in p.blocos.get("stories", "").split("\n"):
+        if not l.strip():
+            continue
+        m = _RE_STORY_LINHA.match(l)
+        if m:
+            atual = {"id": m.group(1), "tipo": m.group(2), "titulo": m.group(3).strip(), "campos": {}}
+            out.append(atual)
+            continue
+        f = _RE_FICHA.match(l)
+        if f and atual is not None:
+            if f.group(1) not in _CAMPOS_FICHA:
+                erros.append(f"{atual['id']}: campo '{f.group(1)}' desconhecido. Os campos são: {', '.join(_CAMPOS_FICHA)}")
+            elif f.group(1) in atual["campos"]:
+                erros.append(f"{atual['id']}: campo '{f.group(1)}' repetido")
+            else:
+                atual["campos"][f.group(1)] = f.group(2).strip()
+            continue
+        erros.append(f"stories fora do formato «{l.strip()[:60]}». Use '- <feature>-S<n> [TIPO] título' e, abaixo, os campos "
+                     f"({', '.join(_CAMPOS_FICHA)}) indentados com 2 espaços")
+    return out
+
+
+def _ancestrais(dep: dict, i: str) -> set:
+    vistos, pilha = set(), list(dep.get(i, []))
+    while pilha:
+        x = pilha.pop()
+        if x not in vistos:
+            vistos.add(x)
+            pilha += dep.get(x, [])
+    return vistos
+
+
+def conferir_plano(texto: str, cfg: dict | None = None, repo: str | None = None) -> Resultado:
+    """Conferência do plano de uma feature, por código e sem IA. Com `repo`, confere também a base."""
+    cfg = cfg or {}
+    lim = limites(cfg)
+    r = Resultado(hash=hash_pacote(texto))
+    erros, avisos = r.erros, r.avisos
+    if len(texto or "") > lim["caracteres_max"]:
+        erros.append(f"o plano tem mais de {lim['caracteres_max']} caracteres; divida a feature")
+        return r
+    p, e0 = _ler_estrutura(texto, "PLANO", BLOCOS_PLANO)
+    erros += e0
+    c = p.campos
+    for k, nome in (("epico", "Epico"), ("feature", "Feature"), ("versao", "Versao"), ("kit", "Kit"), ("ia", "IA"), ("teto-usd", "Teto-usd")):
+        if not c.get(k):
+            erros.append(f"cabeçalho: falta o campo '{nome}:'")
+    if c.get("feature") and not _RE_NOME.match(c["feature"]):
+        erros.append("cabeçalho: 'Feature:' só aceita letras, números, ponto, hífen e sublinhado (até 40)")
+    if c.get("versao") and not re.fullmatch(r"[1-9]\d{0,3}", c["versao"]):
+        erros.append("cabeçalho: 'Versao:' deve ser um número inteiro a partir de 1")
+    if c.get("teto-usd"):
+        try:
+            if float(c["teto-usd"].replace(",", ".")) <= 0:
+                raise ValueError
+        except ValueError:
+            erros.append("cabeçalho: 'Teto-usd:' deve ser um número maior que zero (o teto de custo de IA da feature, em US$)")
+    for b in ("escopo", "stories", "decisoes", "fora_de_escopo"):
+        if b not in p.blocos:
+            erros.append(f"falta o bloco '# BLOCO: {b}'")
+
+    escopo = {}
+    for l in p.blocos.get("escopo", "").split("\n"):
+        if not l.strip():
+            continue
+        m = _RE_ESCOPO.match(l)
+        if not m:
+            erros.append(f"escopo fora do formato «{l.strip()[:60]}». Use '- E-001 [MUST|SHOULD|COULD] texto'")
+        elif m.group(1) in escopo:
+            erros.append(f"{m.group(1)} duplicado no escopo")
+        else:
+            escopo[m.group(1)] = m.group(3)
+    stories = _stories(p, erros)
+    ids = [s["id"] for s in stories]
+    feat = c.get("feature")
+    r.resumo.update({"itens_de_escopo": len(escopo), "stories": len(stories),
+                     "tecnicas": sum(1 for s in stories if s["tipo"] != "FUNCIONAL")})
+    if "escopo" in p.blocos and not escopo:
+        erros.append("escopo vazio: a feature precisa listar o que entrega")
+    if "stories" in p.blocos and not stories:
+        erros.append("stories vazio: liste ao menos uma story")
+    if len(stories) > lim["stories_por_feature"]:
+        erros.append(f"{len(stories)} stories e o limite por feature é {lim['stories_por_feature']}: divida a feature (o teto técnico do GitHub é 100 sub-issues por pai)")
+
+    maximo_arq = (cfg.get("limites") or {}).get("arquivos_max_por_tarefa")
+    cobertos, dep = set(), {}
+    for s in stories:
+        sid, f = s["id"], s["campos"]
+        if feat and not sid.startswith(feat + "-S"):
+            erros.append(f"{sid}: a story não pertence à feature '{feat}' (o ID tem de começar por '{feat}-S')")
+        if s["tipo"] not in TIPOS_STORY:
+            erros.append(f"{sid}: tipo {s['tipo']} inválido. Os tipos são: {', '.join(TIPOS_STORY)}")
+        for k in _CAMPOS_FICHA:
+            if not f.get(k):
+                erros.append(f"{sid}: falta o campo '{k}:'")
+        cob = _lista(f.get("cobre", ""))
+        for i in cob:
+            if i not in escopo:
+                erros.append(f"{sid}: cobre {i}, que não existe no escopo")
+        cobertos |= set(cob)
+        d = [] if f.get("depende", "").lower() in ("", "nenhuma", "-") else _lista(f["depende"])
+        dep[sid] = d
+        for x in d:
+            if x == sid:
+                erros.append(f"{sid}: depende de si mesma")
+            elif x not in ids:
+                erros.append(f"{sid}: depende de {x}, que não existe no plano")
+            elif ids.index(x) > ids.index(sid):
+                erros.append(f"{sid}: depende de {x}, que vem DEPOIS na lista. A ordem da lista é a ordem de execução: reordene")
+        if f.get("risco") and f["risco"] not in RISCOS:
+            erros.append(f"{sid}: risco '{f['risco']}' inválido. Use {', '.join(RISCOS)}")
+        m = re.fullmatch(r"(\d{1,3})\s+arquivos?", f.get("estimativa", ""))
+        if f.get("estimativa") and not m:
+            erros.append(f"{sid}: estimativa deve ser '<n> arquivos' (ex.: 4 arquivos)")
+        elif m and maximo_arq and int(m.group(1)) > maximo_arq:
+            erros.append(f"{sid}: estimativa de {m.group(1)} arquivos e o teto por story é {maximo_arq}: divida a story. Story é algo que uma pessoa confere de uma vez")
+        for g in _lista(f.get("escreve", "")):
+            if _caminho_seguro(repo or ".", g.replace("*", "x")) is None:
+                erros.append(f"{sid}: escreve '{g}' é caminho inválido (relativo ao repositório, com '/', sem '..')")
+            elif cfg.get("protegidos") and core.casa(g, cfg["protegidos"]):
+                erros.append(f"{sid}: escreve '{g}', que é arquivo protegido (config.json -> protegidos)")
+    dups = sorted({i for i in ids if ids.count(i) > 1})
+    for i in dups:
+        erros.append(f"{i} aparece mais de uma vez nas stories")
+    for item in sorted(set(escopo) - cobertos):
+        erros.append(f"{item} não tem story: todo item do escopo precisa ser coberto por ao menos uma story")
+    for s in stories:
+        if not _lista(s["campos"].get("cobre", "")):
+            erros.append(f"{s['id']} não cobre nenhum item do escopo (story órfã): ligue a um item ou tire do plano")
+    # ciclo (só quando as referências existem; dependência para frente já foi recusada acima)
+    for s in stories:
+        if s["id"] in _ancestrais({k: [x for x in v if x in dep] for k, v in dep.items()}, s["id"]):
+            erros.append(f"{s['id']}: dependência circular")
+    # expandir sem contrair
+    for s in stories:
+        if s["tipo"] == "EXPANDIR" and not any(t["tipo"] == "CONTRAIR" and s["id"] in _ancestrais(dep, t["id"]) for t in stories):
+            erros.append(f"{s['id']} é EXPANDIR e nenhuma story CONTRAIR depende dela: o estado intermediário ficaria para sempre na main")
+    # escritas sobrepostas sem ordem declarada: só aviso (a ordem da lista já fixa a execução)
+    for a in range(len(stories)):
+        for b in range(a + 1, len(stories)):
+            A, B = stories[a], stories[b]
+            ea, eb = set(_lista(A["campos"].get("escreve", ""))), set(_lista(B["campos"].get("escreve", "")))
+            if ea & eb and A["id"] not in _ancestrais(dep, B["id"]):
+                avisos.append(f"{A['id']} e {B['id']} escrevem em {', '.join(sorted(ea & eb))} sem dependência declarada; vale a ordem da lista")
+    # regras do BMAD (recomendação a confirmar): primeira story = maior risco; story técnica não domina
+    riscos = [_PESO_RISCO.get(s["campos"].get("risco", ""), 0) for s in stories]
+    if riscos and riscos[0] < max(riscos):
+        avisos.append(f"a primeira story ({stories[0]['id']}) não é a de maior risco; a recomendação é a primeira provar o caminho mais arriscado")
+    if len(stories) >= 4 and r.resumo["tecnicas"] * 2 > len(stories):
+        avisos.append(f"{r.resumo['tecnicas']} de {len(stories)} stories são técnicas: confirme que não viraram um balde de trabalho sem critério verificável")
+    if "normativa" in p.blocos:
+        deltas = _ler_deltas(p, core.ids_de(cfg), erros)
+        r.resumo["deltas_normativos"] = len(deltas)
+    if repo is not None and normativos(repo, cfg):
+        _base_declarada(p, base_do_repositorio(repo, cfg), erros)
+    _texto_estranho(p, None, erros, avisos)
+    return r
+
+
+def conferir_story_no_plano(pacote_texto: str, plano_texto: str, cfg: dict | None = None, mescladas: list | None = None) -> Resultado:
+    """O pacote de uma story tem de ser a próxima story do plano aprovado. `mescladas` são as stories já na main (o robô
+    as lê do repositório; aqui vêm por parâmetro). Confere vínculo, ordem, dependências e escopo de escrita."""
+    cfg = cfg or {}
+    r = Resultado()
+    plano, _ = _ler_estrutura(plano_texto, "PLANO", BLOCOS_PLANO)
+    pk_, _ = ler_pacote(pacote_texto)
+    pe = []
+    stories = _stories(plano, pe)
+    ids = [s["id"] for s in stories]
+    c = pk_.campos
+    tipo = (c.get("tipo") or "").upper()
+    if tipo not in ("STORY", "STORY_TECNICA"):
+        r.erros.append("o pacote tem de ser Tipo STORY ou STORY_TECNICA para entrar numa feature")
+        return r
+    for k, nome in (("epico", "Epico"), ("feature", "Feature")):
+        if c.get(k) != plano.campos.get(k):
+            r.erros.append(f"o pacote diz {nome} '{c.get(k)}' e o plano diz '{plano.campos.get(k)}'")
+    sid = c.get("story")
+    if sid not in ids:
+        r.erros.append(f"a story '{sid}' não consta no plano da feature '{plano.campos.get('feature')}'")
+        return r
+    s = stories[ids.index(sid)]
+    if (s["tipo"] == "FUNCIONAL") != (tipo == "STORY"):
+        r.erros.append(f"o plano diz que {sid} é {s['tipo']} e o pacote é {tipo}")
+    ph = c.get("plano-hash")
+    if not ph:
+        r.erros.append(f"cabeçalho: falta 'Plano-hash:' (use o do plano aprovado: {hash_pacote(plano_texto)})")
+    elif ph != hash_pacote(plano_texto):
+        r.erros.append("o plano mudou depois que o pacote foi escrito (hash diferente): peça nova versão do pacote sobre o plano atual")
+    feitas = set(mescladas or [])
+    for x in ids[: ids.index(sid)]:
+        if x not in feitas:
+            r.erros.append(f"{x} vem antes de {sid} no plano e ainda não foi mesclada")
+    for x in _lista(s["campos"].get("depende", "")):
+        if x.lower() not in ("nenhuma", "-") and x not in feitas and f"{x} vem antes" not in " ".join(r.erros):
+            r.erros.append(f"{sid} depende de {x}, que ainda não foi mesclada")
+    escreve = _lista(s["campos"].get("escreve", ""))
+    if "design" in pk_.blocos:
+        for rel, _novo in _arquivos_do_design(pk_.blocos["design"]):
+            if not core.casa(rel, escreve):
+                r.erros.append(f"o design prevê {rel}, fora do escopo de escrita da story no plano ({', '.join(escreve)})")
+    else:
+        r.avisos.append("pacote sem design: o escopo de escrita da story no plano não foi comparado com os arquivos")
+    r.resumo.update({"story": sid, "posicao": f"{ids.index(sid) + 1} de {len(ids)}", "risco": s["campos"].get("risco", "?")})
+    return r
