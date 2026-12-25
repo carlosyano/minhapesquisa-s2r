@@ -82,3 +82,42 @@ def pacote(spec=SPEC_MINIMA, design=None, normativa=None, decisoes="- D-001 usar
     t += "\n# BLOCO: decisoes\n" + decisoes + "\n"
     t += "\n# BLOCO: fora_de_escopo\n" + fora + "\n"
     return t + extra
+
+
+PLANO_EXEMPLO = """# PLANO: histórico de somas
+Epico: Calculadora
+Feature: F2
+Versao: 1
+Kit: kit-1
+IA: Claude (teste)
+Teto-usd: 12.50
+
+# BLOCO: escopo
+- E-001 [MUST] guardar as últimas 10 somas
+- E-002 [MUST] mostrar o histórico na tela
+- E-003 [SHOULD] limpar o histórico
+
+# BLOCO: stories
+- F2-S1 [FUNCIONAL] Guardar e mostrar o histórico (caminho mais arriscado: persistência)
+  cobre: E-001, E-002
+  depende: nenhuma
+  escreve: src/historico.py, src/tela_soma.py
+  valida: pytest tests/test_historico.py
+  estimativa: 3 arquivos
+  aceite: as 10 últimas somas aparecem na tela depois de reabrir o programa
+  risco: ALTO
+- F2-S2 [FUNCIONAL] Limpar o histórico
+  cobre: E-003
+  depende: F2-S1
+  escreve: src/historico.py
+  valida: pytest tests/test_limpar.py
+  estimativa: 2 arquivos
+  aceite: o botão limpar apaga a lista e a tela mostra vazio
+  risco: BAIXO
+
+# BLOCO: decisoes
+- D-001 historico em arquivo local. Alternativas: banco. Por quê: são só 10 itens.
+
+# BLOCO: fora_de_escopo
+- exportar o histórico
+"""

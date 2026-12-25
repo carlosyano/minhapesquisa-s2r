@@ -936,6 +936,26 @@ def cmd_pacote_contexto(args):
     print(f"recorte de {len(txt)} caracteres em {len(partes)} arquivo(s): " + ", ".join(alvos))
 
 
+def cmd_plano_conferir(args):
+    """3.0-a (DL-115, rascunho): confere o plano de uma feature (e, com --pacote, se o pacote de uma story é a próxima do
+    plano). Só lê. Código de saída 0 passou, 1 há problemas, 2 erro de uso."""
+    cfg = core.carregar_config(args.repo)
+    plano = core.ler(args.arquivo)
+    r = pacote.conferir_plano(plano, cfg, args.repo)
+    if args.pacote and r.ok:
+        r2 = pacote.conferir_story_no_plano(core.ler(args.pacote), plano, cfg, [x.strip() for x in (args.mescladas or "").split(",") if x.strip()])
+        r.erros += r2.erros
+        r.avisos += r2.avisos
+        r.resumo.update(r2.resumo)
+    txt = r.texto()
+    if args.saida:
+        with open(args.saida, "w", encoding="utf-8") as f:
+            f.write(txt + "\n")
+    print(txt)
+    if not r.ok:
+        sys.exit(1)
+
+
 def cmd_verificar(args):
     _, d = _tarefa(args)
     n = len(core.Registro(d).verificar())
@@ -1001,6 +1021,11 @@ def main(argv=None):
     p.add_argument("--pedido-arquivo")
     p.add_argument("--ids", help="IDs separados por vírgula, além dos citados no pedido")
     p.add_argument("--arquivos", help="caminhos separados por vírgula, relativos ao repositório")
+    p.add_argument("--saida")
+    p = novo("plano-conferir", cmd_plano_conferir, tarefa=False)
+    p.add_argument("--arquivo", required=True)
+    p.add_argument("--pacote", help="pacote de uma story, para conferir se é a próxima do plano")
+    p.add_argument("--mescladas", help="stories já mescladas, separadas por vírgula (ex.: F2-S1,F2-S2)")
     p.add_argument("--saida")
     novo("verificar", cmd_verificar)
     novo("pos-merge", cmd_pos_merge).add_argument("--saida", required=True)
