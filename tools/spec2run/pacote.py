@@ -611,6 +611,9 @@ def _cerca(txt: str) -> str:
 def _linhas_do_id(texto: str, i: str, maximo: int) -> tuple[list, int]:
     rx = re.compile(rf"(?<![A-Za-z0-9]){re.escape(i)}\b")
     achadas = [(n, l) for n, l in enumerate(texto.split("\n"), 1) if rx.search(l)]
+    # A linha que DEFINE o ID (começa por ele, em lista, tabela ou título) vem antes das que só o citam; o resto segue a ordem do arquivo.
+    rx_def = re.compile(rf"^\s*(?:[-*|#>]\s*)*\**{re.escape(i)}\b")
+    achadas.sort(key=lambda t: 0 if rx_def.match(t[1]) else 1)
     return achadas[:maximo], len(achadas)
 
 
@@ -647,6 +650,20 @@ def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = No
                 L += ["", cerca] + corpo + [cerca, ""]
             if not any(re.search(rf"(?<![A-Za-z0-9]){re.escape(i)}\b", it["texto"]) for it in base["itens"]):
                 L += [f"### {i}: **não existe** nos arquivos normativos", ""]
+    caminhos = sorted(set(re.findall(r"(?<![\w./-])((?:[\w.\-]+/)+[\w.\-]+\.[A-Za-z0-9]{1,5})\b", pedido or ""))) if pedido else []
+    if caminhos:
+        L += ["## Caminhos citados no pedido (existem?)", "",
+              "Use só caminhos que existem aqui; arquivo que ainda não existe leva `(novo)` no design.", "",
+              "| Caminho | Existe | Tamanho |", "|---|---|---|"]
+        for rel in caminhos:
+            cam = _caminho_seguro(repo, rel)
+            if cam is None or excluido(rel, cfg):
+                L.append(f"| {rel} | não consultado | |")
+            elif os.path.isfile(cam):
+                L.append(f"| {rel} | sim | {os.path.getsize(cam)} bytes |")
+            else:
+                L.append(f"| {rel} | **não** | |")
+        L.append("")
     avisos = []
     if arquivos:
         L += ["## Arquivos pedidos", ""]

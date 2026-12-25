@@ -117,3 +117,21 @@ def test_cli_grava_uma_ou_varias_partes(repo, tmp_path):
     assert (tmp_path / "ctx-1.md").exists() and (tmp_path / "ctx-2.md").exists()
     assert "Parte 1/" in (tmp_path / "ctx-1.md").read_text(encoding="utf-8")
     assert rodar("--pedido", "REQ-001").returncode == 0
+
+
+def test_linha_que_define_o_id_vem_antes_das_que_so_citam(tmp_path):
+    (tmp_path / "docs" / "spec").mkdir(parents=True)
+    (tmp_path / "docs" / "spec" / "REQ.md").write_text(
+        "Versão: 1.0\n" + "".join(f"texto que cita RN-010 na linha {i}\n" for i in range(20)) + "- RN-010 a regra de verdade\n", encoding="utf-8")
+    cfg = {"ids": {"requisito": ["REQ"], "criterio": ["CA"], "erro": ["ERR"], "regra": ["RN"], "prefixo_novo": "N", "fonte_normativa": "docs/spec/REQ.md"}}
+    t = pk.contexto(str(tmp_path), cfg, "RN-010")
+    primeira = t.split("### RN-010 em docs/spec/REQ.md")[1].split("```")[1].strip().split("\n")[0]
+    assert primeira.endswith("- RN-010 a regra de verdade") and primeira.startswith("22:")
+
+
+def test_caminhos_citados_no_pedido_dizem_se_existem(repo):
+    t = pk.contexto(repo, CFG, "mexer em src/a.py e em src/nao_existe.py e no .env")
+    secao = t.split("## Caminhos citados no pedido")[1].split("\n## ")[0]
+    assert "| src/a.py | sim |" in secao and "| src/nao_existe.py | **não** |" in secao
+    assert "Use só caminhos que existem" in secao
+    assert "## Caminhos citados" not in pk.contexto(repo, CFG, "sem caminho nenhum")
