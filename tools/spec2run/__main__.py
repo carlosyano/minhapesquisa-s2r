@@ -916,6 +916,26 @@ def cmd_pacote_conferir(args):
         sys.exit(1)
 
 
+def cmd_pacote_contexto(args):
+    """3.0-a (DL-114, rascunho): recorte do repositório para o chat (base, IDs livres, trechos dos IDs citados, arquivos
+    pedidos). Só lê. Com --saida e recorte maior que um comentário, grava <saida>-1.md, <saida>-2.md..."""
+    cfg = core.carregar_config(args.repo)
+    pedido = core.ler(args.pedido_arquivo) if args.pedido_arquivo else (args.pedido or "")
+    ids = [i.strip() for i in (args.ids or "").split(",") if i.strip()]
+    arqs = [a.strip() for a in (args.arquivos or "").split(",") if a.strip()]
+    txt = pacote.contexto(args.repo, cfg, pedido, ids, arqs)
+    partes = pacote.dividir(txt, pacote._cfg_contexto(cfg)["comentario_max"])
+    if not args.saida:
+        print("\n\n".join(partes))
+        return
+    base, ext = os.path.splitext(args.saida)
+    alvos = [args.saida] if len(partes) == 1 else [f"{base}-{i}{ext or '.md'}" for i in range(1, len(partes) + 1)]
+    for a, t in zip(alvos, partes):
+        with open(a, "w", encoding="utf-8") as f:
+            f.write(t + "\n")
+    print(f"recorte de {len(txt)} caracteres em {len(partes)} arquivo(s): " + ", ".join(alvos))
+
+
 def cmd_verificar(args):
     _, d = _tarefa(args)
     n = len(core.Registro(d).verificar())
@@ -976,6 +996,12 @@ def main(argv=None):
     p.add_argument("--arquivo", required=True)
     p.add_argument("--saida")
     p.add_argument("--so-forma", action="store_true", help="não lê o repositório (só a forma do pacote)")
+    p = novo("pacote-contexto", cmd_pacote_contexto, tarefa=False)
+    p.add_argument("--pedido")
+    p.add_argument("--pedido-arquivo")
+    p.add_argument("--ids", help="IDs separados por vírgula, além dos citados no pedido")
+    p.add_argument("--arquivos", help="caminhos separados por vírgula, relativos ao repositório")
+    p.add_argument("--saida")
     novo("verificar", cmd_verificar)
     novo("pos-merge", cmd_pos_merge).add_argument("--saida", required=True)
     p = novo("revalidar", cmd_revalidar)
