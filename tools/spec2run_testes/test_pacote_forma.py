@@ -186,3 +186,38 @@ def test_cerca_ao_redor_do_pacote_e_aceita_porque_o_kit_manda_usar():
     assert pk.conferir_forma(com2, CFG_N).ok
     sem_fechar = "~~~\n" + cru.strip("\n") + "\n"
     assert not pk.conferir_forma(sem_fechar, CFG_N).ok
+
+
+# --- DL-125 (rascunho): o que o PO aprova na conversa vale USUARIO, com a resposta dele citada ---
+def _com_decisoes(extra):
+    return pacote(decisoes="- D-001 usar lista simples. Alternativas: banco. Por quê: são só 10 itens.\n" + extra, po="")
+
+
+def test_requisito_usuario_exige_a_resposta_do_po_citada():
+    r = pk.conferir_forma(_com_decisoes(""), CFG_N)
+    assert not r.ok and any("REQ-001 tem origem USUARIO mas o bloco decisoes não cita a resposta do PO" in e for e in r.erros)
+    assert pk.conferir_forma(_com_decisoes("- PO REQ-001: «quero somar dois inteiros»"), CFG_N).ok
+
+
+def test_uma_linha_po_pode_citar_varios_requisitos():
+    spec = SPEC_MINIMA.replace("- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros",
+                               "- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros\n- REQ-002 [FUNCIONAL][SHOULD][USUARIO] mostrar o resultado")
+    r = pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001, REQ-002: «sim, os dois»"), CFG_N)
+    assert r.ok, r.erros
+    assert not pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «sim»"), CFG_N).ok
+
+
+def test_linha_po_mal_formada_ou_com_id_que_nao_existe_e_recusada():
+    r = pk.conferir_forma(_com_decisoes("- PO REQ-001: sim, aprovei"), CFG_N)
+    assert any("não segue o formato" in e for e in r.erros)
+    r = pk.conferir_forma(_com_decisoes("- PO REQ-001: «sim»\n- PO REQ-009: «sim»"), CFG_N)
+    assert any("cita REQ-009, que não é um requisito deste pacote" in e for e in r.erros)
+
+
+def test_recomendado_com_resposta_citada_so_avisa_e_a_resposta_nao_conta_como_decisao():
+    spec = SPEC_MINIMA.replace("[FUNCIONAL][MUST][USUARIO]", "[FUNCIONAL][MUST][IA_RECOMENDADO]")
+    r = pk.conferir_forma(pacote(spec=spec, po="- PO REQ-001: «pode ser»"), CFG_N)
+    assert r.ok and any("use USUARIO" in a for a in r.avisos)
+    # sem nenhuma decisão D- e só linhas PO, o bloco continua "vazio" de decisões
+    r2 = pk.conferir_forma(pacote(decisoes="", po="- PO REQ-001: «sim»"), CFG_N)
+    assert any("bloco decisoes vazio" in e for e in r2.erros)

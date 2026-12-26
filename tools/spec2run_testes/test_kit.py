@@ -166,15 +166,15 @@ def test_embalagem_sem_modelo_da_erro_claro(tmp_path):
 def test_kit_2_diz_o_que_o_teste_do_descarte_achou_que_faltava():
     """O teste real com a story do descarte mostrou o que a ferramenta cobra e o kit não dizia."""
     k = pk.montar_kit(RAIZ)
-    assert pk.kit_versao(RAIZ) != "kit-1"
-    for trecho in ("precisa ser citado por ao menos uma ADR", "é citado por uma ADR?",   # regra da ADR + autoconferência
+    assert pk.kit_versao(RAIZ) not in ("kit-1", "kit-2")
+    for trecho in ("precisa ser citado por ao menos uma ADR", "é citado por uma ADR;",   # regra da ADR + autoconferência
                    "Hash do plano:", "plano retroativo curto",                             # como nasce o Plano-hash
-                   "Aprovar uma ideia sua não a torna dele",                               # origem
+                   "ou o aprovou na conversa**; nos dois casos você **cita a resposta dele**",   # origem: aprovação vale USUARIO, com citação
                    "contam** no limite de arquivos",                                       # contagem
                    "não decida por ele", "peça ao PO um recorte novo",                     # PO sem resposta; recorte cortado
                    "a conferência a ignora"):                                              # cerca
         assert trecho in k, trecho
-    assert "kit-1" not in k and "{{" not in k
+    assert "kit-1" not in k and "kit-2" not in k and "{{" not in k
 
 
 def test_exemplos_do_kit_usam_a_versao_do_kit():
