@@ -70,7 +70,7 @@ DESIGN = """# DESIGN: histórico de somas
 
 
 def pacote(spec=SPEC_MINIMA, design=None, normativa=None, decisoes="- D-001 usar lista simples. Alternativas: banco. Por quê: são só 10 itens.",
-           fora="- exportar histórico", cab=None, extra=""):
+           fora="- exportar histórico", cab=None, extra="", po="auto"):
     campos = {"Tipo": "TAREFA", "Versao": "1", "Kit": "kit-1", "IA": "Claude (teste)"}
     campos.update(cab or {})
     t = "# PACOTE: soma\n" + "".join(f"{k}: {v}\n" for k, v in campos.items() if v is not None)
@@ -79,6 +79,12 @@ def pacote(spec=SPEC_MINIMA, design=None, normativa=None, decisoes="- D-001 usar
         t += "\n# BLOCO: design\n" + design
     if normativa is not None:
         t += "\n# BLOCO: normativa\n" + normativa + "\n"
+    if po == "auto":       # o PO "respondeu" tudo o que está como USUARIO: a conferência exige a resposta citada em decisoes
+        import re
+        ids_po = re.findall(r"^- ([A-Z]{2,6}-\d{3,}) \[[A-Z_]+\]\[[A-Z]+\]\[USUARIO\]", spec, re.M)
+        po = f"- PO {', '.join(ids_po)}: «sim, é isso mesmo»" if ids_po else ""
+    if po:
+        decisoes = decisoes + "\n" + po
     t += "\n# BLOCO: decisoes\n" + decisoes + "\n"
     t += "\n# BLOCO: fora_de_escopo\n" + fora + "\n"
     return t + extra

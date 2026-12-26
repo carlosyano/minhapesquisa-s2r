@@ -320,6 +320,7 @@ def conferir_forma(texto: str, cfg: dict | None = None, fonte: str | None = None
         if inferidos:
             avisos.append(f"{len(inferidos)} requisito(s) não vieram de você ({', '.join(inferidos[:8])}). Se algum é MUST, "
                           "a issue vai pedir /s2r aprovar inferidos")
+        _aprovacoes_do_po(p, spec, erros, avisos)
         if len(spec.cas) > lim["criterios_max"]:
             erros.append(f"{len(spec.cas)} critérios de aceite e o limite do pacote é {lim['criterios_max']}: divida a story")
         tem_design = "design" in p.blocos
@@ -403,7 +404,8 @@ def _decisoes(p: Pacote, spec, erros: list) -> None:
     """Decision Log: o que foi decidido na conversa, com alternativas e motivo (estilo ExecPlan)."""
     if "decisoes" not in p.blocos:
         return
-    itens = [l for l in p.blocos["decisoes"].split("\n") if l.startswith("- ")]
+    # As linhas `- PO ...` (resposta do PO citada) são conferidas em _aprovacoes_do_po e não são decisões.
+    itens = [l for l in p.blocos["decisoes"].split("\n") if l.startswith("- ") and not re.match(r"^-\s+PO\b", l)]
     if not itens:
         erros.append("bloco decisoes vazio: registre cada decisão da conversa ('- D-001 ... Alternativas: ... Por quê: ...') "
                      "ou escreva '- nenhuma' se nada foi decidido")
@@ -543,7 +545,8 @@ def conferir(texto: str, repo: str, cfg: dict) -> Resultado:
     fonte = "\n".join(i["texto"] for i in base["itens"]) if base["itens"] else None
     p, _ = ler_pacote(texto)
     # Quem autoriza citar um ID que já existe: a normativa (MODIFIED/REMOVED) e as decisões do pacote.
-    pedido = "\n".join([p.titulo, p.blocos.get("normativa", ""), p.blocos.get("decisoes", "")])
+    decisoes_sem_po = "\n".join(l for l in p.blocos.get("decisoes", "").split("\n") if not re.match(r"^-\s+PO\b", l))
+    pedido = "\n".join([p.titulo, p.blocos.get("normativa", ""), decisoes_sem_po])
     r = conferir_forma(texto, cfg, fonte=fonte, pedido=pedido if fonte is not None else None)
     if not base["itens"]:
         r.avisos.append("este repositório não declara arquivo normativo (ids.fonte_normativa ou pacote.normativos): "
@@ -620,6 +623,35 @@ def _cerca(txt: str) -> str:
     """Cerca de código mais longa que qualquer sequência de crases do texto, para o trecho não "fechar" a cerca no chat."""
     maior = max([len(m) for m in re.findall(r"`{3,}", txt)] or [2])
     return "`" * (maior + 1)
+
+
+_RE_PO = re.compile(r"^-\s+PO\s+([A-Z]{2,6}-\d{3,}(?:\s*,\s*[A-Z]{2,6}-\d{3,})*)\s*:\s*[«\"“](.{3,400}?)[»\"”]\s*$")
+
+
+def _aprovacoes_do_po(p: Pacote, spec, erros: list, avisos: list) -> None:
+    """Regra do produto (DL-125, rascunho): o que o PO aprova na conversa vale como `USUARIO`, sem pedir de novo na issue, MAS a
+    IA é quem escreve o pacote e poderia marcar como aprovado o que ele não aprovou. Por isso todo requisito `USUARIO` precisa da
+    resposta do PO CITADA no bloco `decisoes`, numa linha `- PO NREQ-001, NREQ-002: «resposta do PO»`. O que não tem resposta
+    explícita fica `IA_RECOMENDADO` ou `IA_INFERIDO`, e a issue pede a confirmação. Código não prova que a citação é fiel: o PO
+    lê o resumo do pacote; mas a citação deixa a aprovação auditável e fácil de conferir."""
+    citados: dict = {}
+    for linha in p.blocos.get("decisoes", "").split("\n"):
+        m = _RE_PO.match(linha.strip())
+        if m:
+            for i in re.split(r"\s*,\s*", m.group(1)):
+                citados.setdefault(i, m.group(2).strip())
+        elif re.match(r"^-\s+PO\b", linha.strip()):
+            erros.append(f"decisoes: linha '{linha.strip()[:80]}' não segue o formato `- PO NREQ-001, NREQ-002: «resposta do PO»` "
+                         "(IDs separados por vírgula, e a resposta do PO entre aspas «»)")
+    for i, v in spec.reqs.items():
+        if v["origem"] == "USUARIO" and i not in citados:
+            erros.append(f"{i} tem origem USUARIO mas o bloco decisoes não cita a resposta do PO. Escreva `- PO {i}: «o que o PO disse»` "
+                         "ou, se ele não respondeu isso, troque a origem para IA_RECOMENDADO ou IA_INFERIDO")
+    for i in citados:
+        if i not in spec.reqs:
+            erros.append(f"decisoes: a resposta do PO cita {i}, que não é um requisito deste pacote")
+        elif spec.reqs[i]["origem"] != "USUARIO":
+            avisos.append(f"{i} tem a resposta do PO citada mas a origem é {spec.reqs[i]['origem']}: se ele aprovou, use USUARIO")
 
 
 def _e_provisorio(i: str, ids: dict) -> bool:
