@@ -709,9 +709,9 @@ def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = No
                     corpo = [f"{n}: {ocultar(l[:1500])}" for n, l in bloco]
                     cerca = _cerca("\n".join(corpo))
                     L += [f"### {i}: definição completa em {it['arquivo']} ({len(bloco)} linha(s))", "", cerca] + corpo + [cerca, ""]
-                achadas, total = _linhas_do_id(it["texto"], i, c["linhas_por_id"] + len(bloco))
-                achadas = [t for t in achadas if t[0] not in {n for n, _ in bloco}][: c["linhas_por_id"]]
-                total -= len(bloco)
+                todas, _ = _linhas_do_id(it["texto"], i, 10**9)
+                resto = [t for t in todas if t[0] not in {n for n, _ in bloco}]
+                achadas, total = resto[: c["linhas_por_id"]], len(resto)
                 if not achadas:
                     continue
                 L.append((f"### {i}: outras linhas que citam o ID em {it['arquivo']}" if bloco else f"### {i} em {it['arquivo']}") + f" ({total} linha(s)" + (f", mostro {len(achadas)}" if total > len(achadas) else "") + ")")

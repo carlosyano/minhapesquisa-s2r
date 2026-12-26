@@ -155,7 +155,9 @@ def test_recorte_traz_o_corpo_do_criterio_definido_em_titulo(tmp_path):
     t = pk.contexto(_repo_com_req(tmp_path, req), CFG_REQ, "mexer no CA-103")
     sec = t.split("### CA-103: definição completa")[1].split("```")[1]
     assert "Então vai a `identificacao_pendente`" in sec and "CA-104" not in sec
-    assert "outras linhas que citam o ID" in t and "RF-023 cita CA-103" in t
+    assert "outras linhas que citam o ID em docs/spec/REQ.md (1 linha(s))" in t and "RF-023 cita CA-103" in t
+    sem_resto = pk.contexto(_repo_com_req(tmp_path / "b", "Versão: 1.0\n\nCA-103 — A IA diverge\nDado x\n"), CFG_REQ, "CA-103")
+    assert "definição completa" in sem_resto and "outras linhas" not in sem_resto
 
 
 def test_corpo_da_definicao_nao_e_cortado_em_400_caracteres(tmp_path):
