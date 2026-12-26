@@ -173,3 +173,13 @@ def test_cli_completo_e_so_forma(repo, tmp_path):
     assert rodar().returncode == 1
     a = rodar("--so-forma")
     assert a.returncode == 0, a.stdout + a.stderr
+
+
+def test_added_provisorio_nao_colide_com_mencao_historica_no_repositorio(repo):
+    """O REQ real cita IDs provisórios de tarefas antigas ("tarefa #47: NCA-009"). ID provisório é por story: não é colisão."""
+    f = os.path.join(repo, "docs", "spec", "REQ.md")
+    with open(f, "a", encoding="utf-8") as h:
+        h.write("\nCA-081 — Confirmar cria (RF-018; tarefa #47: NCA-001)\nE reusar a chave devolve ERR-019 (tarefa #47: NERR-001)\n")
+    assert not tem(erros(ok(repo), repo), "já existe")
+    # ID DEFINITIVO que já existe continua sendo colisão
+    assert tem(erros(ok(repo, normativa=NORM + "\n- ADDED CA-050 repetido"), repo), "deve usar o prefixo")

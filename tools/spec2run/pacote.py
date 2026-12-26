@@ -89,6 +89,7 @@ class Resultado:
     avisos: list = field(default_factory=list)
     resumo: dict = field(default_factory=dict)
     hash: str = ""
+    rotulo_hash: str = "pacote"      # "plano" na conferência do plano da feature: é o hash que a story copia em `Plano-hash:`
 
     @property
     def ok(self) -> bool:
@@ -113,7 +114,7 @@ class Resultado:
             l.append("")
             l.append("Resumo: " + "; ".join(f"{k}: {v}" for k, v in self.resumo.items()))
         if self.hash:
-            l.append(f"Hash do pacote: {self.hash}")
+            l.append(f"Hash do {self.rotulo_hash}: {self.hash}")
         return "\n".join(l)
 
 
@@ -128,7 +129,19 @@ def normalizar(texto: str) -> str:
 
 
 def hash_pacote(texto: str) -> str:
-    return "sha256:" + hashlib.sha256(normalizar(texto).encode("utf-8")).hexdigest()
+    # Sem a cerca `~~~` de fora (ela só ajuda a copiar): com ou sem ela, o mesmo texto tem o mesmo hash.
+    return "sha256:" + hashlib.sha256(normalizar(_sem_cerca(normalizar(texto))).encode("utf-8")).hexdigest()
+
+
+def _sem_cerca(texto: str) -> str:
+    """O kit manda entregar o pacote dentro de uma cerca `~~~` (para o PO copiar de uma vez). Quem copia junto a cerca não
+    errou: tiramos a cerca de fora, se houver, antes de ler. Só a cerca que abre na primeira linha e fecha na última."""
+    linhas = texto.strip("\n").split("\n")
+    if len(linhas) >= 3:
+        m = re.fullmatch(r"(~{3,}|`{3,})[\w\-]*", linhas[0].strip())
+        if m and linhas[-1].strip() == m.group(1):
+            return "\n".join(linhas[1:-1]) + "\n"
+    return texto
 
 
 def ler_pacote(texto: str) -> tuple[Pacote, list]:
@@ -141,7 +154,7 @@ def _ler_estrutura(texto: str, rotulo: str, blocos_validos: tuple) -> tuple[Paco
     da story e ao plano da feature (mesma mecânica, outros blocos)."""
     re_titulo = re.compile(rf"^#\s+{rotulo}:\s*(.+?)\s*$")
     erros: list = []
-    p = Pacote(texto=normalizar(texto))
+    p = Pacote(texto=_sem_cerca(normalizar(texto)))
     atual = None
     buf: list = []
     visto_titulo = False
@@ -543,7 +556,7 @@ def conferir(texto: str, repo: str, cfg: dict) -> Resultado:
             existe = bool(re.search(rf"\b{re.escape(i)}\b", fonte))
             if op in ("MODIFIED", "REMOVED") and not existe:
                 r.erros.append(f"normativa: {op} {i}, mas {i} não existe nos arquivos normativos")
-            if op == "ADDED" and existe:
+            if op == "ADDED" and existe and not _e_provisorio(i, ids):
                 r.erros.append(f"normativa: ADDED {i}, mas {i} já existe nos arquivos normativos")
     _conferir_arquivos(p, repo, cfg, r)
     _kit_atual(p, repo, r.erros)
@@ -560,6 +573,7 @@ EXCLUIR_PADRAO = (
 CONTEXTO_PADRAO = {
     "comentario_max": 60_000,        # o GitHub limita o comentário (65.536, a confirmar); sobra margem para o cabeçalho
     "linhas_por_id": 8,
+    "arquivos_do_pedido_max": 8,     # arquivos citados no pedido que entram sozinhos (inteiros se couberem, senão o esqueleto)
     "caracteres_max": 150_000,       # acima disso o recorte é cortado e o texto diz que foi cortado
     "arquivo_max": 12_000,
 }
@@ -608,6 +622,14 @@ def _cerca(txt: str) -> str:
     return "`" * (maior + 1)
 
 
+def _e_provisorio(i: str, ids: dict) -> bool:
+    """ID provisório (prefixo da config + tipo, ex.: NCA-001) vale só dentro da story e vira definitivo na propagação. O REQ
+    guarda menções históricas de tarefas antigas (\"tarefa #47: NCA-001\"), que não são colisão."""
+    pre = ids.get("prefixo_novo") or ""
+    tipos = [t for k in ("requisito", "criterio", "erro", "regra") for t in (ids.get(k) or [])]
+    return bool(pre and tipos and re.fullmatch(rf"{re.escape(pre)}(?:{'|'.join(re.escape(t) for t in tipos)})-\d+", i))
+
+
 def _linhas_do_id(texto: str, i: str, maximo: int) -> tuple[list, int]:
     rx = re.compile(rf"(?<![A-Za-z0-9]){re.escape(i)}\b")
     achadas = [(n, l) for n, l in enumerate(texto.split("\n"), 1) if rx.search(l)]
@@ -615,6 +637,47 @@ def _linhas_do_id(texto: str, i: str, maximo: int) -> tuple[list, int]:
     rx_def = re.compile(rf"^\s*(?:[-*|#>]\s*)*\**{re.escape(i)}\b")
     achadas.sort(key=lambda t: 0 if rx_def.match(t[1]) else 1)
     return achadas[:maximo], len(achadas)
+
+
+_RE_DEF = re.compile(r"^[A-Z]{2,5}-\d{3,} [—-] ")
+
+
+def _bloco_definicao(texto: str, i: str, max_linhas: int = 16) -> list:
+    """O REQ define um CA, RN ou RF numa linha de título (`CA-103 — ...`) e põe o corpo (Dado/Quando/Então, itens) nas linhas
+    seguintes, que não repetem o ID. Devolve o título e essas linhas, até a primeira linha em branco ou o próximo título."""
+    linhas = texto.split("\n")
+    for n, l in enumerate(linhas):
+        if re.match(rf"^{re.escape(i)} [—-] ", l):
+            bloco = [(n + 1, l)]
+            for k in range(n + 1, min(len(linhas), n + max_linhas)):
+                if not linhas[k].strip() or _RE_DEF.match(linhas[k]) or linhas[k].startswith("#"):
+                    break
+                bloco.append((k + 1, linhas[k]))
+            return bloco
+    return []
+
+
+_RE_DECL = re.compile(
+    r"^\s{0,4}(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?"
+    r"(?:function\*?|class|interface|type|enum|namespace)\s+\w+"
+    r"|^\s{0,2}export\s+(?:const|let|var)\s+\w+"
+    r"|^\s*(?:async\s+)?def\s+\w+|^class\s+\w+"
+    r"|^\s{2,4}(?:(?:public|private|protected|static|async|readonly)\s+)*(?!if\b|for\b|while\b|switch\b|catch\b|return\b|await\b|else\b)\w+\s*\([^;]*\)\s*(?::\s*[^={]+)?\{\s*$")
+
+
+def esqueleto(txt: str, maximo: int = 6000) -> tuple:
+    """Para arquivo grande demais para caber: só as declarações (funções, classes, tipos, métodos), com o número da linha, em
+    vez de cortar o arquivo no meio. Dá à IA o desenho do código; o corpo, quem implementa lê."""
+    saida, total = [], 0
+    for n, l in enumerate(txt.split("\n"), 1):
+        if _RE_DECL.match(l):
+            linha = f"{n}: {l.rstrip()[:200]}"
+            if total + len(linha) > maximo:
+                saida.append("[esqueleto cortado]")
+                break
+            saida.append(linha)
+            total += len(linha) + 1
+    return saida, len(txt.split("\n"))
 
 
 def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = None, arquivos: list | None = None) -> str:
@@ -641,10 +704,17 @@ def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = No
         L += ["## Onde cada ID citado aparece", ""]
         for i in citados:
             for it in base["itens"]:
-                achadas, total = _linhas_do_id(it["texto"], i, c["linhas_por_id"])
+                bloco = _bloco_definicao(it["texto"], i)
+                if bloco:
+                    corpo = [f"{n}: {ocultar(l[:1500])}" for n, l in bloco]
+                    cerca = _cerca("\n".join(corpo))
+                    L += [f"### {i}: definição completa em {it['arquivo']} ({len(bloco)} linha(s))", "", cerca] + corpo + [cerca, ""]
+                achadas, total = _linhas_do_id(it["texto"], i, c["linhas_por_id"] + len(bloco))
+                achadas = [t for t in achadas if t[0] not in {n for n, _ in bloco}][: c["linhas_por_id"]]
+                total -= len(bloco)
                 if not achadas:
                     continue
-                L.append(f"### {i} em {it['arquivo']} ({total} linha(s)" + (f", mostro {len(achadas)}" if total > len(achadas) else "") + ")")
+                L.append((f"### {i}: outras linhas que citam o ID em {it['arquivo']}" if bloco else f"### {i} em {it['arquivo']}") + f" ({total} linha(s)" + (f", mostro {len(achadas)}" if total > len(achadas) else "") + ")")
                 corpo = [f"{n}: {ocultar(l[:400])}" for n, l in achadas]
                 cerca = _cerca("\n".join(corpo))
                 L += ["", cerca] + corpo + [cerca, ""]
@@ -665,9 +735,12 @@ def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = No
                 L.append(f"| {rel} | **não** | |")
         L.append("")
     avisos = []
-    if arquivos:
+    pedidos = list(arquivos or [])
+    automaticos = [r for r in caminhos if r not in pedidos][: c["arquivos_do_pedido_max"]]
+    if pedidos or automaticos:
         L += ["## Arquivos pedidos", ""]
-        for rel in arquivos:
+        for rel in pedidos + automaticos:
+            auto = rel in automaticos
             cam = _caminho_seguro(repo, rel)
             if cam is None:
                 avisos.append(f"{rel}: caminho inválido (relativo ao repositório, com '/', sem '..')")
@@ -682,6 +755,13 @@ def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = No
                     avisos.append(f"{rel}: não é texto")
                     continue
                 cortado = len(txt) > c["arquivo_max"]
+                if cortado and auto:
+                    decl, nlin = esqueleto(ocultar(txt))
+                    corpo = "\n".join(decl) or "(nenhuma declaração reconhecida)"
+                    cerca = _cerca(corpo)
+                    L += [f"### {rel} (esqueleto: só as declarações, com o número da linha; o arquivo tem {nlin} linhas e {len(txt)} caracteres. "
+                          "Se precisar de um trecho, peça ao PO pelo número da linha)", "", cerca, corpo, cerca, ""]
+                    continue
                 txt = ocultar(txt[: c["arquivo_max"]])
                 cerca = _cerca(txt)
                 L += [f"### {rel}" + (f" (cortado em {c['arquivo_max']} caracteres)" if cortado else ""), "", cerca, txt.rstrip("\n"), cerca, ""]
@@ -770,7 +850,7 @@ def conferir_plano(texto: str, cfg: dict | None = None, repo: str | None = None)
     """Conferência do plano de uma feature, por código e sem IA. Com `repo`, confere também a base."""
     cfg = cfg or {}
     lim = limites(cfg)
-    r = Resultado(hash=hash_pacote(texto))
+    r = Resultado(hash=hash_pacote(texto), rotulo_hash="plano")
     erros, avisos = r.erros, r.avisos
     if len(texto or "") > lim["caracteres_max"]:
         erros.append(f"o plano tem mais de {lim['caracteres_max']} caracteres; divida a feature")
@@ -966,6 +1046,7 @@ def montar_kit(repo: str) -> str:
     if not partes:
         raise ErroFL("o kit não tem nenhuma parte NN-nome.md")
     corpo = f"# KIT SPEC2RUN {versao}\n\nKit: {versao}\n\n" + "\n\n".join(normalizar(core.ler(os.path.join(pasta, f))).strip("\n") for f in partes)
+    corpo = corpo.replace("{{VERSAO}}", versao)       # os exemplos das partes usam {{VERSAO}}: nunca ficam com versão velha
     return corpo + f"\n\n---\nKit-hash: {hash_pacote(corpo)}\n"
 
 

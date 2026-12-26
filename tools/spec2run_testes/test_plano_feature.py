@@ -170,3 +170,9 @@ def test_cli_plano_e_story(tmp_path):
     b = rodar("--arquivo", str(tmp_path / "plano.md"), "--pacote", str(tmp_path / "s1.md"))
     assert b.returncode == 0, b.stdout
     assert "posicao: 1 de 2" in b.stdout
+
+
+def test_conferencia_do_plano_devolve_o_hash_do_plano_com_ou_sem_cerca():
+    from pacotes_exemplo import PLANO_EXEMPLO
+    h = pk.hash_pacote(PLANO_EXEMPLO)
+    assert h == pk.hash_pacote("~~~\n" + PLANO_EXEMPLO.strip("\n") + "\n~~~\n")

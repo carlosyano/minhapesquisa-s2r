@@ -17,7 +17,7 @@ Use quando o pedido for maior que uma story. O plano é um texto único, no mesm
 Epico: Calculadora
 Feature: F2
 Versao: 1
-Kit: kit-1
+Kit: {{VERSAO}}
 IA: Claude (exemplo)
 Teto-usd: 12.50
 
@@ -50,3 +50,8 @@ Teto-usd: 12.50
 # BLOCO: fora_de_escopo
 - exportar o histórico
 ~~~
+
+**Como o plano vira `Plano-hash`, e a story que nasce sem plano**
+- O hash do plano é calculado por **código**, sobre o texto exato do plano, quando o PO o confere (`plano-conferir`): o resultado traz a linha `Hash do plano: sha256:...`. Você nunca calcula nem inventa esse valor.
+- Por isso, o caminho é: entregue o **plano** primeiro, o PO o confere e o aprova, devolve o hash, e só então você escreve o pacote da primeira story com `Plano-hash:` igual a ele. Mudou uma palavra do plano, o hash muda e os pacotes precisam ser refeitos.
+- **Feature já em andamento, sem plano** (algumas stories já foram feitas): pergunte ao PO qual caminho ele quer. (a) Um **plano retroativo curto**, só com as stories que faltam e os itens de escopo que elas cobrem; ou (b) se a mudança é de fato avulsa e não depende do resto da feature, um pacote `TAREFA`. Não finja que existe plano aprovado.

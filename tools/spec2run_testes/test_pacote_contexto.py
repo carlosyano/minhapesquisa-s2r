@@ -135,3 +135,47 @@ def test_caminhos_citados_no_pedido_dizem_se_existem(repo):
     assert "| src/a.py | sim |" in secao and "| src/nao_existe.py | **não** |" in secao
     assert "Use só caminhos que existem" in secao
     assert "## Caminhos citados" not in pk.contexto(repo, CFG, "sem caminho nenhum")
+
+
+def _repo_com_req(tmp_path, req, extra=None):
+    (tmp_path / "docs" / "spec").mkdir(parents=True)
+    (tmp_path / "docs" / "spec" / "REQ.md").write_text(req, encoding="utf-8")
+    for rel, txt in (extra or {}).items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(txt, encoding="utf-8")
+    return str(tmp_path)
+
+
+CFG_REQ = {"ids": {"requisito": ["REQ"], "criterio": ["CA"], "erro": ["ERR"], "regra": ["RN"], "prefixo_novo": "N", "fonte_normativa": "docs/spec/REQ.md"}}
+
+
+def test_recorte_traz_o_corpo_do_criterio_definido_em_titulo(tmp_path):
+    req = ("Versão: 1.0\n\nCA-103 — A IA diverge (RF-023)\nDado um envio sem QR\nQuando a IA diverge\nEntão vai a `identificacao_pendente`\n\n"
+           "CA-104 — Outro caso (RF-023)\nDado x\n\nRF-023 cita CA-103 de passagem\n")
+    t = pk.contexto(_repo_com_req(tmp_path, req), CFG_REQ, "mexer no CA-103")
+    sec = t.split("### CA-103: definição completa")[1].split("```")[1]
+    assert "Então vai a `identificacao_pendente`" in sec and "CA-104" not in sec
+    assert "outras linhas que citam o ID" in t and "RF-023 cita CA-103" in t
+
+
+def test_corpo_da_definicao_nao_e_cortado_em_400_caracteres(tmp_path):
+    longa = "1. " + "palavra " * 120
+    req = f"Versão: 1.0\n\nRN-061 — Regra longa (CHG-1)\n{longa}\n2. segundo item\n"
+    t = pk.contexto(_repo_com_req(tmp_path, req), CFG_REQ, "RN-061")
+    assert longa.strip() in t and "2. segundo item" in t
+
+
+def test_arquivos_citados_no_pedido_entram_sozinhos_e_o_grande_vira_esqueleto(tmp_path):
+    grande = "export class Worker {\n" + "".join(f"  metodo{i}(a: number): void {{\n    const x = {i};\n  }}\n" for i in range(600)) + "}\n"
+    repo = _repo_com_req(tmp_path, "Versão: 1.0\n", {"src/pequeno.ts": "export const A = 1;\n", "src/grande.ts": grande})
+    t = pk.contexto(repo, CFG_REQ, "mexer em src/pequeno.ts e src/grande.ts")
+    assert "export const A = 1;" in t
+    sec = t.split("### src/grande.ts (esqueleto")[1]
+    assert "1: export class Worker" in sec and "metodo5(a: number): void" in sec and "const x = 5;" not in sec
+    assert len(grande) > 12000
+
+
+def test_arquivo_pedido_explicitamente_continua_cortado_e_nao_vira_esqueleto(tmp_path):
+    repo = _repo_com_req(tmp_path, "Versão: 1.0\n", {"src/a.ts": "linha\n" * 5000})
+    t = pk.contexto(repo, CFG_REQ, "", arquivos=["src/a.ts"])
+    assert "cortado em 12000 caracteres" in t and "esqueleto" not in t

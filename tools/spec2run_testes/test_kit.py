@@ -161,3 +161,22 @@ def test_embalagem_sem_modelo_da_erro_claro(tmp_path):
     os.remove(tmp_path / ".spec2run" / "kit" / "embalagens" / "skill-gemini.md")
     with pytest.raises(core.ErroFL, match="falta o modelo"):
         pk.montar_embalagens(str(tmp_path))
+
+
+def test_kit_2_diz_o_que_o_teste_do_descarte_achou_que_faltava():
+    """O teste real com a story do descarte mostrou o que a ferramenta cobra e o kit não dizia."""
+    k = pk.montar_kit(RAIZ)
+    assert pk.kit_versao(RAIZ) != "kit-1"
+    for trecho in ("precisa ser citado por ao menos uma ADR", "é citado por uma ADR?",   # regra da ADR + autoconferência
+                   "Hash do plano:", "plano retroativo curto",                             # como nasce o Plano-hash
+                   "Aprovar uma ideia sua não a torna dele",                               # origem
+                   "contam** no limite de arquivos",                                       # contagem
+                   "não decida por ele", "peça ao PO um recorte novo",                     # PO sem resposta; recorte cortado
+                   "a conferência a ignora"):                                              # cerca
+        assert trecho in k, trecho
+    assert "kit-1" not in k and "{{" not in k
+
+
+def test_exemplos_do_kit_usam_a_versao_do_kit():
+    v = pk.kit_versao(RAIZ)
+    assert f"Kit: {v}\n" in exemplo("pacote-exemplo") and f"Kit: {v}\n" in exemplo("plano-exemplo")
