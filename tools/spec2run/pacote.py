@@ -275,6 +275,7 @@ def conferir_forma(texto: str, cfg: dict | None = None, fonte: str | None = None
     p, e0 = ler_pacote(texto)
     erros += e0
     _cabecalho(p, erros)
+    _ia_permitida(p, cfg, r)
     for b in BLOCOS_OBRIGATORIOS:
         if b not in p.blocos:
             erros.append(f"falta o bloco '# BLOCO: {b}'")
@@ -545,6 +546,7 @@ def conferir(texto: str, repo: str, cfg: dict) -> Resultado:
             if op == "ADDED" and existe:
                 r.erros.append(f"normativa: ADDED {i}, mas {i} já existe nos arquivos normativos")
     _conferir_arquivos(p, repo, cfg, r)
+    _kit_atual(p, repo, r.erros)
     return r
 
 
@@ -609,6 +611,9 @@ def _cerca(txt: str) -> str:
 def _linhas_do_id(texto: str, i: str, maximo: int) -> tuple[list, int]:
     rx = re.compile(rf"(?<![A-Za-z0-9]){re.escape(i)}\b")
     achadas = [(n, l) for n, l in enumerate(texto.split("\n"), 1) if rx.search(l)]
+    # A linha que DEFINE o ID (começa por ele, em lista, tabela ou título) vem antes das que só o citam; o resto segue a ordem do arquivo.
+    rx_def = re.compile(rf"^\s*(?:[-*|#>]\s*)*\**{re.escape(i)}\b")
+    achadas.sort(key=lambda t: 0 if rx_def.match(t[1]) else 1)
     return achadas[:maximo], len(achadas)
 
 
@@ -645,6 +650,20 @@ def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = No
                 L += ["", cerca] + corpo + [cerca, ""]
             if not any(re.search(rf"(?<![A-Za-z0-9]){re.escape(i)}\b", it["texto"]) for it in base["itens"]):
                 L += [f"### {i}: **não existe** nos arquivos normativos", ""]
+    caminhos = sorted(set(re.findall(r"(?<![\w./-])((?:[\w.\-]+/)+[\w.\-]+\.[A-Za-z0-9]{1,5})\b", pedido or ""))) if pedido else []
+    if caminhos:
+        L += ["## Caminhos citados no pedido (existem?)", "",
+              "Use só caminhos que existem aqui; arquivo que ainda não existe leva `(novo)` no design.", "",
+              "| Caminho | Existe | Tamanho |", "|---|---|---|"]
+        for rel in caminhos:
+            cam = _caminho_seguro(repo, rel)
+            if cam is None or excluido(rel, cfg):
+                L.append(f"| {rel} | não consultado | |")
+            elif os.path.isfile(cam):
+                L.append(f"| {rel} | sim | {os.path.getsize(cam)} bytes |")
+            else:
+                L.append(f"| {rel} | **não** | |")
+        L.append("")
     avisos = []
     if arquivos:
         L += ["## Arquivos pedidos", ""]
@@ -772,6 +791,7 @@ def conferir_plano(texto: str, cfg: dict | None = None, repo: str | None = None)
                 raise ValueError
         except ValueError:
             erros.append("cabeçalho: 'Teto-usd:' deve ser um número maior que zero (o teto de custo de IA da feature, em US$)")
+    _ia_permitida(p, cfg, r)
     for b in ("escopo", "stories", "decisoes", "fora_de_escopo"):
         if b not in p.blocos:
             erros.append(f"falta o bloco '# BLOCO: {b}'")
@@ -870,6 +890,8 @@ def conferir_plano(texto: str, cfg: dict | None = None, repo: str | None = None)
         r.resumo["deltas_normativos"] = len(deltas)
     if repo is not None and normativos(repo, cfg):
         _base_declarada(p, base_do_repositorio(repo, cfg), erros)
+    if repo is not None:
+        _kit_atual(p, repo, erros)
     _texto_estranho(p, None, erros, avisos)
     return r
 
@@ -920,3 +942,74 @@ def conferir_story_no_plano(pacote_texto: str, plano_texto: str, cfg: dict | Non
         r.avisos.append("pacote sem design: o escopo de escrita da story no plano não foi comparado com os arquivos")
     r.resumo.update({"story": sid, "posicao": f"{ids.index(sid) + 1} de {len(ids)}", "risco": s["campos"].get("risco", "?")})
     return r
+
+
+# ----------------------------------------------------------------------------- PR 5: kit neutro versionado
+PASTA_KIT = os.path.join(".spec2run", "kit")
+
+
+def kit_versao(repo: str) -> str | None:
+    f = os.path.join(repo, PASTA_KIT, "VERSAO")
+    return core.ler(f).strip() if os.path.isfile(f) else None
+
+
+def montar_kit(repo: str) -> str:
+    """O texto único que o PO cola no chat: as partes do kit em ordem, mais versão e hash CARIMBADOS POR CÓDIGO no fim.
+    A IA do chat copia a versão (campo `Kit:` do pacote); não calcula nada."""
+    versao = kit_versao(repo)
+    pasta = os.path.join(repo, PASTA_KIT)
+    if not versao or not os.path.isdir(pasta):
+        raise ErroFL(f"kit não encontrado em {PASTA_KIT} (precisa do arquivo VERSAO e das partes NN-nome.md)")
+    if not re.fullmatch(r"[\w.\-]{1,30}", versao):
+        raise ErroFL("VERSAO do kit inválida (letras, números, ponto e hífen)")
+    partes = sorted(f for f in os.listdir(pasta) if re.fullmatch(r"\d\d-[\w\-]+\.md", f))
+    if not partes:
+        raise ErroFL("o kit não tem nenhuma parte NN-nome.md")
+    corpo = f"# KIT SPEC2RUN {versao}\n\nKit: {versao}\n\n" + "\n\n".join(normalizar(core.ler(os.path.join(pasta, f))).strip("\n") for f in partes)
+    return corpo + f"\n\n---\nKit-hash: {hash_pacote(corpo)}\n"
+
+
+def montar_embalagens(repo: str) -> dict:
+    """Os artefatos do kit, TODOS da mesma fonte, versão e hash: o texto para colar (KIT.md), a skill do Claude (SKILL.md) e as
+    instruções da skill do Gemini (GEMINI.md). As embalagens são modelos em `.spec2run/kit/embalagens/`; não têm regra própria,
+    só o texto do kit entra por `{{KIT}}`. Mudou o kit ou um modelo: gere de novo (um teste acusa se algum arquivo ficou velho)."""
+    kit = montar_kit(repo)
+    versao = kit_versao(repo)
+    m = re.search(r"Kit-hash: (sha256:[0-9a-f]{64})\n$", kit)
+    if not m:
+        raise ErroFL("kit sem hash no fim")
+    pasta = os.path.join(repo, PASTA_KIT, "embalagens")
+
+    def modelo(nome: str) -> str:
+        cam = os.path.join(pasta, nome)
+        if not os.path.isfile(cam):
+            raise ErroFL(f"falta o modelo {os.path.join(PASTA_KIT, 'embalagens', nome)}")
+        return normalizar(core.ler(cam))
+
+    skill = modelo("skill-claude.md").replace("{{VERSAO}}", versao).replace("{{KIT}}", kit.rstrip("\n"))
+    g = modelo("skill-gemini.md").replace("{{VERSAO}}", versao).replace("{{HASH}}", m.group(1)).replace("{{TAMANHO}}", str(len(kit)))
+    instr = re.search(r"## Instruções\n\n(.*?)\n\n## Plano B", g, re.S)
+    g = g.replace("{{TAM_INSTR}}", str(len(instr.group(1)) if instr else 0))
+    for nome, txt in (("SKILL.md", skill), ("GEMINI.md", g)):
+        if "{{" in txt:
+            raise ErroFL(f"{nome}: sobrou marcador {{{{...}}}} sem preencher")
+    return {"KIT.md": kit, "SKILL.md": skill.rstrip("\n") + "\n", "GEMINI.md": g.rstrip("\n") + "\n"}
+
+
+def _kit_atual(p: Pacote, repo: str, erros: list) -> None:
+    """Pacote escrito com kit velho (ou com versão inventada) é recusado. Não prova que a IA SEGUIU o kit: só que ela o recebeu
+    na versão certa; o resto o conferidor pega pelo formato."""
+    v = kit_versao(repo)
+    dec = p.campos.get("kit")
+    if v and dec and dec != v:
+        erros.append(f"cabeçalho: 'Kit:' é '{dec}' e o kit atual é '{v}'. Peça ao PO o kit novo (`pacote-kit`), cole na conversa e entregue nova versão do pacote")
+
+
+def _ia_permitida(p: Pacote, cfg: dict, r: "Resultado") -> None:
+    """`copiloto.ias_permitidas` (lista vazia ou ausente = sem restrição). IA que ainda não passou no teste de conformidade
+    não é erro: conta como RISCO ALTO DA DEFINIÇÃO, que liga a revisão por outra IA (DL-117)."""
+    lista = [str(x).lower() for x in (((cfg or {}).get("copiloto") or {}).get("ias_permitidas") or [])]
+    ia = (p.campos.get("ia") or "").lower()
+    if lista and ia and not any(x in ia for x in lista):
+        r.avisos.append(f"a IA '{p.campos['ia']}' não está em copiloto.ias_permitidas ({', '.join(lista)}): a definição conta como risco alto")
+        r.resumo["risco_alto_da_definicao"] = "ia_nao_suportada"
