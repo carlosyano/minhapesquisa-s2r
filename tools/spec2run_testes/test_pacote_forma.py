@@ -175,3 +175,14 @@ def test_cli_codigo_de_saida_e_texto(tmp_path):
     assert "passou" in a.stdout
     b = rodar(ruim)
     assert b.returncode == 1 and "falta o campo 'Kit:'" in b.stdout
+
+
+def test_cerca_ao_redor_do_pacote_e_aceita_porque_o_kit_manda_usar():
+    cru = pacote()
+    com = "~~~\n" + cru.strip("\n") + "\n~~~\n"
+    assert pk.conferir_forma(com, CFG_N).ok, pk.conferir_forma(com, CFG_N).erros
+    assert pk.conferir_forma(com, CFG_N).resumo["requisitos"] == pk.conferir_forma(cru, CFG_N).resumo["requisitos"]
+    com2 = "~~~pacote\n" + cru.strip("\n") + "\n~~~\n"
+    assert pk.conferir_forma(com2, CFG_N).ok
+    sem_fechar = "~~~\n" + cru.strip("\n") + "\n"
+    assert not pk.conferir_forma(sem_fechar, CFG_N).ok

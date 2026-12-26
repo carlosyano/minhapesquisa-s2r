@@ -6,13 +6,13 @@ Um único texto. O cabeçalho vem logo abaixo do título; depois vêm os blocos,
 - `Tipo:` `STORY`, `STORY_TECNICA` ou `TAREFA` (mudança avulsa, fora de feature).
 - `Epico:`, `Feature:`, `Story:` só em STORY e STORY_TECNICA. `Story` é `<id da feature>-S<n>`, como no plano.
 - `Versao:` inteiro a partir de 1; sobe a cada nova versão do pacote.
-- `Kit:` a versão deste kit (a do título acima, ex.: `kit-1`). Copie; não invente.
+- `Kit:` a versão deste kit (a do título acima, ex.: `{{VERSAO}}`). Copie; não invente.
 - `IA:` seu fornecedor e modelo, como o PO informar.
-- `Base:` e `Base-hash:` copiados do recorte, sem alterar. `Plano-hash:` copiado do plano aprovado, quando for STORY.
+- `Base:` e `Base-hash:` copiados do recorte, sem alterar. `Plano-hash:` copiado do plano aprovado, quando for STORY (a seção 5 diz como obtê-lo).
 
 **Blocos**
 - `spec` (obrigatório): `# SPEC: título`, `Nível:` (PADRAO ou ELEVADO), `Dados:` (SINTETICO, INTERNO, PESSOAL ou SENSIVEL), e as seções `## Contexto`, `## Requisitos`, `## Critérios de aceite`, `## Casos de erro`, `## Perguntas abertas` (deve ficar `Nenhuma.`).
-- `design`: as decisões (`## Componentes`, `## Dados`, `## Decisões` com ADR, `## Arquivos previstos`, `## Plano`; em Nível ELEVADO também `## Ameaças`). Em `## Arquivos previstos` um arquivo por linha, e `(novo)` quando o arquivo ainda não existe. Sem trechos de código grandes: o código é de quem implementa. Só o **pacote mínimo** pode dispensar o design: 1 requisito funcional, até 2 critérios, Nível PADRAO e sem mudança normativa.
+- `design`: as decisões (`## Componentes`, `## Dados`, `## Decisões` com ADR, `## Arquivos previstos`, `## Plano`; em Nível ELEVADO também `## Ameaças`). Em `## Arquivos previstos` um arquivo por linha, e `(novo)` quando o arquivo ainda não existe; os arquivos de teste novos **contam** no limite de arquivos da story. **Todo requisito `MUST` que não é `FUNCIONAL`** (segurança, privacidade, operacional, não funcional) precisa ser citado por ao menos uma ADR em `## Decisões`, no formato `- ADR-003 (NREQ-004) decisão. Alternativas: ... Por quê: ...`; ameaça ou critério de aceite não substituem a ADR. Sem trechos de código grandes: o código é de quem implementa. Só o **pacote mínimo** pode dispensar o design: 1 requisito funcional, até 2 critérios, Nível PADRAO e sem mudança normativa.
 - `normativa`: só quando a story muda ou cria itens nos documentos normativos. Uma linha por item: `- ADDED NREQ-001 texto`, `- MODIFIED REQ-050 texto novo`, `- REMOVED RN-009 motivo`. Item **novo** usa o prefixo provisório que o recorte informa (aqui `N`); `MODIFIED` e `REMOVED` só valem para ID que já existe.
 - `decisoes` (obrigatório): `- D-001 decisão. Alternativas: ... Por quê: ...`, ou `- nenhuma`.
 - `fora_de_escopo` (obrigatório): o que **não** entra, uma linha com `- `.
@@ -26,7 +26,7 @@ Epico: Calculadora
 Feature: F2
 Story: F2-S1
 Versao: 1
-Kit: kit-1
+Kit: {{VERSAO}}
 IA: Claude (exemplo)
 Base: docs/spec/REQ.md=1.0
 Base-hash: sha256:copie-do-recorte
