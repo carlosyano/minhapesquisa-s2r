@@ -221,3 +221,12 @@ def test_recomendado_com_resposta_citada_so_avisa_e_a_resposta_nao_conta_como_de
     # sem nenhuma decisão D- e só linhas PO, o bloco continua "vazio" de decisões
     r2 = pk.conferir_forma(pacote(decisoes="", po="- PO REQ-001: «sim»"), CFG_N)
     assert any("bloco decisoes vazio" in e for e in r2.erros)
+
+
+def test_resposta_curta_do_po_vale_como_citacao():
+    """"Ok" e "Sim" são respostas legítimas do PO (a rodada 2 do teste do descarte as usou): a citação não exige 3 letras."""
+    spec = SPEC_MINIMA.replace("- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros",
+                               "- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros\n- REQ-002 [FUNCIONAL][SHOULD][USUARIO] mostrar o resultado")
+    r = pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «Ok»\n- PO REQ-002: «S»"), CFG_N)
+    assert r.ok, r.erros
+    assert not pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «»\n- PO REQ-002: «Ok»"), CFG_N).ok
