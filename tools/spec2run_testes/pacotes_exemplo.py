@@ -82,7 +82,7 @@ def pacote(spec=SPEC_MINIMA, design=None, normativa=None, decisoes="- D-001 usar
     if po == "auto":       # o PO "respondeu" tudo o que está como USUARIO: a conferência exige a resposta citada em decisoes
         import re
         ids_po = re.findall(r"^- ([A-Z]{2,6}-\d{3,}) \[[A-Z_]+\]\[[A-Z]+\]\[USUARIO\]", spec, re.M)
-        po = f"- PO {', '.join(ids_po)}: «sim, é isso mesmo»" if ids_po else ""
+        po = f"- PO {', '.join(ids_po)}: «sim, é isso mesmo» | pergunta: «você confirma?»" if ids_po else ""
     if po:
         decisoes = decisoes + "\n" + po
     t += "\n# BLOCO: decisoes\n" + decisoes + "\n"

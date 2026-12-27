@@ -196,30 +196,30 @@ def _com_decisoes(extra):
 def test_requisito_usuario_exige_a_resposta_do_po_citada():
     r = pk.conferir_forma(_com_decisoes(""), CFG_N)
     assert not r.ok and any("REQ-001 tem origem USUARIO mas o bloco decisoes não cita a resposta do PO" in e for e in r.erros)
-    assert pk.conferir_forma(_com_decisoes("- PO REQ-001: «quero somar dois inteiros»"), CFG_N).ok
+    assert pk.conferir_forma(_com_decisoes("- PO REQ-001: «quero somar dois inteiros» | pergunta: «a pergunta»"), CFG_N).ok
 
 
 def test_uma_linha_po_pode_citar_varios_requisitos():
     spec = SPEC_MINIMA.replace("- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros",
                                "- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros\n- REQ-002 [FUNCIONAL][SHOULD][USUARIO] mostrar o resultado")
-    r = pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001, REQ-002: «sim, os dois»"), CFG_N)
+    r = pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001, REQ-002: «sim, os dois» | pergunta: «a pergunta»"), CFG_N)
     assert r.ok, r.erros
-    assert not pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «sim»"), CFG_N).ok
+    assert not pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «sim» | pergunta: «a pergunta»"), CFG_N).ok
 
 
 def test_linha_po_mal_formada_ou_com_id_que_nao_existe_e_recusada():
     r = pk.conferir_forma(_com_decisoes("- PO REQ-001: sim, aprovei"), CFG_N)
     assert any("não segue o formato" in e for e in r.erros)
-    r = pk.conferir_forma(_com_decisoes("- PO REQ-001: «sim»\n- PO REQ-009: «sim»"), CFG_N)
+    r = pk.conferir_forma(_com_decisoes("- PO REQ-001: «sim» | pergunta: «a pergunta»\n- PO REQ-009: «sim» | pergunta: «a pergunta»"), CFG_N)
     assert any("cita REQ-009, que não é um requisito deste pacote" in e for e in r.erros)
 
 
 def test_recomendado_com_resposta_citada_so_avisa_e_a_resposta_nao_conta_como_decisao():
     spec = SPEC_MINIMA.replace("[FUNCIONAL][MUST][USUARIO]", "[FUNCIONAL][MUST][IA_RECOMENDADO]")
-    r = pk.conferir_forma(pacote(spec=spec, po="- PO REQ-001: «pode ser»"), CFG_N)
+    r = pk.conferir_forma(pacote(spec=spec, po="- PO REQ-001: «pode ser» | pergunta: «a pergunta»"), CFG_N)
     assert r.ok and any("use USUARIO" in a for a in r.avisos)
     # sem nenhuma decisão D- e só linhas PO, o bloco continua "vazio" de decisões
-    r2 = pk.conferir_forma(pacote(decisoes="", po="- PO REQ-001: «sim»"), CFG_N)
+    r2 = pk.conferir_forma(pacote(decisoes="", po="- PO REQ-001: «sim» | pergunta: «a pergunta»"), CFG_N)
     assert any("bloco decisoes vazio" in e for e in r2.erros)
 
 
@@ -227,6 +227,15 @@ def test_resposta_curta_do_po_vale_como_citacao():
     """"Ok" e "Sim" são respostas legítimas do PO (a rodada 2 do teste do descarte as usou): a citação não exige 3 letras."""
     spec = SPEC_MINIMA.replace("- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros",
                                "- REQ-001 [FUNCIONAL][MUST][USUARIO] somar dois números inteiros\n- REQ-002 [FUNCIONAL][SHOULD][USUARIO] mostrar o resultado")
-    r = pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «Ok»\n- PO REQ-002: «S»"), CFG_N)
+    r = pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «Ok» | pergunta: «a pergunta»\n- PO REQ-002: «S» | pergunta: «a pergunta»"), CFG_N)
     assert r.ok, r.erros
-    assert not pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «»\n- PO REQ-002: «Ok»"), CFG_N).ok
+    assert not pk.conferir_forma(pacote(spec=spec, design=DESIGN, po="- PO REQ-001: «» | pergunta: «a pergunta»\n- PO REQ-002: «Ok» | pergunta: «a pergunta»"), CFG_N).ok
+
+
+def test_aprovacao_do_po_sem_pergunta_e_recusada_e_texto_fora_das_aspas_tambem():
+    """3.0-a.4: a linha `- PO` guarda a pergunta que o PO respondeu; sem ela, "Ok" não diz o que aprovou."""
+    r = pk.conferir_forma(pacote(spec=SPEC_MINIMA, design=DESIGN, po="- PO REQ-001: «Ok»"), CFG_N)
+    assert not r.ok and any("a que o PO respondeu" in e for e in r.erros)
+    r = pk.conferir_forma(pacote(spec=SPEC_MINIMA, design=DESIGN, po="- PO REQ-001: «Ok» (resposta à pergunta 3) | pergunta: «x?»"), CFG_N)
+    assert not r.ok
+    assert pk.conferir_forma(pacote(spec=SPEC_MINIMA, design=DESIGN, po="- PO REQ-001: «Ok» | pergunta: «Posso somar só inteiros?»"), CFG_N).ok

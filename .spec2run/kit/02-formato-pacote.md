@@ -14,7 +14,7 @@ Um único texto. O cabeçalho vem logo abaixo do título; depois vêm os blocos,
 - `spec` (obrigatório): `# SPEC: título`, `Nível:` (PADRAO ou ELEVADO), `Dados:` (SINTETICO, INTERNO, PESSOAL ou SENSIVEL), e as seções `## Contexto`, `## Requisitos`, `## Critérios de aceite`, `## Casos de erro`, `## Perguntas abertas` (deve ficar `Nenhuma.`).
 - `design`: as decisões (`## Componentes`, `## Dados`, `## Decisões` com ADR, `## Arquivos previstos`, `## Plano`; em Nível ELEVADO também `## Ameaças`). Em `## Arquivos previstos` um arquivo por linha, e `(novo)` quando o arquivo ainda não existe; os arquivos de teste novos **contam** no limite de arquivos da story. **Todo requisito `MUST` que não é `FUNCIONAL`** (segurança, privacidade, operacional, não funcional) precisa ser citado por ao menos uma ADR em `## Decisões`, no formato `- ADR-003 (NREQ-004) decisão. Alternativas: ... Por quê: ...`; ameaça ou critério de aceite não substituem a ADR. Sem trechos de código grandes: o código é de quem implementa. Só o **pacote mínimo** pode dispensar o design: 1 requisito funcional, até 2 critérios, Nível PADRAO e sem mudança normativa.
 - `normativa`: só quando a story muda ou cria itens nos documentos normativos. Uma linha por item: `- ADDED NREQ-001 texto`, `- MODIFIED REQ-050 texto novo`, `- REMOVED RN-009 motivo`. Item **novo** usa o prefixo provisório que o recorte informa (aqui `N`); `MODIFIED` e `REMOVED` só valem para ID que já existe.
-- `decisoes` (obrigatório): `- D-001 decisão. Alternativas: ... Por quê: ...`, ou `- nenhuma`. **Mais uma linha por aprovação do PO:** `- PO NREQ-001, NREQ-002: «a resposta dele, com as palavras dele»`. Todo requisito `USUARIO` tem de aparecer numa linha `- PO`; sem resposta citada a conferência recusa.
+- `decisoes` (obrigatório): `- D-001 decisão. Alternativas: ... Por quê: ...`, ou `- nenhuma`. **Mais uma linha por aprovação do PO:** `- PO NREQ-001, NREQ-002: «a resposta dele, com as palavras dele» | pergunta: «a pergunta que você fez, que ele respondeu»`. Nada fora das aspas; resposta curta como «Ok» ou «Sim para todos» vale, desde que a pergunta diga a que ele respondeu e liste os pontos aprovados. Todo requisito `USUARIO` tem de aparecer numa linha `- PO`; sem resposta citada a conferência recusa.
 - `fora_de_escopo` (obrigatório): o que **não** entra, uma linha com `- `.
 
 **Exemplo completo** (valores de exemplo; os seus vêm do recorte e do plano):
@@ -87,7 +87,7 @@ Nenhuma.
 
 # BLOCO: decisoes
 - D-001 guardar o histórico em arquivo local. Alternativas: banco de dados. Por quê: são só 10 itens.
-- PO NREQ-001: «quero ver as últimas 10 somas ao reabrir o programa»
+- PO NREQ-001: «quero ver as últimas 10 somas ao reabrir o programa» | pergunta: «o que o programa deve mostrar ao reabrir?»
 
 # BLOCO: fora_de_escopo
 - exportar o histórico
