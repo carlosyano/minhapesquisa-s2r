@@ -625,7 +625,7 @@ def _cerca(txt: str) -> str:
     return "`" * (maior + 1)
 
 
-_RE_PO = re.compile(r"^-\s+PO\s+([A-Z]{2,6}-\d{3,}(?:\s*,\s*[A-Z]{2,6}-\d{3,})*)\s*:\s*[«\"“](.{3,400}?)[»\"”]\s*$")
+_RE_PO = re.compile(r"^-\s+PO\s+([A-Z]{2,6}-\d{3,}(?:\s*,\s*[A-Z]{2,6}-\d{3,})*)\s*:\s*[«\"“](.{1,400}?)[»\"”]\s*$")
 
 
 def _aprovacoes_do_po(p: Pacote, spec, erros: list, avisos: list) -> None:
