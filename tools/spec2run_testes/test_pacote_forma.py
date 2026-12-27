@@ -234,8 +234,8 @@ def test_resposta_curta_do_po_vale_como_citacao():
 
 def test_aprovacao_do_po_sem_pergunta_e_recusada_e_texto_fora_das_aspas_tambem():
     """3.0-a.4: a linha `- PO` guarda a pergunta que o PO respondeu; sem ela, "Ok" não diz o que aprovou."""
-    r = pk.conferir_forma(pacote(spec=SPEC_MINIMA, design=DESIGN, po="- PO REQ-001: «Ok»"), CFG_N)
+    r = pk.conferir_forma(pacote(po="- PO REQ-001: «Ok»"), CFG_N)
     assert not r.ok and any("a que o PO respondeu" in e for e in r.erros)
-    r = pk.conferir_forma(pacote(spec=SPEC_MINIMA, design=DESIGN, po="- PO REQ-001: «Ok» (resposta à pergunta 3) | pergunta: «x?»"), CFG_N)
+    r = pk.conferir_forma(pacote(po="- PO REQ-001: «Ok» (resposta à pergunta 3) | pergunta: «x?»"), CFG_N)
     assert not r.ok
-    assert pk.conferir_forma(pacote(spec=SPEC_MINIMA, design=DESIGN, po="- PO REQ-001: «Ok» | pergunta: «Posso somar só inteiros?»"), CFG_N).ok
+    assert pk.conferir_forma(pacote(po="- PO REQ-001: «Ok» | pergunta: «Posso somar só inteiros?»"), CFG_N).ok
