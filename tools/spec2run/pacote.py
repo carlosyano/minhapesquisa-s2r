@@ -625,7 +625,8 @@ def _cerca(txt: str) -> str:
     return "`" * (maior + 1)
 
 
-_RE_PO = re.compile(r"^-\s+PO\s+([A-Z]{2,6}-\d{3,}(?:\s*,\s*[A-Z]{2,6}-\d{3,})*)\s*:\s*[«\"“](.{1,400}?)[»\"”]\s*$")
+_RE_PO = re.compile(r"^-\s+PO\s+([A-Z]{2,6}-\d{3,}(?:\s*,\s*[A-Z]{2,6}-\d{3,})*)\s*:\s*[«\"“](.{1,400}?)[»\"”]"
+                    r"(?:\s*\|\s*pergunta\s*:\s*[«\"“](.{3,400}?)[»\"”])?\s*$")
 
 
 def _aprovacoes_do_po(p: Pacote, spec, erros: list, avisos: list) -> None:
@@ -637,15 +638,18 @@ def _aprovacoes_do_po(p: Pacote, spec, erros: list, avisos: list) -> None:
     citados: dict = {}
     for linha in p.blocos.get("decisoes", "").split("\n"):
         m = _RE_PO.match(linha.strip())
+        if m and not m.group(3):
+            erros.append(f"decisoes: a linha '{linha.strip()[:80]}' não diz a que o PO respondeu. Acrescente a pergunta que você fez, "
+                         "no formato `- PO NREQ-001: «resposta do PO» | pergunta: «o que você perguntou»` (sem texto fora das aspas)")
         if m:
             for i in re.split(r"\s*,\s*", m.group(1)):
                 citados.setdefault(i, m.group(2).strip())
         elif re.match(r"^-\s+PO\b", linha.strip()):
-            erros.append(f"decisoes: linha '{linha.strip()[:80]}' não segue o formato `- PO NREQ-001, NREQ-002: «resposta do PO»` "
-                         "(IDs separados por vírgula, e a resposta do PO entre aspas «»)")
+            erros.append(f"decisoes: linha '{linha.strip()[:80]}' não segue o formato `- PO NREQ-001, NREQ-002: «resposta do PO» | pergunta: «a pergunta»` "
+                         "(IDs separados por vírgula; resposta e pergunta entre aspas «», sem texto fora delas)")
     for i, v in spec.reqs.items():
         if v["origem"] == "USUARIO" and i not in citados:
-            erros.append(f"{i} tem origem USUARIO mas o bloco decisoes não cita a resposta do PO. Escreva `- PO {i}: «o que o PO disse»` "
+            erros.append(f"{i} tem origem USUARIO mas o bloco decisoes não cita a resposta do PO. Escreva `- PO {i}: «o que o PO disse» | pergunta: «o que você perguntou»` "
                          "ou, se ele não respondeu isso, troque a origem para IA_RECOMENDADO ou IA_INFERIDO")
     for i in citados:
         if i not in spec.reqs:
