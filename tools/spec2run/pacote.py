@@ -56,7 +56,7 @@ _RE_CAMPO = re.compile(r"^([A-Za-zÀ-ú][\w-]*):\s*(.*)$")
 _RE_NOME = re.compile(r"^[\w.\-]{1,40}$")
 _RE_STORY = re.compile(r"^([\w.\-]{1,40})-S(\d{1,3})$")
 _RE_DECISAO = re.compile(r"^- D-(\d{3,})\b(.*)$")
-_RE_DELTA = re.compile(r"^- (ADDED|MODIFIED|REMOVED)\s+(\S+)\s*(.*)$")
+_RE_DELTA = re.compile(r"^- (ADDED|MODIFIED|REMOVED)\s+(\S+)\s*(.*)$", re.S)
 
 # Texto que não é conteúdo: comando do robô, link, instrução à IA, marcador que fecha um bloco de dados do prompt.
 _RE_COMANDO = re.compile(r"^\s*/s2r\b", re.M | re.I)
@@ -375,7 +375,14 @@ def _ler_deltas(p: Pacote, ids: dict, erros: list) -> list:
     re_id = re.compile(rf"^(?:{alt})$")
     novo = ids.get("prefixo_novo") or ""
     out, vistos = [], set()
-    linhas = [l for l in p.blocos["normativa"].split("\n") if l.strip()]
+    linhas = []
+    for l in p.blocos["normativa"].split("\n"):
+        if not l.strip():
+            continue
+        if l[0] in " \t" and linhas:            # texto completo em várias linhas: continuação indentada do delta anterior
+            linhas[-1] += "\n" + re.sub(r"^(?: {1,2}|\t)", "", l.rstrip())
+        else:
+            linhas.append(l)
     if not linhas:
         erros.append("bloco normativa vazio: tire o bloco ou escreva os deltas")
     for l in linhas:

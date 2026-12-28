@@ -346,6 +346,15 @@
   "normativos": [
    {"arquivo": "docs/spec/REQ.md"},
    {"arquivo": "docs/architecture/PLANO.md"}
-  ]
+  ],
+  "aplicacao": {
+   "_leia": "3.0-b B4 (rascunho): como o código acha cada tipo de item na REQ para aplicar deltas (pacote-aplicar). Dado do piloto, não regra do produto. `inicio` é regex com {id}; `fim`: vazia (até a linha em branco) ou linha (item de uma linha, como linha de tabela).",
+   "ids_definitivos": {"NREQ": "RF", "NCA": "CA", "NERR": "ERR", "NRN": "RN"},
+   "localizadores": [
+    {"arquivo": "docs/spec/REQ.md", "prefixos": ["RF"], "inicio": "^\\*\\*{id} — ", "fim": "vazia", "exemplo": "**RF-023 — título**"},
+    {"arquivo": "docs/spec/REQ.md", "prefixos": ["CA", "RN"], "inicio": "^{id} — ", "fim": "vazia", "exemplo": "CA-103 — título"},
+    {"arquivo": "docs/spec/REQ.md", "prefixos": ["ERR"], "inicio": "^\\| {id} \\|", "fim": "linha", "exemplo": "| ERR-004 | ... |"}
+   ]
+  }
  }
 }
