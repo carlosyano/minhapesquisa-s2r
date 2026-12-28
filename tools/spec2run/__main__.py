@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -86,6 +87,42 @@ def cmd_verificar_ordem_ci(args):
     print(f"ordem do GREEN confere com o CI ({ci}): " + " > ".join(ordem_cfg))
 
 
+def _iniciar_do_pacote(args, cfg: dict, d: str, texto: str) -> None:
+    """3.0: a issue traz um pacote conferido no chat. O robô confere de novo e, se passa, grava SPEC e DESIGN do pacote e
+    registra as entregas do SPECIFIER, do REVIEWER (spec) e do ARCHITECT como aceitas, sem chamar IA nenhuma. O PO continua
+    decidindo no L1. A revisão por IA da definição só liga por sinal de risco (decisão do PO de 24/12); aqui o carimbo é do código."""
+    try:
+        imp = pacote.preparar_importacao(texto, args.repo, cfg)
+    except ErroFL:
+        shutil.rmtree(d, ignore_errors=True)       # nada iniciado: a issue pode ser corrigida e marcada de novo
+        raise
+    r = imp["resultado"]
+    pedido = imp["pedido"]
+    if len(pedido) > core.MAX_PEDIDO:
+        shutil.rmtree(d, ignore_errors=True)
+        raise ErroFL(f"normativa, decisões e fora de escopo do pacote somam {len(pedido)} caracteres e o limite do pedido é {core.MAX_PEDIDO}: "
+                     "divida a tarefa no chat")
+    for nome, conteudo in (("pedido.md", f"# Pedido (issue #{args.tarefa})\n\n{pedido}"), ("spec.md", imp["spec"]),
+                           ("pacote.md", pacote.normalizar(texto)),
+                           ("revisao-spec.md", "VEREDITO: APROVADO\n\nA revisão por IA não rodou: a SPEC veio de um pacote conferido por código "
+                            f"({r.hash}).\n")):
+        with open(os.path.join(d, nome), "w", encoding="utf-8") as f:
+            f.write(conteudo)
+    if imp["design"]:
+        with open(os.path.join(d, "design.md"), "w", encoding="utf-8") as f:
+            f.write(imp["design"] if imp["design"].endswith("\n") else imp["design"] + "\n")
+    reg = core.Registro(d)
+    reg.anexar("TAREFA_CRIADA", {"issue": int(args.tarefa), "versao": core.VERSAO, "config_sha256": core.sha256(core.canonico(cfg)),
+                                  "pacote_hash": r.hash, "pacote_kit": imp["pacote"].campos.get("kit")})
+    entregas = [("SPECIFIER", "spec"), ("REVIEWER", "spec")] + ([("ARCHITECT", "design")] if imp["design"] else [])
+    for papel, alvo in entregas:
+        dados = core.checar_entrega(args.repo, d, papel, alvo, cfg)
+        dados.update({"papel": papel, "alvo": alvo, "arquivos_alterados": [], "fornecedor": "pacote", "modelo": r.hash,
+                      "tentativa": 1, "origem": "pacote"})
+        reg.anexar("ENTREGA_ACEITA", dados)
+    print(f"tarefa {args.tarefa} criada em {_tarefa(args)[0]} a partir do pacote {r.hash} (sem chamada de IA para SPEC e DESIGN)")
+
+
 def cmd_iniciar(args):
     cfg = core.carregar_config(args.repo)
     rel, d = _tarefa(args)
@@ -98,6 +135,10 @@ def cmd_iniciar(args):
         print(f"tarefa {args.tarefa} já iniciada"); return
     os.makedirs(d, exist_ok=True)
     pedido = core.ler(args.pedido_arquivo)
+    texto_pacote = pacote.extrair_do_pedido(pedido)
+    if texto_pacote is not None:
+        _iniciar_do_pacote(args, cfg, d, texto_pacote)
+        return
     with open(os.path.join(d, "pedido.md"), "w", encoding="utf-8") as f:
         texto = pedido.strip()
         if len(texto) > core.MAX_PEDIDO:
