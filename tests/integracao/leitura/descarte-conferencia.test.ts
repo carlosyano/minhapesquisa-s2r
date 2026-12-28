@@ -38,6 +38,11 @@ function conteudoTresPaginas(): Conteudo {
   const q = (p: Omit<Pergunta, 'ordem'>): Pergunta => ({ ...p, ordem: ++ordem }) as Pergunta;
   return {
     perguntas: [
+      // Papel antigo: os quatro campos da RN-050 que o original não tem ficam marcados `nao_consta` (DEC-179, DEC-190).
+      q({ codigo: 'DATA_NASCIMENTO', tipo: 'data', enunciado: 'Data de nascimento', pagina: 1, campo_respondente: 'data_nascimento', nao_consta: true }),
+      q({ codigo: 'CPF', tipo: 'cpf', enunciado: 'CPF', pagina: 1, campo_respondente: 'cpf', nao_consta: true }),
+      q({ codigo: 'DATA_APLICACAO', tipo: 'data', enunciado: 'Data da aplicação', pagina: 1, campo_aplicacao: 'data_aplicacao', nao_consta: true }),
+      q({ codigo: 'LOCAL_APLICACAO', tipo: 'texto_curto', enunciado: 'Local da aplicação', pagina: 1, campo_aplicacao: 'local_aplicacao', nao_consta: true }),
       q({ codigo: 'NOME', tipo: 'texto_curto', enunciado: 'Nome completo', pagina: 1, campo_respondente: 'nome' }),
       q({ codigo: 'PRESSAO', tipo: 'sim_nao', enunciado: 'Tem pressão alta?', pagina: 1, sensibilidade: 'saude' }),
       q({
