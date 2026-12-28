@@ -263,4 +263,4 @@ def test_recorte_traz_o_item_completo_sem_numero_de_linha_e_a_tabela_de_formatos
     assert "## Formato dos itens normativos" in txt and "`NCA`" in txt
     assert "### CA-010: item completo em docs/spec/REQ.md (linhas 3 a 8)" in txt
     assert "CA-010 — Com tabela\nDado a\n\n| E | R |\n|---|---|\n| 1 | ok |" in txt         # texto exato, com a tabela
-    assert "CA-011" not in txt.split("item completo")[1].split("```")[1]
+    assert "CA-011" not in txt.split("### CA-010: item completo")[1].split("```")[1]
