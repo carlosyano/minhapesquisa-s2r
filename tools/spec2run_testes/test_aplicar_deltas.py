@@ -264,3 +264,17 @@ def test_recorte_traz_o_item_completo_sem_numero_de_linha_e_a_tabela_de_formatos
     assert "### CA-010: item completo em docs/spec/REQ.md (linhas 3 a 8)" in txt
     assert "CA-010 — Com tabela\nDado a\n\n| E | R |\n|---|---|\n| 1 | ok |" in txt         # texto exato, com a tabela
     assert "CA-011" not in txt.split("### CA-010: item completo")[1].split("```")[1]
+
+
+def test_conferir_recusa_provisorio_de_tipo_que_o_repositorio_nao_usa(tmp_path):
+    from test_pacote_repositorio import cab, design_novo, SPEC_NOVA, pacote, REQ, PLANO
+    for rel, txt in (("docs/spec/REQ.md", REQ.replace("REQ-050", "RF-050")), ("docs/architecture/PLANO.md", PLANO), ("src/tela_soma.py", "x = 1\n")):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(txt, encoding="utf-8")
+    cfg = {**CFG_REPO, "ids": {**CFG_REPO["ids"], "requisito": ["REQ", "RF"]}}
+    b = pk.base_do_repositorio(str(tmp_path), cfg)
+    c = {"Base": "; ".join(f"{i['arquivo']}={i['versao']}" for i in b["itens"]), "Base-hash": b["hash"]}
+    t = pacote(spec=SPEC_NOVA, design=design_novo(str(tmp_path)), normativa="\n".join(f"- ADDED {i} texto do item {i}" for i in ITENS_NOVOS), cab=c)
+    r = pk.conferir(t, str(tmp_path), cfg)
+    assert any("ADDED NREQ-001 viraria REQ-nnn" in e and "NRF" in e for e in r.erros), r.erros

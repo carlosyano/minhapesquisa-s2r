@@ -576,10 +576,33 @@ def conferir(texto: str, repo: str, cfg: dict) -> Resultado:
                 r.erros.append(f"normativa: {op} {i}, mas {i} não existe nos arquivos normativos")
             if op == "ADDED" and existe and not _e_provisorio(i, ids):
                 r.erros.append(f"normativa: ADDED {i}, mas {i} já existe nos arquivos normativos")
+        _conferir_tipo_do_provisorio(deltas, fonte, ids, r)
         _conferir_aplicacao(deltas, repo, cfg, ids, r)
     _conferir_arquivos(p, repo, cfg, r)
     _kit_atual(p, repo, r.erros)
     return r
+
+
+def _conferir_tipo_do_provisorio(deltas: list, fonte: str, ids: dict, r: Resultado) -> None:
+    """O ID definitivo mantém o tipo do provisório (NREQ-001 só vira REQ-nnn; a regra do robô recusa o resto). Se o repositório
+    não usa aquele tipo mas usa outro do mesmo grupo (RF em vez de REQ), o pacote tem de usar o prefixo do tipo em uso."""
+    novo = ids.get("prefixo_novo") or ""
+    if not novo:
+        return
+    for op, i, _ in deltas:
+        if op != "ADDED" or not i.startswith(novo):
+            continue
+        tipo = i[len(novo):].rsplit("-", 1)[0]
+        for k in ("requisito", "criterio", "erro", "regra"):
+            grupo = ids.get(k) or []
+            def define(t):       # o tipo é "usado" quando há item que o DEFINE (linha que começa por ele), não só menção
+                return re.search(rf"(?m)^[\s*|#>-]*{re.escape(t)}-\d{{3,}}\b", fonte)
+            if tipo in grupo and not define(tipo):
+                usados = [t for t in grupo if t != tipo and define(t)]
+                if usados:
+                    r.erros.append(f"normativa: ADDED {i} viraria {tipo}-nnn, mas este repositório usa {', '.join(usados)} para esse tipo de item. "
+                                   f"Use o prefixo provisório {novo}{usados[0]} (ex.: {novo}{usados[0]}-001) no pacote inteiro, não só no delta")
+                break
 
 
 def _conferir_aplicacao(deltas: list, repo: str, cfg: dict, ids: dict, r: Resultado) -> None:
