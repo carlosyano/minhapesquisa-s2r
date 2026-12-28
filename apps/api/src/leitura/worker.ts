@@ -352,8 +352,15 @@ export class WorkerLeitura {
           aviso: 'ERR-049',
           detalhesAuditoria: { folha: recusa.folha, pagina_vista: recusa.paginaVista, motivo: recusa.motivo },
         });
-        for (const chave of chaves) await this.n.config.armazenamento.apagar(chave);
-        this.n.log(`descarte_conferencia aplicacao=${a.id} folha=${recusa.folha} pagina_vista=${recusa.paginaVista ?? 'null'} motivo=${recusa.motivo} resultado=ok`);
+        try {
+          for (const chave of chaves) await this.n.config.armazenamento.apagar(chave);
+        } catch (e) {
+          this.n.log(
+            `discard_cleanup_failed aplicacao=${a.id} folha=${recusa.folha} pagina_vista=${recusa.paginaVista ?? 'null'} motivo=${recusa.motivo} erro=${e instanceof Error ? e.name : 'erro'}`,
+          );
+          throw e;
+        }
+        this.n.log(`discarded_by_page_check aplicacao=${a.id} folha=${recusa.folha} pagina_vista=${recusa.paginaVista ?? 'null'} motivo=${recusa.motivo}`);
         return false;
       }
       await tx.execute(sql`UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = 'ERR-004', versao = versao + 1 WHERE id = ${a.id}`);
