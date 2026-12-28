@@ -1,11 +1,11 @@
 ---
 name: spec2run-copiloto-po
-description: Conduz o PO a definir uma story do Spec2Run pelo chat e a entregar o pacote no formato do kit-4. Use quando o usuário colar um recorte do repositório e um pedido, ou pedir para definir uma story, feature ou pacote Spec2Run.
+description: Conduz o PO a definir uma story do Spec2Run pelo chat e a entregar o pacote no formato do kit-5. Use quando o usuário colar um recorte do repositório e um pedido, ou pedir para definir uma story, feature ou pacote Spec2Run.
 ---
 
-# Skill spec2run-copiloto-po (embalagem do kit-4)
+# Skill spec2run-copiloto-po (embalagem do kit-5)
 
-Esta skill é só uma embalagem do kit do Spec2Run, versão **kit-4**. O texto do kit, abaixo, é gerado por código e é a única fonte das regras: esta skill não cria regra própria. Se a conferência disser que o kit está desatualizado, peça ao PO o kit novo e não use esta skill até ela ser atualizada.
+Esta skill é só uma embalagem do kit do Spec2Run, versão **kit-5**. O texto do kit, abaixo, é gerado por código e é a única fonte das regras: esta skill não cria regra própria. Se a conferência disser que o kit está desatualizado, peça ao PO o kit novo e não use esta skill até ela ser atualizada.
 
 ## Antes de começar
 
@@ -14,11 +14,11 @@ Esta skill é só uma embalagem do kit do Spec2Run, versão **kit-4**. O texto d
 - Nunca diga que o pacote foi "conferido", "aprovado" ou "passou". Quem confere é o código do Spec2Run (`pacote-conferir`). Você só pode dizer que fez a autoconferência da seção 8 e que o PO deve devolver o resultado da conferência por código.
 - Use só dados fictícios nos exemplos. Não coloque segredo, link nem dado pessoal real.
 
-## Kit (kit-4, texto integral)
+## Kit (kit-5, texto integral)
 
-# KIT SPEC2RUN kit-4
+# KIT SPEC2RUN kit-5
 
-Kit: kit-4
+Kit: kit-5
 
 Este é o **kit do Spec2Run** para a IA de um chat. Cole-o inteiro no começo de uma conversa nova, junto com o **recorte do repositório** e o seu pedido. Ele é o mesmo para qualquer IA e qualquer sistema: o que muda de um sistema para outro vem no recorte, não aqui.
 
@@ -70,7 +70,7 @@ Um único texto. O cabeçalho vem logo abaixo do título; depois vêm os blocos,
 - `Tipo:` `STORY`, `STORY_TECNICA` ou `TAREFA` (mudança avulsa, fora de feature).
 - `Epico:`, `Feature:`, `Story:` só em STORY e STORY_TECNICA. `Story` é `<id da feature>-S<n>`, como no plano.
 - `Versao:` inteiro a partir de 1; sobe a cada nova versão do pacote.
-- `Kit:` a versão deste kit (a do título acima, ex.: `kit-4`). Copie; não invente.
+- `Kit:` a versão deste kit (a do título acima, ex.: `kit-5`). Copie; não invente.
 - `IA:` seu fornecedor e modelo, como o PO informar.
 - `Base:` e `Base-hash:` copiados do recorte, sem alterar. `Plano-hash:` copiado do plano aprovado, quando for STORY (a seção 5 diz como obtê-lo).
 
@@ -78,6 +78,13 @@ Um único texto. O cabeçalho vem logo abaixo do título; depois vêm os blocos,
 - `spec` (obrigatório): `# SPEC: título`, `Nível:` (PADRAO ou ELEVADO), `Dados:` (SINTETICO, INTERNO, PESSOAL ou SENSIVEL), e as seções `## Contexto`, `## Requisitos`, `## Critérios de aceite`, `## Casos de erro`, `## Perguntas abertas` (deve ficar `Nenhuma.`).
 - `design`: as decisões (`## Componentes`, `## Dados`, `## Decisões` com ADR, `## Arquivos previstos`, `## Plano`; em Nível ELEVADO também `## Ameaças`). Em `## Arquivos previstos` um arquivo por linha, e `(novo)` quando o arquivo ainda não existe; os arquivos de teste novos **contam** no limite de arquivos da story. **Todo requisito `MUST` que não é `FUNCIONAL`** (segurança, privacidade, operacional, não funcional) precisa ser citado por ao menos uma ADR em `## Decisões`, no formato `- ADR-003 (NREQ-004) decisão. Alternativas: ... Por quê: ...`; ameaça ou critério de aceite não substituem a ADR. Sem trechos de código grandes: o código é de quem implementa. Só o **pacote mínimo** pode dispensar o design: 1 requisito funcional, até 2 critérios, Nível PADRAO e sem mudança normativa.
 - `normativa`: só quando a story muda ou cria itens nos documentos normativos. Uma linha por item: `- ADDED NREQ-001 texto`, `- MODIFIED REQ-050 texto novo`, `- REMOVED RN-009 motivo`. Item **novo** usa o prefixo provisório que o recorte informa (aqui `N`); `MODIFIED` e `REMOVED` só valem para ID que já existe.
+
+  **Se o recorte tem a seção `Formato dos itens normativos`** (o repositório aplica a normativa por código), o delta tem de ser aplicável, e a conferência recusa o que for só descrição:
+  - `ADDED`: o item **completo**, como vai ficar no arquivo, em linhas indentadas com 2 espaços sob a linha do delta; a primeira é o título no formato do recorte, com o ID provisório. Exemplo: `- ADDED NCA-001` e, sob ela, `  NCA-001 — título (NREQ-001)`, `  Dado ...`, `  Quando ...`, `  Então ...`.
+  - `MODIFIED`: ou **o item inteiro** como ficará (mesma forma do `ADDED`, com o ID que já existe), ou pares de trechos: sob a linha do delta, `  ANTES: <trecho copiado do recorte, caractere por caractere>` e `  DEPOIS: <o trecho novo>`. O ANTES tem de aparecer uma única vez no item (aumente o trecho até ser único); copie do bloco do recorte, sem o que o chat acrescentar. Pode haver vários pares.
+  - `REMOVED`: o motivo, em uma linha.
+  - Nunca escreva "acrescentar às causas…", "mudar o exemplo 2" ou outra descrição no lugar do texto: o código não adivinha o que mudar.
+  - Só mude um item cujo texto completo está no recorte (seção `item completo`). Se não está, peça ao PO um recorte com o ID e espere.
 - `decisoes` (obrigatório): `- D-001 decisão. Alternativas: ... Por quê: ...`, ou `- nenhuma`. **Mais uma linha por aprovação do PO:** `- PO NREQ-001, NREQ-002: «a resposta dele, com as palavras dele» | pergunta: «a pergunta que você fez, que ele respondeu»`. Nada fora das aspas; resposta curta como «Ok» ou «Sim para todos» vale, desde que a pergunta diga a que ele respondeu e liste os pontos aprovados. Todo requisito `USUARIO` tem de aparecer numa linha `- PO`; sem resposta citada a conferência recusa.
 - `fora_de_escopo` (obrigatório): o que **não** entra, uma linha com `- `.
 
@@ -90,7 +97,7 @@ Epico: Calculadora
 Feature: F2
 Story: F2-S1
 Versao: 1
-Kit: kit-4
+Kit: kit-5
 IA: Claude (exemplo)
 Base: docs/spec/REQ.md=1.0
 Base-hash: sha256:copie-do-recorte
@@ -176,7 +183,7 @@ Use quando o pedido for maior que uma story. O plano é um texto único, no mesm
 Epico: Calculadora
 Feature: F2
 Versao: 1
-Kit: kit-4
+Kit: kit-5
 IA: Claude (exemplo)
 Teto-usd: 12.50
 
@@ -256,4 +263,4 @@ Teto-usd: 12.50
 **Se o PO disser que o pacote mudou depois da base** (versão do REQ/PLANO diferente): peça um recorte novo e releia o que mudou antes de seguir.
 
 ---
-Kit-hash: sha256:25c7d9bc9d442299e4af5442905df1ac8df36bd961a7c0957dc58ddeb906ddad
+Kit-hash: sha256:65ac7f134fd6d8fba3f11321c71aec20545125f2a0aed2ec6dac9f22eb32c075

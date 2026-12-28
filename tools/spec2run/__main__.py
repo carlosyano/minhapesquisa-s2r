@@ -18,7 +18,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-from . import core, pacote, previa_local, riscos
+from . import aplicar, core, pacote, previa_local, riscos
 from .core import ErroFL
 
 RAIZ_TAREFAS = ".spec2run/tarefas"
@@ -957,6 +957,25 @@ def cmd_pacote_conferir(args):
         sys.exit(1)
 
 
+def cmd_pacote_aplicar(args):
+    """3.0-b (B4, rascunho): aplica por código os deltas do pacote em CÓPIAS dos arquivos normativos, em --saida-dir, com um
+    relatório do que o código não alcança. Nunca grava no repositório. Código de saída 0 = tudo aplicado; 1 = sobrou delta sem aplicar."""
+    cfg = core.carregar_config(args.repo)
+    r = aplicar.aplicar_do_pacote(core.ler(args.arquivo), args.repo, cfg)
+    os.makedirs(args.saida_dir, exist_ok=True)
+    for arq, txt in r["depois"].items():
+        d = os.path.join(args.saida_dir, arq)
+        os.makedirs(os.path.dirname(d), exist_ok=True)
+        with open(d, "w", encoding="utf-8") as f:
+            f.write(txt)
+    md = aplicar.relatorio_md(r["relatorio"], r["mapa"])
+    with open(os.path.join(args.saida_dir, "RELATORIO.md"), "w", encoding="utf-8") as f:
+        f.write(md)
+    print(md)
+    if any(x["status"] != "APLICADO" for x in r["relatorio"]):
+        sys.exit(1)
+
+
 def cmd_pacote_contexto(args):
     """3.0-a (DL-114, rascunho): recorte do repositório para o chat (base, IDs livres, trechos dos IDs citados, arquivos
     pedidos). Só lê. Com --saida e recorte maior que um comentário, grava <saida>-1.md, <saida>-2.md..."""
@@ -1075,6 +1094,9 @@ def main(argv=None):
     p.add_argument("--arquivo", required=True)
     p.add_argument("--saida")
     p.add_argument("--so-forma", action="store_true", help="não lê o repositório (só a forma do pacote)")
+    p = novo("pacote-aplicar", cmd_pacote_aplicar, tarefa=False)
+    p.add_argument("--arquivo", required=True)
+    p.add_argument("--saida-dir", required=True)
     p = novo("pacote-contexto", cmd_pacote_contexto, tarefa=False)
     p.add_argument("--pedido")
     p.add_argument("--pedido-arquivo")
