@@ -278,3 +278,10 @@ def test_conferir_recusa_provisorio_de_tipo_que_o_repositorio_nao_usa(tmp_path):
     t = pacote(spec=SPEC_NOVA, design=design_novo(str(tmp_path)), normativa="\n".join(f"- ADDED {i} texto do item {i}" for i in ITENS_NOVOS), cab=c)
     r = pk.conferir(t, str(tmp_path), cfg)
     assert any("ADDED NREQ-001 viraria REQ-nnn" in e and "NRF" in e for e in r.erros), r.erros
+
+
+def test_added_entra_depois_do_item_de_maior_numero_e_nao_do_ultimo_do_arquivo():
+    req = "CA-005 — Cinco\nDado a\n\nCA-006 — Seis\nDado b\n\nTexto\n\nCA-001 — Um, mais abaixo no arquivo\nDado c\n"
+    novo, rel, mapa = ap([("ADDED", "NCA-001", "NCA-001 — Novo\nDado d")], req)
+    assert mapa == {"NCA-001": "CA-007"}
+    assert novo.index("CA-007 — Novo") == novo.index("CA-006 — Seis\nDado b\n") + len("CA-006 — Seis\nDado b\n\n")

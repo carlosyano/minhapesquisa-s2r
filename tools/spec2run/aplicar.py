@@ -279,7 +279,8 @@ def aplicar(textos: dict, deltas: list, cfg: dict) -> tuple[dict, list, dict]:
             if not ult:
                 nao(op, i, f"não há nenhum item {pref}- no arquivo para servir de ponto de inserção", arq)
                 continue
-            fim = _blocos(linhas, loc, _id_da_linha(linhas[ult[-1]], pref))[-1][1]
+            maior = max(ult, key=lambda n: int(_id_da_linha(linhas[n], pref).rsplit("-", 1)[1]))   # depois do item de MAIOR número, não do último do arquivo
+            fim = _blocos(linhas, loc, _id_da_linha(linhas[maior], pref))[-1][1]
             corpo = dado.split("\n")
             linhas[fim:fim] = corpo if loc.get("fim") == "linha" else [""] + corpo
             ok(op, i, arq, fim + 1, f"entrou como {alvo}")
