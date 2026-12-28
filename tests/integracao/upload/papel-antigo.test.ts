@@ -432,26 +432,20 @@ describe('CA-057 — perguntas que não constam no papel antigo e padrão de dat
     expect(await padrao()).toEqual({ data: '2024-06-03', local: 'Centro Dia' });
   });
 
-  // @trace CA-057, DEC-185, DEC-186, DEC-192, DEC-221, V-11
-  it('exemplo 10: versão oficial por engano, folhas que a identificação não reconhece; data e local continuam gravados; o identifyApplication com a versão de outro formulário é recusado (DEC-221); com a do formulário escolhido, data e local são apagados', async () => {
-    const r = await enviarAntigo(dig, proj, await folhasAntigas(2), { versaoId: saudeGeral.versaoId, data: '2024-06-07', local: 'Centro Dia' });
-    const id = await aceito(r, 'em_leitura');
+  // @trace CA-057, DEC-185, DEC-186, DEC-192, V-11
+  it('exemplo 10: sem versão, 2 folhas sem QR, com 2024-06-07 (identificacao_pendente, ERR-004); o padrão muda no envio; data e local continuam gravados na pendência; depois do identifyApplication, os itens recebem 2024-06-07', async () => {
+    const r = await enviarAntigo(dig, proj, await folhasAntigas(2), { data: '2024-06-07', local: 'Centro Dia', formularioId: cond.formId });
+    const id = await aceito(r, 'identificacao_pendente', 'ERR-004');
     expect(await padrao()).toEqual({ data: '2024-06-07', local: 'Centro Dia' });
     expect(await h.inspect.aplicacao(id)).toMatchObject({ data_aplicacao: '2024-06-07', local_aplicacao: 'Centro Dia' });
 
-    const [f1, f2] = imagens(r);
-    await localizarELer(h, id, { [f1]: { pagina: null }, [f2]: { pagina: null } });
-    expect((await consultar(dig, id)).corpo).toMatchObject({ estado: 'identificacao_pendente', aviso: 'ERR-004' });
-    expect(await h.inspect.aplicacao(id)).toMatchObject({ data_aplicacao: '2024-06-07', local_aplicacao: 'Centro Dia' });
-
-    // O papel antigo é de outro formulário: a versão errada não se corrige trocando de formulário.
-    esperarErro(await identificar(dig, id, cond.versaoId, emSequencia([f1, f2])), 'ERR-039');
-    expect(await h.inspect.aplicacao(id)).toMatchObject({ estado: 'identificacao_pendente', data_aplicacao: '2024-06-07', local_aplicacao: 'Centro Dia' });
-
-    const ok = await identificar(dig, id, saudeGeral.versaoId, emSequencia([f1, f2]));
+    const ok = await identificar(dig, id, cond.versaoId, emSequencia(imagens(r)));
     expect(ok.status, ok.texto).toBe(200);
-    await localizarELer(h, id, {}, {});
-    expect(await h.inspect.aplicacao(id)).toMatchObject({ data_aplicacao: null, local_aplicacao: null });
+    expect(ok.corpo.estado).toBe('em_leitura');
+    await localizarELer(h, id, {}, leiturasAntigas());
+    const lista = await itens(id);
+    esperarItem(lista, 'DATA_APLICACAO', 'corrigido', '2024-06-07');
+    esperarItem(lista, 'LOCAL_APLICACAO', 'corrigido', 'Centro Dia');
     expect(await padrao()).toEqual({ data: '2024-06-07', local: 'Centro Dia' });
   });
 
@@ -484,25 +478,14 @@ describe('CA-057 — perguntas que não constam no papel antigo e padrão de dat
     await lidas(id, ['LOCAL_APLICACAO']);
   });
 
-  // @trace CA-057, DEC-186, DEC-192, DEC-221
-  it('exemplo 13: papel antigo com 2024-07-05; uma folha não reconhecida; nada aplicado na pendência; identifyApplication com a versão oficial de outro formulário → ERR-039, sem mudar nada; com a do papel antigo, data e local são aplicados', async () => {
+  // @trace CA-057, DEC-178, DEC-192, DEC-251, DEC-253, RF-025
+  it('exemplo 13: papel antigo com 2024-07-05; uma folha não reconhecida (confiança 0,40) → a aplicação é descartada (ERR-049, RF-025); o padrão continua 2024-07-05 e "Centro Dia" (DEC-253)', async () => {
     const r = await enviarAntigo(dig, proj, await folhasAntigas(2), { versaoId: cond.versaoId, data: '2024-07-05', local: 'Centro Dia' });
     const id = await aceito(r, 'em_leitura');
     expect(await padrao()).toEqual({ data: '2024-07-05', local: 'Centro Dia' });
-    const [f1, f2] = imagens(r);
-    await localizarELer(h, id, { [f2]: { pagina: null } });
-    expect((await consultar(dig, id)).corpo.estado).toBe('identificacao_pendente');
-    const gravada = await h.inspect.aplicacao(id);
-    for (const codigo of ['DATA_APLICACAO', 'LOCAL_APLICACAO']) {
-      expect(gravada.itens.find((i) => i.pergunta_codigo === codigo)?.valor_final ?? null, codigo).toBeNull();
-    }
-
-    esperarErro(await identificar(dig, id, saudeGeral.versaoId, emSequencia([f1, f2])), 'ERR-039');
-    expect(await h.inspect.aplicacao(id)).toMatchObject({ estado: 'identificacao_pendente' });
-
-    const ok = await identificar(dig, id, cond.versaoId, emSequencia([f1, f2]));
-    expect(ok.status, ok.texto).toBe(200);
-    await localizarELer(h, id, {}, leiturasAntigas());
+    const [, f2] = imagens(r);
+    await localizarELer(h, id, { [f2]: { pagina: 2, confianca: 0.4 } });
+    expect((await consultar(dig, id)).corpo).toMatchObject({ estado: 'descartada', aviso: 'ERR-049' });
     expect(await padrao()).toEqual({ data: '2024-07-05', local: 'Centro Dia' });
   });
 });

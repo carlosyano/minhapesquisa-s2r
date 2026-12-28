@@ -184,12 +184,14 @@ enunciado na fronteira da largura, que só cabe numa linha sem o número de orde
 | `integracao/formularios/importacao.test.ts` | RF-011, CA-045, CA-046, CA-047 (exemplos 1 a 8), RN-049, RN-058, FL-004, DEC-136, DEC-143, DEC-144, DEC-149, T-02; ajustado no IMP-014 (CA-045 exemplo 3: Q3_VOCE_FUMA) |
 | `integracao/formularios/numeracao-original.test.ts` | RF-019, CA-089, CA-090, RN-058, RN-028, DEC-143, DEC-246, migração 0013 |
 | `unit/numeracao-importacao.test.ts` | RF-019, RN-058 (itens 1 a 3), CA-089, RN-049, DEC-246 (codigoPergunta, temNumeracao, montarVersao e montarVersaoAntiga) |
+| `unit/conferir-paginas.test.ts` | RN-052 (item 3), RN-062, RF-024 a RF-026, DEC-171, DEC-188 (`conferirPaginas`: primeira folha com erro, motivo e página vista) |
 | `unit/layout-sem-ordem.test.ts` | RF-019, RN-058 (item 4), CA-090, DEC-143 (bloco, posicionar e naoCabem com semOrdem) |
 | `integracao/formularios/campos-padrao.test.ts` | CA-048 (exemplos 1 a 9), RN-050, DEC-143, DEC-145, DEC-146, DEC-147 |
 | `integracao/projetos/ciclo-coleta.test.ts` | CA-049, DEC-137, RN-027, RN-028 |
 | `integracao/exportacao/formato-longo.test.ts` | RF-012, CA-050, CA-051 (exemplos 1 a 8), CA-021, RN-051, DEC-153 a DEC-160, DEC-162 a DEC-166; colunas da DEC-201 |
 | `integracao/upload/papel-antigo.test.ts` | RF-013, CA-052 (exemplos 1 a 11), CA-057 (exemplos 1 a 13), FL-001 (tabela de criação), DEC-169, DEC-175, DEC-179, DEC-180, DEC-182, DEC-184 a DEC-187, DEC-192 |
 | `integracao/leitura/localizacao.test.ts` | RF-013, CA-053 (exemplos 1 a 9), CA-055 (exemplos 1 a 4), RN-052, DEC-171, DEC-174, DEC-177, DEC-178, DEC-188, RN-036, RN-037, RN-039, RN-045 |
+| `integracao/leitura/descarte-conferencia.test.ts` | CA-107 a CA-123, RF-024 a RF-034, RN-062, DEC-251, DEC-252 (descarte pela conferência das folhas) |
 | `integracao/revisao/papel-antigo.test.ts` | RF-013, CA-054 (exemplos 1 a 13), CA-044 (exemplos 2 e 3), DEC-172, DEC-176, DEC-183, FL-001 (precedência 1a e 3a) |
 | `integracao/formularios/papel-antigo.test.ts` | RF-013, CA-058 (exemplos 1 a 10), ENT-006, DEC-175, DEC-179, DEC-181, DEC-189, DEC-190 |
 | `integracao/revisao/complemento.test.ts` | RF-014, CA-059 (exemplos 1 a 11 e 13), FL-002 (pré-regra 1b), FL-001, RN-047, RN-049, RN-051, DEC-197, DEC-199 a DEC-205, DEC-209, DEC-212, ERR-001, ERR-018, ERR-022 |

@@ -5,10 +5,13 @@
 import { parametro, projetoNoEscopo } from '../escopo.js';
 import { naoEncontrado } from '../infra/erros.js';
 import { linha, linhas, sql, type Executor } from '../infra/banco.js';
+import { chaveRecorte } from '../infra/armazenamento.js';
+import { DIA, somar } from '../infra/relogio.js';
 import { ehUuid, type Nucleo } from '../nucleo.js';
 import { cpfValido, mascararCpf } from '../regras/cpf.js';
 import { normalizarNome } from '../regras/papel-antigo.js';
 import { decisaoSalto, estadoAposLeitura, estadoComplemento, opcaoMarcada, type DecisaoSalto, type EstadoItem, type SaltoItem, type TipoPergunta } from '../regras/leitura.js';
+import { anonimizarSemAplicacao } from '../revisao/respondentes.js';
 
 export const ESTADOS_REVISAO = new Set(['em_revisao', 'aguardando_cpf', 'sem_assinatura']);
 export const ESTADOS_EDICAO = new Set(['em_revisao', 'aguardando_cpf']);
@@ -382,6 +385,7 @@ export interface LinhaAplicacao {
   formulario_id: string | null;
   estado: string;
   aviso: string | null;
+  motivo_descarte: string | null;
   assinatura: string;
   versao: number;
   respondente_id: string | null;
@@ -395,7 +399,7 @@ export interface LinhaAplicacao {
 }
 
 export const COLUNAS_APLICACAO = sql.raw(
-  `id, tenant_id, projeto_id, versao_id, formulario_id, estado, aviso, assinatura, versao, respondente_id, respondente_anterior_id,
+  `id, tenant_id, projeto_id, versao_id, formulario_id, estado, aviso, motivo_descarte, assinatura, versao, respondente_id, respondente_anterior_id,
    manter_cadastro, cadastro_versao, cpf_exibido_em, criada_em, origem_qr, paginas_informadas`,
 );
 
@@ -496,6 +500,63 @@ export async function candidatosNome(tx: Executor, a: LinhaAplicacao, itens: Ite
   return rs.filter((r) => normalizarNome(r.nome) === alvo).map((r) => ({ respondente_id: r.id, nome: r.nome, data_nascimento: r.data_nascimento }));
 }
 
+const VALIDADE_LISTA_DESCARTE = 180 * DIA;
+
+export interface AtorDescarte {
+  tenantId: string;
+  usuarioId: string | null;
+  ip: string | null;
+}
+
+export interface OpcoesDescarte {
+  motivo: string;
+  aviso?: string | null;
+  detalhesAuditoria?: Record<string, unknown>;
+}
+
+export async function descartarAplicacao(
+  n: Nucleo,
+  tx: Executor,
+  ator: AtorDescarte,
+  aplicacaoId: string,
+  opcoes: OpcoesDescarte,
+): Promise<string[]> {
+  const agora = n.agora();
+  const a = await linha<{ estado: string; respondente_anterior_id: string | null }>(
+    tx,
+    sql`SELECT estado, respondente_anterior_id FROM aplicacao WHERE id = ${aplicacaoId} FOR UPDATE`,
+  );
+  if (!a) throw new Error('aplicação não encontrada no descarte');
+  const paginas = await linhas<{ chave_storage: string }>(
+    tx,
+    sql`SELECT chave_storage FROM pagina_aplicacao
+         WHERE aplicacao_id = ${aplicacaoId} AND expurgada_em IS NULL ORDER BY ordem_envio, id`,
+  );
+  await tx.execute(sql`
+    UPDATE pagina_aplicacao SET expurgada_em = ${agora}, nome_arquivo = NULL
+     WHERE aplicacao_id = ${aplicacaoId} AND expurgada_em IS NULL`);
+  const itens = await linhas<{ id: string }>(
+    tx,
+    sql`UPDATE item_resposta SET valor_ia = NULL, valor_final = NULL, confianca = NULL WHERE aplicacao_id = ${aplicacaoId} RETURNING id`,
+  );
+  await tx.execute(sql`UPDATE tarefa_leitura SET situacao = 'cancelada' WHERE aplicacao_id = ${aplicacaoId} AND situacao = 'pendente'`);
+  await tx.execute(sql`
+    UPDATE aplicacao SET estado = 'descartada', aviso = ${opcoes.aviso ?? null}, motivo_descarte = ${n.cifrar(opcoes.motivo)},
+                         local_aplicacao = NULL, data_aplicacao = NULL, cpf_hash = NULL, manter_cadastro = NULL,
+                         respondente_anterior_id = NULL, cpf_exibido_em = NULL, versao = versao + 1
+     WHERE id = ${aplicacaoId}`);
+  if (a.respondente_anterior_id) await anonimizarSemAplicacao(n, tx, ator, a.respondente_anterior_id, aplicacaoId);
+  await tx.execute(sql`
+    INSERT INTO lista_eliminacoes (id, tenant_id, motivo, aplicacao_id, eliminado_em, valido_ate)
+    VALUES (${n.id()}, ${ator.tenantId}, 'descarte_aplicacao', ${aplicacaoId}, ${agora}, ${somar(agora, VALIDADE_LISTA_DESCARTE)})`);
+  await n.auditar(tx, ator, 'DESCARTAR_APLICACAO', 'Aplicacao', aplicacaoId, {
+    estado_anterior: a.estado,
+    imagens: paginas.length,
+    ...(opcoes.detalhesAuditoria ?? {}),
+  });
+  return [...paginas.map((p) => p.chave_storage), ...itens.map((i) => chaveRecorte(ator.tenantId, aplicacaoId, i.id))];
+}
+
 /** Corpo `Application` do contrato. CPF mascarado fora da revisão aberta (RN-013, DEC-126). */
 export async function corpoAplicacao(n: Nucleo, tx: Executor, a: LinhaAplicacao, extra: { cadastro_existente?: Cadastro | null } = {}) {
   const paginas = await linhas<LinhaPagina>(
@@ -519,6 +580,7 @@ export async function corpoAplicacao(n: Nucleo, tx: Executor, a: LinhaAplicacao,
     estado: a.estado,
     assinatura: a.assinatura,
     aviso: a.aviso,
+    ...(a.estado === 'descartada' && a.aviso === 'ERR-049' ? { mensagem_descarte: n.decifrar(a.motivo_descarte) } : {}),
     origem_qr: a.origem_qr,
     papel_antigo: papelAntigo,
     ...(candidatos ? { candidatos_nome: candidatos } : {}),
