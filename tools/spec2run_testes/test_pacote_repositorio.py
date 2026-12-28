@@ -183,3 +183,88 @@ def test_added_provisorio_nao_colide_com_mencao_historica_no_repositorio(repo):
     assert not tem(erros(ok(repo), repo), "já existe")
     # ID DEFINITIVO que já existe continua sendo colisão
     assert tem(erros(ok(repo, normativa=NORM + "\n- ADDED CA-050 repetido"), repo), "deve usar o prefixo")
+
+
+# ---- 3.0-b: iniciar a tarefa a partir do pacote pronto (sem chamada de IA para SPEC e DESIGN)
+def _repo_do_robo(repo):
+    """Repositório de teste com o config real (que o `iniciar` valida inteiro), com IDs e normativos do repositório de teste."""
+    os.makedirs(os.path.join(repo, ".spec2run", "kit"), exist_ok=True)
+    cfg = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", ".spec2run", "config.json"), encoding="utf-8"))
+    def preencher(o):
+        if isinstance(o, dict):
+            return {k: preencher(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [preencher(v) for v in o]
+        return ("cmd {arquivos}" if "{arquivos}" in o else "x") if isinstance(o, str) and o.startswith("<VALIDAR") else o
+    cfg = preencher(cfg)
+    cfg["ids"] = CFG["ids"]; cfg["pacote"] = CFG["pacote"]; cfg["protegidos"] = CFG["protegidos"]
+    json.dump(cfg, open(os.path.join(repo, ".spec2run", "config.json"), "w", encoding="utf-8"))
+    return cfg
+
+
+def _iniciar(repo, corpo, tarefa="901"):
+    import subprocess, sys
+    arq = os.path.join(repo, "corpo.txt")
+    open(arq, "w", encoding="utf-8").write(corpo)
+    tools = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    humano = json.load(open(os.path.join(repo, ".spec2run", "config.json")))["humanos"][0]
+    env = {**os.environ, "PYTHONPATH": tools}
+    a = subprocess.run([sys.executable, "-P", "-m", "spec2run", "iniciar", "--repo", repo, "--tarefa", tarefa, "--pedido-arquivo", arq,
+                        "--autor", humano, "--rotulador", humano], env=env, capture_output=True, text=True)
+    est = subprocess.run([sys.executable, "-P", "-m", "spec2run", "estado", "--repo", repo, "--tarefa", tarefa], env=env, capture_output=True, text=True)
+    return a, (json.loads(est.stdout) if est.returncode == 0 else None)
+
+
+def _eventos(repo, tarefa="901"):
+    return [json.loads(l) for l in open(os.path.join(repo, ".spec2run", "tarefas", tarefa, "registro.jsonl"), encoding="utf-8")]
+
+
+def test_issue_com_pacote_pula_spec_e_design_e_para_no_l1(repo):
+    _repo_do_robo(repo)
+    texto = ok(repo)
+    corpo = "## Título da issue\n\n~~~\n" + texto.strip("\n") + "\n~~~\n"      # o robô escreve o título antes do corpo; o kit manda a cerca
+    a, est = _iniciar(repo, corpo)
+    assert a.returncode == 0, a.stdout + a.stderr
+    assert est["tipo"] == "HUMANO" and est["gate"] == "L1" and est["fase"] == "DESIGN"
+    ev = _eventos(repo)
+    assert [e["evento"] for e in ev] == ["TAREFA_CRIADA", "ENTREGA_ACEITA", "ENTREGA_ACEITA", "ENTREGA_ACEITA"]
+    assert [(e["dados"]["papel"], e["dados"]["alvo"]) for e in ev[1:]] == [("SPECIFIER", "spec"), ("REVIEWER", "spec"), ("ARCHITECT", "design")]
+    assert all(e["dados"]["fornecedor"] == "pacote" for e in ev[1:])               # nenhuma chamada de IA, nenhum CUSTO
+    assert ev[0]["dados"]["pacote_hash"] == pk.hash_pacote(texto)                  # mesmo hash que o PO viu no chat, com ou sem cerca
+    t = os.path.join(repo, ".spec2run", "tarefas", "901")
+    for f in ("spec.md", "design.md", "pedido.md", "revisao-spec.md", "pacote.md"):
+        assert os.path.isfile(os.path.join(t, f)), f
+    assert "ADDED NREQ-001" in open(os.path.join(t, "pedido.md"), encoding="utf-8").read()   # a normativa vai no pedido
+
+
+def test_issue_com_pacote_que_nao_passa_nao_inicia_nada(repo):
+    _repo_do_robo(repo)
+    ruim = ok(repo, normativa="- ADDED NREQ-001 só um")
+    a, est = _iniciar(repo, "## T\n\n" + ruim)
+    assert a.returncode != 0
+    assert "não passou na conferência do robô" in a.stdout + a.stderr and "é item novo na SPEC" in a.stdout + a.stderr
+    assert not os.path.exists(os.path.join(repo, ".spec2run", "tarefas", "901"))
+
+
+def test_issue_com_pacote_de_base_velha_e_recusada(repo):
+    _repo_do_robo(repo)
+    texto = ok(repo)
+    with open(os.path.join(repo, "docs", "spec", "REQ.md"), "a", encoding="utf-8") as h:
+        h.write("\n- REQ-051 [FUNCIONAL][MUST][USUARIO] outro requisito\n")      # o REQ mudou depois do recorte (mesma versão, outro hash)
+    a, _ = _iniciar(repo, "## T\n\n" + texto)
+    assert a.returncode != 0 and "gere o recorte de novo" in a.stdout + a.stderr
+
+
+def test_issue_com_pacote_de_tipo_que_nao_inicia_tarefa_e_recusada(repo):
+    _repo_do_robo(repo)
+    a, _ = _iniciar(repo, "## T\n\n" + ok(repo, cab={**cab(repo), "Tipo": "EPICO"}))
+    assert a.returncode != 0
+    assert not os.path.exists(os.path.join(repo, ".spec2run", "tarefas", "901"))
+
+
+def test_issue_sem_pacote_segue_o_caminho_de_antes(repo):
+    _repo_do_robo(repo)
+    a, est = _iniciar(repo, "## Pedido comum\n\nFazer uma coisa.\n")
+    assert a.returncode == 0, a.stdout + a.stderr
+    assert est["tipo"] == "AGENTE" and est["papel"] == "SPECIFIER" and est["fase"] == "NOVA"
+    assert [e["evento"] for e in _eventos(repo)] == ["TAREFA_CRIADA"]
