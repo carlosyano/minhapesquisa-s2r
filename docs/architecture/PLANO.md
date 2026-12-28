@@ -3,7 +3,7 @@
 # PLANO.md — MinhaPesquisa
 
 **Plano técnico e de incrementos · Fase 3 (cty-arq)**
-**Fontes normativas:** REQ v2.18 (CHG-011 propagada no IMP-005; CHG-012 aceita em 04/11/2026; CHG-013 a CHG-016 aceitas em 05/11/2026; CHG-017 aceita em 06/11/2026; CHG-018 aceita em 07/11/2026; CHG-019 proposta em 10/11/2026; CHG-020 aceita em 21/11/2026; CHG-021 aceita em 28/11/2026; CHG-022 aceita em 01/12/2026; CHG-023 aceita em 09/12/2026 e registrada como decisão técnica, sem mudança na REQ; CHG-025 aceita em 17/12/2026; CHG-026 aceita em 19/12/2026; CHG-027 aceita em 22/12/2026; CHG-028 aceita em 23/12/2026; CHG-029 aceita em 24/12/2026; CHG-030 aceita em 28/12/2026) · docs/spec/BLOCO_P.md · Kit v3
+**Fontes normativas:** REQ v2.19 (CHG-011 propagada no IMP-005; CHG-012 aceita em 04/11/2026; CHG-013 a CHG-016 aceitas em 05/11/2026; CHG-017 aceita em 06/11/2026; CHG-018 aceita em 07/11/2026; CHG-019 proposta em 10/11/2026; CHG-020 aceita em 21/11/2026; CHG-021 aceita em 28/11/2026; CHG-022 aceita em 01/12/2026; CHG-023 aceita em 09/12/2026 e registrada como decisão técnica, sem mudança na REQ; CHG-025 aceita em 17/12/2026; CHG-026 aceita em 19/12/2026; CHG-027 aceita em 22/12/2026; CHG-028 aceita em 23/12/2026; CHG-029 aceita em 24/12/2026; CHG-030 aceita em 28/12/2026) · docs/spec/BLOCO_P.md · Kit v3
 **Nível de rigor:** Completo
 **Responsável:** Carlos Yano
 **Versão do plano:** 3.30
@@ -495,10 +495,10 @@ reaplicado (DEC-145); e o `createForm` passa a recusar projeto arquivado (DEC-14
 
 Conjunto-ouro (§10.1) roda em paralelo ao IMP-003 e é pré-requisito do piloto, não do aceite do IMP-003 (o IMP-003 usa o mock).
 
-### 11.1 Cobertura dos 118 CAs da REQ v2.18
+### 11.1 Cobertura dos 118 CAs da REQ v2.19
 
 A soma dos CAs listados nos IMP-001 a IMP-018 cobre integralmente os 118 critérios
-de aceite da REQ v2.18 (CA-001 a CA-123 e CA-014b, sem os oito retirados pela CHG-011). O validador
+de aceite da REQ v2.19 (CA-001 a CA-123 e CA-014b, sem os oito retirados pela CHG-011). O validador
 confere que cada CA está no incremento do seu RF.
 
 **CA-052 a CA-055, CA-057 e CA-058** pertencem ao RF-013 (IMP-008); **CA-056** pertence ao RF-009 e ao RF-010 (IMP-004), porque o dashboard e os pedidos do titular só existem nele. Os do RF-013 valem mesmo quando exercitam o upload (RF-006, IMP-002),
@@ -592,6 +592,7 @@ validado pelo CI a cada merge.
 | CHG-028 — continuação de pergunta entre páginas na importação: o trecho que abre uma página com enunciado vazio e opções, linhas de matriz ou faixa é unido à última pergunta da página anterior (DEC-248) | mudança normativa | itens aceitos pelo PO na issue #75 com `/s2r aceitar-itens` em 23/12/2026; propagada na REQ v2.16 antes do código; RF-022, RN-060, CA-095 a CA-100, DEC-248 e IMP-016; muda a RN-049; sem operação nova no contrato |
 | CHG-029 — envio sem QR: a ordem das folhas vale como número da página, e número de folhas diferente do total da versão recusa o envio (DEC-249) | mudança normativa | pedida pelo responsável em 23/12/2026 e aceita em 24/12/2026 (REQ v2.17), propagada antes do código; a tarefa #82 do Spec2Run foi parada por falta de crédito de IA e a parte 1 foi feita fora do robô; RF-023, RN-061, CA-101 a CA-106, DEC-249, DEC-250 e IMP-017; muda a FL-001 (linha 4 e a linha 4a nova), a RN-052, o Risco 1, o ERR-004, o CA-052 (exemplo 2) e o CA-053 (exemplos 1, 7 e 9); sem operação nova no contrato. Partes 2 (descarte por divergência) e 3 (remoção do `identifyApplication`) terão CHG própria |
 | CHG-030 — descarte da importação pela conferência das folhas (DEC-251, DEC-252) | mudança normativa | definida no chat pelo responsável e aceita por ele em 28/12/2026 (REQ v2.18), propagada antes do código; a tarefa #97 do Spec2Run começou do pacote conferido por código e a propagação foi feita fora do robô para não repetir uma recusa paga; RF-024 a RF-034, RN-062, CA-107 a CA-123, ERR-049, ERR-050, DEC-251, DEC-252 e IMP-018; muda o RF-023, a FL-001 (nova linha de descarte), a RN-052 (item 3), a RN-061 (item 3), o Risco 1, o ERR-004, o CA-053 (exemplos 1a, 2 e 5) e o CA-103; a operação `getApplication` ganha o campo opcional `mensagem_descarte`, sem operação nova. A parte 3 (remoção do `identifyApplication`) terá CHG própria |
+| CHG-031 — exemplo 13 do CA-057 passa a esperar o descarte (DEC-253 da REQ) | mudança normativa | achada na tarefa #101 do Spec2Run (cancelada no GREEN) e aceita pelo responsável em 28/12/2026 (REQ v2.19); feita fora do robô; o exemplo 13 deixa de esperar `identificacao_pendente` e passa a esperar o descarte da RF-025; o padrão de data e local do projeto continua valendo depois do descarte; nenhum ID novo, sem mudança de contrato; o teste `papel-antigo.test.ts` (exemplos 10 e 13) é ajustado no PR de código |
 
 ### 12.1 Histórico da errata da matriz inline da REQ v1.2
 
@@ -798,7 +799,7 @@ Achados médios e baixos de revisões independentes aceitos para tratamento post
 
 - [x] Todo RF tem tratamento técnico identificado
 - [x] Modelo físico e contrato definidos (OpenAPI é artefato irmão deste plano)
-- [x] Estratégia de testes cobre todos os 118 CAs da REQ v2.18
+- [x] Estratégia de testes cobre todos os 118 CAs da REQ v2.19
 - [x] Dependências e GX explícitas; nenhuma suposição crítica oculta (lacunas de negócio Q-005 a Q-011 respondidas e incorporadas como DEC-054 a DEC-060)
 - [x] Validador de consistência sem achados (`tools/validar_consistencia.py`)
 - [x] Q-005 a Q-011 respondidas
