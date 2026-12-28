@@ -83,7 +83,7 @@ def test_removed_apaga_o_item_e_uma_linha_em_branco():
 
 def test_delta_descritivo_nao_e_aplicado_e_diz_por_que():
     novo, rel, _ = ap([("MODIFIED", "RF-001", "acrescentar às causas: o descarte")])
-    assert novo == REQ and rel[0]["status"] == "NAO_APLICADO" and "descritivo" in rel[0]["motivo"]
+    assert novo == REQ and rel[0]["status"] == "NAO_APLICADO" and "ANTES" in rel[0]["motivo"] and "descrição" in rel[0]["motivo"]
 
 
 def test_texto_achatado_em_uma_linha_nao_substitui_item_de_varias_linhas():
@@ -127,3 +127,140 @@ def test_no_req_real_um_item_trocado_muda_so_aquele_bloco():
     assert len(novos["docs/spec/REQ.md"].split("\n")) == len(linhas)
     dif = [(x, y) for x, y in zip(linhas, novos["docs/spec/REQ.md"].split("\n")) if x != y]
     assert len(dif) == 1 and dif[0][1].endswith("(revisado)")
+
+
+# ---- trechos ANTES/DEPOIS, tipos de ID só do config (fluxo, risco) e item que vai até o próximo título
+REQ2 = """# REQ
+
+**FL-001 — Fluxo**
+
+Texto do fluxo.
+
+| Ordem | Condição |
+|---|---|
+| 4 | com QR |
+
+**FL-002 — Outro**
+Fim do outro.
+
+2.8 Riscos
+
+#### Risco 1 — Mistura
+
+A v1 não verifica. Mitigação: conferir.
+
+| Campo | Descrição |
+|---|---|
+| Impacto | grave |
+
+#### Risco 2 — Outro risco
+
+CA-010 — Com tabela
+Dado a
+Então b
+
+| Exemplo | Resultado |
+|---|---|
+| 1 | ok |
+| 2 | ok |
+
+E, nos exemplos 1 e 2, vale a regra.
+
+CA-011 — Seguinte
+Dado c
+"""
+CFG2 = {"pacote": {"aplicacao": {"ids_definitivos": {"NCA": "CA"}, "localizadores": [
+    {"arquivo": ARQ, "prefixos": ["CA"], "inicio": r"^{id} — ", "fim": "ate", "fim_regex": r"^(CA-\d+ — |\d+\.\d+ \S|#{1,6} )", "exemplo": "CA-001 — t"},
+    {"arquivo": ARQ, "prefixos": ["FL"], "inicio": r"^\*\*{id} — ", "fim": "ate", "fim_regex": r"^(\*\*FL-\d+ — |\d+\.\d+ \S|#{1,6} )", "exemplo": "**FL-001 — t**"},
+    {"arquivo": ARQ, "prefixos": ["RISCO"], "inicio": r"^#### Risco {n} — ", "fim": "ate", "fim_regex": r"^(#{1,6} |\d+\.\d+ \S)", "exemplo": "#### Risco 1 — t"}]}}}
+
+
+def ap2(deltas, req=REQ2):
+    novos, rel, mapa = aplicar.aplicar({ARQ: req}, deltas, CFG2)
+    return novos[ARQ], rel
+
+
+def test_antes_depois_troca_uma_linha_de_tabela_do_fluxo_e_nada_mais():
+    novo, rel = ap2([("MODIFIED", "FL-001", "ANTES: | 4 | com QR |\nDEPOIS: | 4 | com QR legível |")])
+    assert rel[0]["status"] == "APLICADO" and "| 4 | com QR legível |" in novo
+    assert [l for l in REQ2.split("\n") if l not in novo.split("\n")] == ["| 4 | com QR |"]
+
+
+def test_risco_e_endereçado_pelo_numero_e_o_bloco_vai_ate_o_proximo_titulo():
+    novo, rel = ap2([("MODIFIED", "RISCO-1", "ANTES: Mitigação: conferir.\nDEPOIS: Mitigação: conferir; a IA confere a ordem.")])
+    assert rel[0]["status"] == "APLICADO" and "a IA confere a ordem" in novo
+    _, rel = ap2([("MODIFIED", "RISCO-1", "ANTES: | Campo | Descrição |\nDEPOIS: | Campo | Texto |"), ("MODIFIED", "RISCO-2", "ANTES: x\nDEPOIS: y")])
+    assert rel[0]["status"] == "APLICADO" and rel[1]["status"] == "NAO_APLICADO"       # Risco 2 não tem esse trecho
+
+
+def test_item_com_tabela_e_linha_final_depois_da_tabela_e_um_item_so():
+    novo, rel = ap2([("MODIFIED", "CA-010", "ANTES: | 2 | ok |\nDEPOIS: | 2 | recusa |\nANTES: nos exemplos 1 e 2\nDEPOIS: nos exemplos 1 a 3")])
+    assert rel[0]["status"] == "APLICADO" and "| 2 | recusa |" in novo and "nos exemplos 1 a 3" in novo
+    assert "CA-011 — Seguinte\nDado c" in novo                                         # o item seguinte não foi tocado
+
+
+def test_antes_que_nao_existe_ou_aparece_duas_vezes_e_recusado_com_o_motivo():
+    _, rel = ap2([("MODIFIED", "CA-010", "ANTES: não existe\nDEPOIS: x")])
+    assert "não aparece" in rel[0]["motivo"]
+    _, rel = ap2([("MODIFIED", "CA-010", "ANTES: | ok |\nDEPOIS: x")])
+    assert rel[0]["status"] == "NAO_APLICADO" and "2 vezes" in rel[0]["motivo"]
+
+
+def test_added_em_tipo_sem_destino_no_config_nao_e_aplicado():
+    _, rel = ap2([("ADDED", "NFL-001", "**NFL-001 — novo**\ntexto")])
+    assert rel[0]["status"] == "NAO_APLICADO"
+
+
+# ---- conferência: delta descritivo é recusado no chat, antes do robô
+import json  # noqa: E402
+from spec2run import core  # noqa: E402
+from test_pacote_repositorio import CFG as CFG_REPO, ok, repo  # noqa: E402,F401
+
+APL = {"ids_definitivos": {"NREQ": "REQ", "NCA": "CA", "NERR": "ERR"}, "localizadores": [
+    {"arquivo": "docs/spec/REQ.md", "prefixos": ["REQ", "CA", "RN", "ERR"], "inicio": r"^- {id} ", "fim": "linha", "exemplo": "- REQ-001 [TIPO][PRIO][ORIGEM] texto"}]}
+CFGA = {**CFG_REPO, "pacote": {**CFG_REPO["pacote"], "aplicacao": APL}}
+ITENS_NOVOS = ["NREQ-001", "NREQ-002", "NCA-001", "NCA-002", "NERR-001"]
+
+
+def conf(repo, normativa):
+    from test_pacote_repositorio import cab, design_novo, SPEC_NOVA, pacote
+    t = pacote(spec=SPEC_NOVA, design=design_novo(repo), normativa=normativa, cab=cab(repo))
+    return pk.conferir(t, repo, CFGA)
+
+
+def _novos():
+    return "\n".join(f"- ADDED {i}\n  - {i} (x) texto do item" for i in ITENS_NOVOS)
+
+
+def test_conferir_recusa_delta_descritivo_e_diz_o_que_escrever(repo):
+    r = conf(repo, "- ADDED NREQ-001 guardar o histórico\n" + "\n".join(f"- ADDED {i} texto do item {i}" for i in ITENS_NOVOS[1:]) +
+             "\n- MODIFIED REQ-050 trocar a regra antiga por outra")
+    assert any("MODIFIED REQ-050" in e and "ANTES" in e for e in r.erros)
+    assert any("ADDED NREQ-001" in e and "item completo" in e for e in r.erros)
+
+
+def test_conferir_aceita_delta_aplicavel_e_confere_o_antes_no_repositorio(repo):
+    boas = _novos() + "\n- MODIFIED REQ-050\n  ANTES: regra antiga\n  DEPOIS: regra nova"
+    r = conf(repo, boas)
+    assert not [e for e in r.erros if "normativa" in e], r.erros
+    r = conf(repo, _novos() + "\n- MODIFIED REQ-050\n  ANTES: regra que nunca existiu\n  DEPOIS: regra nova")
+    assert any("REQ-050 não se aplica" in e and "não aparece no item" in e for e in r.erros)
+
+
+def test_conferir_sem_aplicacao_no_config_continua_aceitando_delta_de_uma_linha(repo):
+    t = ok(repo)
+    assert pk.conferir(t, repo, CFG_REPO).ok
+
+
+def test_recorte_traz_o_item_completo_sem_numero_de_linha_e_a_tabela_de_formatos(tmp_path):
+    d = tmp_path / "docs" / "spec"
+    d.mkdir(parents=True)
+    (d / "REQ.md").write_text("Versão: 1.0\n\nCA-010 — Com tabela\nDado a\n\n| E | R |\n|---|---|\n| 1 | ok |\n\nCA-011 — Seguinte\n", encoding="utf-8")
+    cfg = {"ids": {"requisito": ["REQ"], "criterio": ["CA"], "erro": ["ERR"], "regra": ["RN"], "prefixo_novo": "N", "fonte_normativa": "docs/spec/REQ.md"},
+           "pacote": {"aplicacao": {"ids_definitivos": {"NCA": "CA"}, "localizadores": [
+               {"arquivo": "docs/spec/REQ.md", "prefixos": ["CA"], "inicio": r"^{id} — ", "fim": "ate", "fim_regex": r"^CA-\d+ — ", "exemplo": "CA-001 — título"}]}}}
+    txt = pk.contexto(str(tmp_path), cfg, ids_extra=["CA-010"])
+    assert "## Formato dos itens normativos" in txt and "`NCA`" in txt
+    assert "### CA-010: item completo em docs/spec/REQ.md (linhas 3 a 8)" in txt
+    assert "CA-010 — Com tabela\nDado a\n\n| E | R |\n|---|---|\n| 1 | ok |" in txt         # texto exato, com a tabela
+    assert "CA-011" not in txt.split("item completo")[1].split("```")[1]

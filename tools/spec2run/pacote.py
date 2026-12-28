@@ -32,7 +32,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-from . import core
+from . import aplicar, core
 from .core import ErroFL
 
 FORMATO = 1
@@ -348,7 +348,7 @@ def conferir_forma(texto: str, cfg: dict | None = None, fonte: str | None = None
                          "Nível PADRAO e sem mudança normativa")
         r.resumo["design"] = "sim" if tem_design else "não"
 
-    deltas = _ler_deltas(p, ids, erros)
+    deltas = _ler_deltas(p, ids, erros, cfg)
     if "normativa" in p.blocos:
         r.resumo["deltas_normativos"] = len(deltas)
     if spec is not None:
@@ -367,13 +367,16 @@ def conferir_forma(texto: str, cfg: dict | None = None, fonte: str | None = None
     return r
 
 
-def _ler_deltas(p: Pacote, ids: dict, erros: list) -> list:
+def _ler_deltas(p: Pacote, ids: dict, erros: list, cfg: dict | None = None) -> list:
     """Deltas ADDED/MODIFIED/REMOVED por ID, no estilo OpenSpec. A aplicação nos arquivos é do código (PR normativo)."""
     if "normativa" not in p.blocos:
         return []
     alt = "|".join(core._re_id(ids, k) for k in ("requisito", "criterio", "erro", "regra"))
-    re_id = re.compile(rf"^(?:{alt})$")
     novo = ids.get("prefixo_novo") or ""
+    extras = aplicar.prefixos_extras(cfg, ids) if cfg else []
+    if extras:       # tipos que só o config conhece (fluxo, risco, decisão...): o delta também os endereça
+        alt += rf"|(?:{re.escape(novo)})?(?:{'|'.join(re.escape(x) for x in extras)})-\d+"
+    re_id = re.compile(rf"^(?:{alt})$")
     out, vistos = [], set()
     linhas = []
     for l in p.blocos["normativa"].split("\n"):
@@ -403,6 +406,10 @@ def _ler_deltas(p: Pacote, ids: dict, erros: list) -> list:
             erros.append(f"normativa: {op} {i} aponta para ID provisório; MODIFIED e REMOVED só valem para ID que já existe")
         if len(txt.strip()) < 5:
             erros.append(f"normativa: {op} {i} sem texto" + (" (diga o motivo da remoção)" if op == "REMOVED" else ""))
+        if cfg:
+            falha = aplicar.validar_forma(op, i, txt.strip(), cfg, ids)
+            if falha:
+                erros.append(f"normativa: {falha}")
         out.append((op, i, txt.strip()))
     return out
 
@@ -562,15 +569,33 @@ def conferir(texto: str, repo: str, cfg: dict) -> Resultado:
         _base_declarada(p, base, r.erros)
         r.resumo["base"] = "; ".join(f"{i['arquivo']} {i['versao'] or '?'}" for i in base["itens"])
         ids = core.ids_de(cfg)
-        for op, i, _ in _ler_deltas(p, ids, []):
+        deltas = _ler_deltas(p, ids, [], cfg)
+        for op, i, _ in deltas:
             existe = bool(re.search(rf"\b{re.escape(i)}\b", fonte))
             if op in ("MODIFIED", "REMOVED") and not existe:
                 r.erros.append(f"normativa: {op} {i}, mas {i} não existe nos arquivos normativos")
             if op == "ADDED" and existe and not _e_provisorio(i, ids):
                 r.erros.append(f"normativa: ADDED {i}, mas {i} já existe nos arquivos normativos")
+        _conferir_aplicacao(deltas, repo, cfg, ids, r)
     _conferir_arquivos(p, repo, cfg, r)
     _kit_atual(p, repo, r.erros)
     return r
+
+
+def _conferir_aplicacao(deltas: list, repo: str, cfg: dict, ids: dict, r: Resultado) -> None:
+    """3.0-b (B4): o delta tem que ser aplicável por código: o item existe uma vez só e o ANTES confere. O erro aparece no chat."""
+    if not deltas or not aplicar.configurado(cfg):
+        return
+    boas = [d for d in deltas if aplicar.validar_forma(d[0], d[1], d[2], cfg, ids) is None]    # forma errada já foi dita
+    try:
+        textos = aplicar.ler_arquivos(repo, cfg)
+    except core.ErroFL as e:
+        r.avisos.append(f"normativa: não deu para conferir se os deltas se aplicam ({e})")
+        return
+    _, rel, _ = aplicar.aplicar(textos, boas, cfg)
+    for x in rel:
+        if x["status"] != "APLICADO":
+            r.erros.append(f"normativa: {x['op']} {x['id']} não se aplica: {x['motivo']}")
 
 
 # ----------------------------------------------------------------------------- 3.0-b: iniciar a tarefa a partir do pacote pronto
@@ -789,21 +814,42 @@ def contexto(repo: str, cfg: dict, pedido: str = "", ids_extra: list | None = No
               "| Prefixo | Existem | Maior em uso | Próximo definitivo |", "|---|---|---|---|"]
         L += [f"| {x['prefixo']} | {x['existem']} | {x['maior']:03d} | {x['proximo']} |" for x in indice_de_ids(fonte, ids)]
         L.append("")
+    if aplicar.configurado(cfg):
+        ap = cfg["pacote"]["aplicacao"]
+        defs = ap.get("ids_definitivos") or {}
+        L += ["## Formato dos itens normativos", "",
+              "A normativa deste repositório é aplicada por código. Cada delta traz o item completo ou pares `ANTES:`/`DEPOIS:` "
+              "(veja o kit). A primeira linha do item completo tem este formato:", "",
+              "| Tipo | Título do item, como no arquivo | Arquivo | ID provisório do item novo |", "|---|---|---|---|"]
+        for l in ap["localizadores"]:
+            prov = ", ".join(f"`{k}`" for k, v in defs.items() if v in l["prefixos"]) or "(item novo não aceito)"
+            L.append(f"| {', '.join(l['prefixos'])} | `{l.get('exemplo', '')}` | {l['arquivo']} | {prov} |")
+        L += ["", "Só mude um item cujo texto completo aparece abaixo em `item completo`. Falta algum? Peça ao PO um recorte com o ID.", ""]
     if citados:
         L += ["## Onde cada ID citado aparece", ""]
         for i in citados:
             for it in base["itens"]:
-                bloco = _bloco_definicao(it["texto"], i)
+                exatos = aplicar.blocos_do_id(it["texto"], i, cfg, it["arquivo"])
+                for _arq, ini, fim, txt_exato in exatos:
+                    # 3.0-b (B4): o texto do item, sem alterar uma vírgula nem pôr número de linha, para o ANTES do delta ser copiado dele
+                    lim = c.get("item_max", 12000)
+                    cortado = len(txt_exato) > lim
+                    corpo_ex = ocultar(txt_exato[:lim])
+                    cerca = _cerca(corpo_ex)
+                    L += [f"### {i}: item completo em {it['arquivo']} (linhas {ini} a {fim}" + (f"; CORTADO em {lim} caracteres: só dá para usar ANTES do trecho mostrado" if cortado else "") + ")",
+                          "", cerca, corpo_ex, cerca, ""]
+                bloco = [] if exatos else _bloco_definicao(it["texto"], i)
                 if bloco:
                     corpo = [f"{n}: {ocultar(l[:1500])}" for n, l in bloco]
                     cerca = _cerca("\n".join(corpo))
                     L += [f"### {i}: definição completa em {it['arquivo']} ({len(bloco)} linha(s))", "", cerca] + corpo + [cerca, ""]
                 todas, _ = _linhas_do_id(it["texto"], i, 10**9)
-                resto = [t for t in todas if t[0] not in {n for n, _ in bloco}]
+                dentro = {n for _a, ini, fim, _t in exatos for n in range(ini, fim + 1)}
+                resto = [t for t in todas if t[0] not in {n for n, _ in bloco} and t[0] not in dentro]
                 achadas, total = resto[: c["linhas_por_id"]], len(resto)
                 if not achadas:
                     continue
-                L.append((f"### {i}: outras linhas que citam o ID em {it['arquivo']}" if bloco else f"### {i} em {it['arquivo']}") + f" ({total} linha(s)" + (f", mostro {len(achadas)}" if total > len(achadas) else "") + ")")
+                L.append((f"### {i}: outras linhas que citam o ID em {it['arquivo']}" if (bloco or exatos) else f"### {i} em {it['arquivo']}") + f" ({total} linha(s)" + (f", mostro {len(achadas)}" if total > len(achadas) else "") + ")")
                 corpo = [f"{n}: {ocultar(l[:400])}" for n, l in achadas]
                 cerca = _cerca("\n".join(corpo))
                 L += ["", cerca] + corpo + [cerca, ""]
@@ -1055,7 +1101,7 @@ def conferir_plano(texto: str, cfg: dict | None = None, repo: str | None = None)
     if len(stories) >= 4 and r.resumo["tecnicas"] * 2 > len(stories):
         avisos.append(f"{r.resumo['tecnicas']} de {len(stories)} stories são técnicas: confirme que não viraram um balde de trabalho sem critério verificável")
     if "normativa" in p.blocos:
-        deltas = _ler_deltas(p, core.ids_de(cfg), erros)
+        deltas = _ler_deltas(p, core.ids_de(cfg), erros, cfg)
         r.resumo["deltas_normativos"] = len(deltas)
     if repo is not None and normativos(repo, cfg):
         _base_declarada(p, base_do_repositorio(repo, cfg), erros)
