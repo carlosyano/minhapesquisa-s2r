@@ -153,8 +153,9 @@ def validar_forma(op: str, id_: str, txt: str, cfg: dict, ids: dict) -> str | No
     if op == "ADDED":
         dest = defs.get(_prefixo(id_))
         if not dest:
-            return (f"ADDED {id_}: o config não diz em que tipo de item {_prefixo(id_)} se transforma; use um prefixo provisório que o "
-                    "recorte liste")
+            aceitos = ", ".join(sorted(defs)) or "nenhum"
+            return (f"ADDED {id_}: o prefixo {_prefixo(id_)} não é de um tipo de item deste repositório (o ID definitivo mantém o tipo do "
+                    f"provisório). Prefixos provisórios aceitos: {aceitos}; veja a tabela do recorte")
         locs = _locs(ap, f"{dest}-0")
         if not locs:
             return f"ADDED {id_}: não há localizador para {dest}"
