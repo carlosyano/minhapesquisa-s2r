@@ -34,36 +34,70 @@ export interface Conferencia {
   informadas: boolean;
 }
 
+export interface RecusaConferencia {
+  /** Posição da folha na aplicação, a partir de 1. */
+  folha: number;
+  motivo: 'divergiu' | 'nao_reconhecida';
+  /** Página que a IA indicou, quando houver. */
+  paginaVista: number | null;
+}
+
+export interface ResultadoConferencia {
+  paginas: Map<string, number> | null;
+  recusa: RecusaConferencia | null;
+}
+
+const recusada = (folha: number, motivo: RecusaConferencia['motivo'], paginaVista: number | null): ResultadoConferencia => ({
+  paginas: null,
+  recusa: { folha, motivo, paginaVista },
+});
+
 /**
  * Conferência do item 3 da RN-052 quando todas as folhas estão localizadas: devolve a página de
- * cada folha, ou null quando a aplicação vai a `identificacao_pendente` (folha não reconhecida, salvo
- * a eliminação da DEC-188, página divergente do QR, ou páginas faltantes, repetidas ou além do total).
+ * cada folha, ou a primeira folha com erro quando a aplicação vai a `identificacao_pendente` (folha
+ * não reconhecida, salvo a eliminação da DEC-188, página divergente do QR, ou páginas faltantes,
+ * repetidas ou além do total).
  */
-export function conferirPaginas(folhas: readonly FolhaLocalizada[], c: Conferencia): Map<string, number> | null {
+export function conferirPaginas(folhas: readonly FolhaLocalizada[], c: Conferencia): ResultadoConferencia {
   const paginas = new Map<string, number>();
   if (c.informadas) {
     for (const f of folhas) if (f.numeroPagina !== null) paginas.set(f.id, f.numeroPagina);
-  } else {
-    const soltas: FolhaLocalizada[] = [];
-    for (const f of folhas) {
-      const reconhecida = f.paginaLocalizada !== null && f.paginaLocalizada >= 1 && f.paginaLocalizada <= c.total && (f.confianca ?? 0) >= c.limite;
-      if (f.paginaQr !== null) {
-        if (!reconhecida || f.paginaLocalizada !== f.paginaQr) return null; // DEC-171
-        paginas.set(f.id, f.paginaQr);
-      } else if (reconhecida) {
-        paginas.set(f.id, f.paginaLocalizada!);
-      } else {
-        soltas.push(f);
-      }
-    }
-    if (soltas.length) {
-      const usadas = new Set(paginas.values());
-      const faltam = Array.from({ length: c.total }, (_, i) => i + 1).filter((n) => !usadas.has(n));
-      if (soltas.length !== 1 || faltam.length !== 1 || !c.semPerguntas.has(faltam[0])) return null;
-      paginas.set(soltas[0].id, faltam[0]); // por eliminação (DEC-188)
+    if (paginas.size === folhas.length && paginasCompletas([...paginas.values()], c.total)) return { paginas, recusa: null };
+    const i = folhas.findIndex((f) => f.numeroPagina === null);
+    return recusada(Math.max(1, i + 1), 'nao_reconhecida', null);
+  }
+  const soltas: { f: FolhaLocalizada; posicao: number }[] = [];
+  for (let i = 0; i < folhas.length; i++) {
+    const f = folhas[i];
+    const reconhecida = f.paginaLocalizada !== null && f.paginaLocalizada >= 1 && f.paginaLocalizada <= c.total && (f.confianca ?? 0) >= c.limite;
+    if (f.paginaQr !== null) {
+      if (!reconhecida) return recusada(i + 1, 'nao_reconhecida', f.paginaLocalizada);
+      if (f.paginaLocalizada !== f.paginaQr) return recusada(i + 1, 'divergiu', f.paginaLocalizada); // DEC-171
+      paginas.set(f.id, f.paginaQr);
+    } else if (reconhecida) {
+      paginas.set(f.id, f.paginaLocalizada!);
+    } else {
+      soltas.push({ f, posicao: i + 1 });
     }
   }
-  return paginas.size === folhas.length && paginasCompletas([...paginas.values()], c.total) ? paginas : null;
+  if (soltas.length) {
+    const usadas = new Set(paginas.values());
+    const faltam = Array.from({ length: c.total }, (_, i) => i + 1).filter((n) => !usadas.has(n));
+    if (soltas.length === 1 && faltam.length === 1 && c.semPerguntas.has(faltam[0])) {
+      paginas.set(soltas[0].f.id, faltam[0]); // por eliminação (DEC-188)
+    } else {
+      const s = soltas[0];
+      return recusada(s.posicao, 'nao_reconhecida', s.f.paginaLocalizada);
+    }
+  }
+  if (paginas.size === folhas.length && paginasCompletas([...paginas.values()], c.total)) return { paginas, recusa: null };
+  const vistas = new Set<number>();
+  for (let i = 0; i < folhas.length; i++) {
+    const p = paginas.get(folhas[i].id);
+    if (p === undefined || p < 1 || p > c.total || vistas.has(p)) return recusada(i + 1, 'divergiu', folhas[i].paginaLocalizada);
+    vistas.add(p);
+  }
+  return recusada(Math.max(1, folhas.length), 'nao_reconhecida', null);
 }
 
 // ───────────────────────────── regiões ─────────────────────────────

@@ -45,6 +45,7 @@ import {
   chaveItem,
   cotaDoTenant,
   cpfDaAplicacao,
+  descartarAplicacao,
   ehComplemento,
   gravarItem,
   limiteConfianca,
@@ -314,8 +315,47 @@ export class WorkerLeitura {
         numeroPagina: f.numero_pagina,
       };
     });
-    const paginas = conferirPaginas(conferir, { total: v.total_paginas, semPerguntas, limite, informadas: a.paginas_informadas });
+    const conferencia = conferirPaginas(conferir, { total: v.total_paginas, semPerguntas, limite, informadas: a.paginas_informadas });
+    const paginas = conferencia.paginas;
     if (!paginas) {
+      const recusa = conferencia.recusa!;
+      const semQr = folhas.length > 0 && folhas.every((f) => f.qr_codigo === null);
+      const reconhecidas = new Set<number>();
+      const todasReconhecidas =
+        !a.paginas_informadas &&
+        semQr &&
+        conferir.every((f) => {
+          const valida = f.paginaLocalizada !== null && f.paginaLocalizada >= 1 && f.paginaLocalizada <= v.total_paginas && (f.confianca ?? 0) >= limite;
+          if (valida) reconhecidas.add(f.paginaLocalizada!);
+          return valida;
+        });
+      if (todasReconhecidas && reconhecidas.size) {
+        const paginasComPerguntas = new Set(perguntas.filter((p) => !p.nao_consta).map((p) => p.pagina));
+        const maior = Math.max(...reconhecidas);
+        const faltam = [...paginasComPerguntas].filter((p) => !reconhecidas.has(p));
+        if (faltam.some((p) => p > maior)) {
+          await tx.execute(sql`UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = 'ERR-047', versao = versao + 1 WHERE id = ${a.id}`);
+          await this.cancelarTarefas(tx, a.id);
+          await this.n.auditar(tx, sistema(tenantId), 'LOCALIZACAO_PENDENTE', 'Aplicacao', a.id, { folhas: folhas.length });
+          this.n.log(`localizacao_pendente aplicacao=${a.id} aviso=ERR-047`);
+          return false;
+        }
+      }
+      const pelaOrdem = !a.paginas_informadas && folhas.length > 0 && folhas.every((f) => f.qr_codigo === null && f.numero_pagina !== null);
+      if (pelaOrdem) {
+        const mensagem =
+          recusa.motivo === 'divergiu'
+            ? `A folha ${recusa.folha} parece ser a página ${recusa.paginaVista} do formulário. Confira a ordem, confira todas as folhas e envie de novo, do início.`
+            : `Não foi possível reconhecer a folha ${recusa.folha}. Envie uma foto melhor da folha, inteira, reta, com boa luz e sem cortes, confira todas as folhas e envie de novo, do início.`;
+        const chaves = await descartarAplicacao(this.n, tx, sistema(tenantId), a.id, {
+          motivo: mensagem,
+          aviso: 'ERR-049',
+          detalhesAuditoria: { folha: recusa.folha, pagina_vista: recusa.paginaVista, motivo: recusa.motivo },
+        });
+        for (const chave of chaves) await this.n.config.armazenamento.apagar(chave);
+        this.n.log(`descarte_conferencia aplicacao=${a.id} folha=${recusa.folha} pagina_vista=${recusa.paginaVista ?? 'null'} motivo=${recusa.motivo} resultado=ok`);
+        return false;
+      }
       await tx.execute(sql`UPDATE aplicacao SET estado = 'identificacao_pendente', aviso = 'ERR-004', versao = versao + 1 WHERE id = ${a.id}`);
       await this.cancelarTarefas(tx, a.id);
       await this.n.auditar(tx, sistema(tenantId), 'LOCALIZACAO_PENDENTE', 'Aplicacao', a.id, { folhas: folhas.length });

@@ -108,7 +108,13 @@ export async function vincularSemCpf(n: Nucleo, tx: Executor, ator: Ator, aplica
  * Respondente sem nenhuma aplicação concluída é anonimizado (DEC-078), com registro na
  * ListaEliminacoes. Vale na nova conclusão e no descarte da aplicação reaberta (DEC-130).
  */
-export async function anonimizarSemAplicacao(n: Nucleo, tx: Executor, ator: Ator, respondenteId: string, exceto: string): Promise<void> {
+export async function anonimizarSemAplicacao(
+  n: Nucleo,
+  tx: Executor,
+  ator: { tenantId: string; usuarioId: string | null; ip: string | null },
+  respondenteId: string,
+  exceto: string,
+): Promise<void> {
   const outras = await linha<{ n: number }>(
     tx,
     sql`SELECT count(*)::int AS n FROM aplicacao WHERE respondente_id = ${respondenteId} AND estado = 'concluida' AND id <> ${exceto}`,

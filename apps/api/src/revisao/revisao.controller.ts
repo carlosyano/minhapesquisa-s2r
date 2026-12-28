@@ -12,7 +12,7 @@ import { exigirCsrf, exigirSessao, type Req as Requisicao, type Res as Resposta 
 import { chaveRecorte } from '../infra/armazenamento.js';
 import { linha, linhas, sql, type Executor } from '../infra/banco.js';
 import { ErroApi, naoEncontrado } from '../infra/erros.js';
-import { DIA, MINUTO, somar } from '../infra/relogio.js';
+import { MINUTO, somar } from '../infra/relogio.js';
 import {
   aplicacaoNoEscopo,
   cadastroPorCpf,
@@ -24,6 +24,7 @@ import {
   cotaDoTenant,
   cpfDaAplicacao,
   cpfExibido,
+  descartarAplicacao,
   divergencias,
   ehComplemento,
   ESTADOS_EDICAO,
@@ -44,7 +45,7 @@ import { paginacao } from '../regras/autorizacao.js';
 import { cpfValido } from '../regras/cpf.js';
 import { canonizar, MAX_COMPLEMENTO, opcaoMarcada, RESOLVIDOS, valorNoSchema, type EstadoItem } from '../regras/leitura.js';
 import { normalizarNome } from '../regras/papel-antigo.js';
-import { anonimizarSemAplicacao, reverterCadastro, versaoDoCadastro, vincular, vincularSemCpf, type ManterCadastro } from './respondentes.js';
+import { reverterCadastro, versaoDoCadastro, vincular, vincularSemCpf, type ManterCadastro } from './respondentes.js';
 
 type Acao = 'confirmar' | 'corrigir' | 'em_branco' | 'ilegivel' | 'rasurado' | 'nao_se_aplica';
 
@@ -74,9 +75,6 @@ const REABRIR: ReadonlySet<EstadoItem> = new Set(['confirmado_automaticamente', 
 const ESTADOS_APLICACAO = new Set([
   'identificacao_pendente', 'aguardando_cota', 'em_leitura', 'erro_leitura', 'em_revisao', 'aguardando_cpf', 'sem_assinatura', 'concluida', 'descartada',
 ]);
-
-/** Validade do registro do descarte na lista de eliminações (ENT-019). */
-const VALIDADE_LISTA = 180 * DIA;
 
 /** Campo afetado de um item na auditoria (CA-008): o atributo do respondente ou da aplicação. */
 const campoDe = (i: Item) => i.campo_respondente ?? i.campo_aplicacao ?? (i.opcao_codigo ? `${i.codigo}.${i.opcao_codigo}` : i.codigo).toLowerCase();
@@ -458,29 +456,7 @@ export class RevisaoController {
       this.validar('discardApplication', corpo);
       await this.n.idempotente(tx, s, 'discardApplication', chave, { id, ...corpo }, async () => {
         if (a.estado === 'concluida' || a.estado === 'descartada') throw new ErroApi('ERR-018');
-        const agora = this.n.agora();
-        // O nome do arquivo sai junto com a imagem (DEC-203 (5), DEC-206).
-        const paginas = await linhas<{ chave_storage: string }>(
-          tx,
-          sql`UPDATE pagina_aplicacao SET expurgada_em = ${agora}, nome_arquivo = NULL WHERE aplicacao_id = ${id} AND expurgada_em IS NULL RETURNING chave_storage`,
-        );
-        const itens = await linhas<{ id: string }>(
-          tx,
-          sql`UPDATE item_resposta SET valor_ia = NULL, valor_final = NULL, confianca = NULL WHERE aplicacao_id = ${id} RETURNING id`,
-        );
-        apagar.push(...paginas.map((p) => p.chave_storage), ...itens.map((i) => chaveRecorte(s.tenantId, id, i.id)));
-        await tx.execute(sql`UPDATE tarefa_leitura SET situacao = 'cancelada' WHERE aplicacao_id = ${id} AND situacao = 'pendente'`);
-        await tx.execute(sql`
-          UPDATE aplicacao SET estado = 'descartada', aviso = NULL, motivo_descarte = ${this.n.cifrar(corpo.motivo)},
-                               local_aplicacao = NULL, data_aplicacao = NULL, cpf_hash = NULL, manter_cadastro = NULL,
-                               respondente_anterior_id = NULL, cpf_exibido_em = NULL, versao = versao + 1
-           WHERE id = ${id}`);
-        // Aplicação reaberta descartada: o respondente da conclusão anterior segue a DEC-078 (DEC-130).
-        if (a.respondente_anterior_id) await anonimizarSemAplicacao(this.n, tx, s, a.respondente_anterior_id, id);
-        await tx.execute(sql`
-          INSERT INTO lista_eliminacoes (id, tenant_id, motivo, aplicacao_id, eliminado_em, valido_ate)
-          VALUES (${this.n.id()}, ${s.tenantId}, 'descarte_aplicacao', ${id}, ${agora}, ${somar(agora, VALIDADE_LISTA)})`);
-        await this.n.auditar(tx, s, 'DESCARTAR_APLICACAO', 'Aplicacao', id, { estado_anterior: a.estado, imagens: paginas.length });
+        apagar.push(...(await descartarAplicacao(this.n, tx, s, id, { motivo: corpo.motivo })));
         return { status: 200, recursoId: id };
       });
       return (await this.corpo(tx, id)).corpo;
