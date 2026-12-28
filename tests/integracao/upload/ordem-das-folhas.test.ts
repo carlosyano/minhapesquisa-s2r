@@ -1,7 +1,8 @@
 // Envio sem QR: a folha N do envio vale como a página N da versão escolhida e o número de folhas é
 // conferido antes de qualquer gravação ou chamada à IA (tarefa #82 do Spec2Run, parte 1 de 3; feita fora do
 // robô). A regra vale só quando nenhuma folha tem QR legível e a versão escolhida é válida. A identificação
-// continua conferindo cada folha; a divergência leva a identificacao_pendente com ERR-004.
+// continua conferindo cada folha; a divergência ou a folha não reconhecida descarta a aplicação inteira com
+// ERR-049 (tarefa #101 do Spec2Run, parte 2 de 3).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { chaveIdempotencia, type Cliente } from '../../support/cliente.js';
@@ -57,21 +58,21 @@ describe('envio sem QR com a versão escolhida', () => {
     expect((await h.inspect.folhas(id)).map((x) => x.numero_pagina)).toEqual([1, 2]);
   });
 
-  it('NCA-005: a IA indica outra página para a folha 1 → identificacao_pendente com ERR-004, nada é lido', async () => {
+  it('CA-103: a IA indica outra página para a folha 1 → descartada com ERR-049, nada é lido', async () => {
     const r = await enviarAntigo(dig, projeto, await folhasAntigas(2), { versaoId: condicoes.versaoId });
     const id: string = r.corpo.aplicacao_id;
     const f = imagens(r);
     await localizarELer(h, id, { [f[0]]: { pagina: 2 }, [f[1]]: { pagina: 1 } });
-    expect((await consultar(dig, id)).corpo).toMatchObject({ estado: 'identificacao_pendente', aviso: 'ERR-004' });
+    expect((await consultar(dig, id)).corpo).toMatchObject({ estado: 'descartada', aviso: 'ERR-049' });
     expect(await h.motor.chamadas(id)).toHaveLength(0);
   });
 
-  it('NCA-005: a IA não reconhece a folha (página nula, página com perguntas) → identificacao_pendente com ERR-004', async () => {
+  it('CA-103: a IA não reconhece a folha (página nula, página com perguntas) → descartada com ERR-049', async () => {
     const r = await enviarAntigo(dig, projeto, await folhasAntigas(2), { versaoId: condicoes.versaoId });
     const id: string = r.corpo.aplicacao_id;
     const f = imagens(r);
     await localizarELer(h, id, { [f[0]]: { pagina: 1 }, [f[1]]: { pagina: null } });
-    expect((await consultar(dig, id)).corpo).toMatchObject({ estado: 'identificacao_pendente', aviso: 'ERR-004' });
+    expect((await consultar(dig, id)).corpo).toMatchObject({ estado: 'descartada', aviso: 'ERR-049' });
   });
 
   it('NCA-003: 3 folhas para a versão de 2 páginas → recusa com ERR-004 e as duas contagens; nada é criado nem gravado', async () => {

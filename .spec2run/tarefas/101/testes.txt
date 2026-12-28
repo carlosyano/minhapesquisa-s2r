@@ -1,0 +1,3 @@
+tests/integracao/leitura/descarte-conferencia.test.ts
+tests/integracao/leitura/localizacao.test.ts
+tests/integracao/upload/ordem-das-folhas.test.ts
