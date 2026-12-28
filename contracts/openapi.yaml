@@ -6,7 +6,7 @@ info:
     API da aplicação local MinhaPesquisa (DEC-107) — digitalização de pesquisas em papel com
     leitura por IA, revisão humana e dashboards, em conformidade com a LGPD. Uma única usuária,
     com todas as permissões (DEC-109); servida só em 127.0.0.1 (DEC-113).
-    Fonte normativa: REQ v2.17 e PLANO.md v3.29. Contract-first — este arquivo valida
+    Fonte normativa: REQ v2.18 e PLANO.md v3.30. Contract-first — este arquivo valida
     requisição e resposta (DEC-049). Erros seguem RFC 9457 (Problem Details) com catálogo ERR fechado.
     Segurança: a única rota pública (`login`) declara `security: []`; sem MFA (DEC-108);
     demais rotas exigem sessão, e toda mutação exige também o token CSRF (os dois esquemas no
@@ -1929,7 +1929,7 @@ components:
     ErrorCode:
       type: string
       description: Catálogo fechado de erros ativos (REQ §8.2)
-      enum: [ERR-001, ERR-002, ERR-003, ERR-004, ERR-006, ERR-009, ERR-010, ERR-013, ERR-014, ERR-015, ERR-016, ERR-017, ERR-018, ERR-019, ERR-020, ERR-021, ERR-022, ERR-029, ERR-036, ERR-039, ERR-041, ERR-044, ERR-045, ERR-046, ERR-047, ERR-048]
+      enum: [ERR-001, ERR-002, ERR-003, ERR-004, ERR-006, ERR-009, ERR-010, ERR-013, ERR-014, ERR-015, ERR-016, ERR-017, ERR-018, ERR-019, ERR-020, ERR-021, ERR-022, ERR-029, ERR-036, ERR-039, ERR-041, ERR-044, ERR-045, ERR-046, ERR-047, ERR-048, ERR-049, ERR-050]
 
     ApplicationState:
       type: string
@@ -2319,10 +2319,11 @@ components:
         cancelar_remove: { type: string, enum: [aplicacao, folhas], nullable: true, description: 'Com o aviso ERR-047 pendente, o que o Cancelar remove: aplicacao (envio inicial, sem lote_pendente) ou folhas (só as do pedido pendente, depois de um addApplicationPages); nulo sem o aviso (RN-056, item 6, TL-005)' }
         folhas_pedido_pendente: { type: array, items: { type: integer }, nullable: true, description: 'Números de ordem das folhas do pedido pendente que o Cancelar removeria; nulo sem o aviso ou no envio inicial (RN-056, item 6)' }
         papel_antigo: { type: boolean, description: 'Herdado da versão, só leitura (DEC-173, DEC-175)' }
+        mensagem_descarte: { type: string, nullable: true, description: 'Mensagem do descarte pela conferência das folhas (ERR-049, RF-033, DEC-251): cita só a primeira folha com erro; só na aplicação descartada por esta regra, nula nas demais e no descarte manual; sem nome de arquivo, texto lido, CPF ou nome' }
         estado: { $ref: '#/components/schemas/ApplicationState' }
         assinatura: { type: string, enum: [presente, ausente, nao_conferida] }
         aviso:
-          description: 'Aviso da identificação ou da leitura: ERR-003, ERR-004, ERR-006, ERR-047 (arquivo diferente do formulário escolhido, RN-056), ERR-039 (inclusive versão inválida não gravada no uploadImages e no addApplicationPages, DEC-230, DEC-232) ou ERR-018'
+          description: 'Aviso da identificação ou da leitura: ERR-003, ERR-004, ERR-006, ERR-049 (descarte pela conferência das folhas no envio sem QR, CHG-030, com a mensagem em `mensagem_descarte`), ERR-047 (arquivo diferente do formulário escolhido, RN-056), ERR-039 (inclusive versão inválida não gravada no uploadImages e no addApplicationPages, DEC-230, DEC-232) ou ERR-018'
           allOf:
             - $ref: '#/components/schemas/ErrorCode'
           nullable: true
