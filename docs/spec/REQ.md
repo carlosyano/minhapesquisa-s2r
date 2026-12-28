@@ -1,9 +1,9 @@
 REQ.md — MinhaPesquisa
 Especificação funcional (fonte da verdade para as IAs)
 
-Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação) · CHG-027 aceita na v2.15 em 22/12/2026 (página em análise na importação, tarefa #67 do Spec2Run) · CHG-028 aceita na v2.16 em 23/12/2026 (união da pergunta que continua na página seguinte na importação, tarefa #75 do Spec2Run) · CHG-029 aceita na v2.17 em 24/12/2026 (envio sem QR: a ordem das folhas vale como número da página, tarefa #82 do Spec2Run, parte 1 de 3)
-Versão: 2.17
-Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026) · 22/12/2026 (v2.15, CHG-027) · 23/12/2026 (v2.16, CHG-028) · 24/12/2026 (v2.17, CHG-029)
+Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação) · CHG-027 aceita na v2.15 em 22/12/2026 (página em análise na importação, tarefa #67 do Spec2Run) · CHG-028 aceita na v2.16 em 23/12/2026 (união da pergunta que continua na página seguinte na importação, tarefa #75 do Spec2Run) · CHG-029 aceita na v2.17 em 24/12/2026 (envio sem QR: a ordem das folhas vale como número da página, tarefa #82 do Spec2Run, parte 1 de 3) · CHG-030 aceita na v2.18 em 28/12/2026 (descarte da importação pela conferência das folhas, tarefa #97 do Spec2Run, parte 2 de 3)
+Versão: 2.18
+Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026) · 22/12/2026 (v2.15, CHG-027) · 23/12/2026 (v2.16, CHG-028) · 24/12/2026 (v2.17, CHG-029) · 28/12/2026 (v2.18, CHG-030)
 Nível de rigor: Completo (DEC-001)
 Perfil de plataforma: Bloco P — Web SaaS com dados pessoais (confirmado), aplicado no que couber à aplicação local da DEC-107
 Responsável: Carlos Yano
@@ -35,6 +35,7 @@ Nota da v2.15 (CHG-027, itens aceitos pelo responsável na issue #67 do Spec2Run
 Nota da v2.16 (CHG-028, itens aceitos pelo responsável na issue #75 do Spec2Run em 23/12/2026): ao importar um formulário (RF-011), quando uma pergunta começa no fim de uma página e continua no início da seguinte, a importação tratava o trecho da página seguinte como pergunta com enunciado vazio e o descartava com o aviso `descartada`, deixando a pergunta de origem com opções faltando. A importação passa a unir esse trecho à última pergunta da página anterior, na importação comum e na de papel antigo. Entram o RF-022, a RN-060 e os CA-095 a CA-100; muda a RN-049; o PLANO ganha a DEC-248 e o IMP-016. Sem operação nova no contrato. Enunciado cujo texto continua na página seguinte fica fora desta mudança.
 
 Nota da v2.17 (CHG-029, issue #82 do Spec2Run, parte 1 de 3, feita fora do robô e aceita pelo responsável em 24/12/2026): no envio sem QR legível em nenhuma folha e com a versão escolhida, a folha N do envio passa a valer como a página N da versão (a usuária é a responsável por enviar as folhas na ordem), e o envio com número de folhas diferente do total de páginas da versão é recusado com ERR-004 antes de gravar qualquer imagem ou chamar a IA. A identificação por IA continua, só para conferir cada folha: divergência ou folha não reconhecida levam a aplicação a `identificacao_pendente` com ERR-004, como hoje; a página sem perguntas vale pela ordem. Entram o RF-023, a RN-061, os CA-101 a CA-106, a DEC-249 e a DEC-250 (técnica, no PLANO) e o IMP-017; mudam a linha 4 da FL-001, a RN-052 (item 2), o Risco 1, o ERR-004 e os CA-052 (exemplo 2) e CA-053 (exemplos 1, 7 e 9). O descarte da importação por divergência e a remoção do `identifyApplication` ficam para as partes 2 e 3, que terão CHG própria.
+Nota da v2.18 (CHG-030, parte 2 de 3 da mudança do envio sem QR, pedida pelo responsável e definida no chat; aceita pelo responsável em 28/12/2026): no envio sem QR legível em nenhuma folha, com a ordem das folhas valendo (RN-061) e sem páginas informadas, a folha que a IA indica como outra página (com confiança no limite ou acima) ou que a IA não reconhece (inclui foto ruim) descarta a aplicação inteira: as imagens são apagadas, fica só um registro curto (data, folha, página vista e motivo) e a usuária envia de novo, do início, com uma mensagem que cita só a primeira folha com erro (ERR-049). O descarte só conclui com todas as imagens apagadas (3 tentativas, depois `erro_leitura`, ERR-050); a conferência da RN-056 (ERR-047) continua antes; com QR legível, com páginas informadas ou com a IA fora do ar não há descarte. A API devolve `mensagem_descarte` na aplicação descartada por esta regra. Entram os RF-024 a RF-034, a RN-062, os CA-107 a CA-123, o ERR-049, o ERR-050, a DEC-251 e a DEC-252 (técnica, no PLANO) e o IMP-018; mudam o RF-023, a RN-052 (item 3), a RN-061 (item 3), o ERR-004, o CA-053 (exemplos 1a, 2 e 5), o CA-103, a FL-001 (nova linha de descarte) e o Risco 1. A mensagem na tela de demonstração e a remoção do `identifyApplication` ficam para a parte 3.
 
 Nota da v2.10 (CHG-020, proposta em 19/11/2026 e aceita em 21/11/2026): o achado F-21 do PLANO (§12.3) previa o job diário que apaga os arquivos que sobram de importações de formulário terminadas, adiado para o job de expurgo da RN-030. O responsável decidiu mantê-lo separado do expurgo (DEC-237). A REQ passa a ter o RF-016, as regras RN-053 a RN-055, os critérios de aceite CA-064 a CA-070 e o ERR-046. O expurgo da RN-030 e a lista de eliminações não mudam e seguem no IMP-004. Nenhuma regra de negócio existente muda: o job só limpa o resto que a RN-028 e a DEC-142 já mandavam apagar. As regras novas da limpeza (RN-053 a RN-055: lista fechada de estados, sem auditoria quando não há o que apagar, nova tentativa no dia seguinte, ação de auditoria nova, banco indisponível) valem pelo aceite da CHG-020 pelo responsável em 21/11/2026, sem Q nova (AGENTS §5, passo 5).
 
@@ -103,14 +104,14 @@ Fora do produto a partir da v2.0 (CHG-011, sem previsão de volta): vários tena
 
 #### Risco 1 — Páginas de pessoas diferentes na mesma aplicação (DEC-008, DEC-171)
 
-A v1 não verifica automaticamente se todas as páginas de um envio são da mesma pessoa; a garantia é de quem digitaliza. O alerta do CA-013 detecta página faltante ou repetida, mas não a troca de páginas entre respondentes. Sem QR, a ordem das folhas no arquivo é a ordem das páginas da versão, e a usuária garante essa ordem (DEC-249, RN-061); a IA confere cada folha e, se divergir, a aplicação vai a `identificacao_pendente` (DEC-171); a troca de folhas entre duas pessoas do mesmo formulário continua sem detecção, e no papel antigo, que costuma vir em maços, é mais provável.
+A v1 não verifica automaticamente se todas as páginas de um envio são da mesma pessoa; a garantia é de quem digitaliza. O alerta do CA-013 detecta página faltante ou repetida, mas não a troca de páginas entre respondentes. Sem QR, a ordem das folhas no arquivo é a ordem das páginas da versão, e a usuária garante essa ordem (DEC-249, RN-061); a IA confere cada folha e, se divergir ou não reconhecer a folha, a aplicação é descartada e a usuária envia de novo (RN-061, item 3, CHG-030); com QR legível, a divergência segue para `identificacao_pendente` (DEC-171); a troca de folhas entre duas pessoas do mesmo formulário continua sem detecção, e no papel antigo, que costuma vir em maços, é mais provável.
 
 | Campo | Descrição |
 |---|---|
 | Causa | Agrupamento manual das páginas no upload; maços de papel antigo digitalizados em sequência |
 | Impacto | Dados de saúde de dois respondentes misturados, sem aviso, contaminando a análise individual e os relatórios |
 | Probabilidade | Maior em formulários de várias páginas, em lotes grandes de scanner e no papel antigo |
-| Mitigação na v1 | Procedimento operacional: digitalizar uma aplicação por vez (um arquivo por pessoa) e conferir as páginas antes de enviar; página faltante, repetida ou não reconhecida pela IA vai para `identificacao_pendente` (CA-013, CA-053); correção pela revisão, com auditoria |
+| Mitigação na v1 | Procedimento operacional: digitalizar uma aplicação por vez (um arquivo por pessoa) e conferir as páginas antes de enviar; página faltante ou repetida vai para `identificacao_pendente` (CA-013, CA-053); no envio sem QR, folha divergente da ordem ou não reconhecida descarta a aplicação (RN-061, item 3); correção pela revisão, com auditoria |
 | Tratamento futuro | ID único por cópia impressa no QR, ou comparação automática do nome lido em cada página |
 
 #### Risco 2 — Dados num único notebook (DEC-107)
@@ -340,6 +341,7 @@ Regra de precedência: em caso de conflito entre o texto desta REQ e esta tabela
 | DEC-245 | 17/12/2026 | negócio | Conferência da importação de formulário (CHG-025, issue #47 do Spec2Run) | Criar o formulário direto ao fim da leitura, como antes; conferência completa com alterar e remover pergunta; conferência só para leitura com confirmar e cancelar | (1) A importação para em `aguardando_conferencia` e só cria o formulário quando a usuária confirma; cancelar descarta tudo na hora (`cancelada`). (2) Nesta versão a conferência é só para leitura; alterar e remover pergunta ficam para outra mudança. (3) Sair sem confirmar nem cancelar descarta a conferência ao fim da sessão (RN-048). (4) A estrutura lida não vai a log, métrica, auditoria nem erro. (5) Quem confere: com uma única usuária (DEC-109) não há distinção entre quem importou e quem confere | Pedido do PO na issue #47 e respostas de 17/12/2026; fatia escolhida pelo responsável para caber numa tarefa; itens (3) e (4) propostos pela IA e aceitos pelo PO com `/s2r aprovar inferidos` | definitivo | Médio | RF-011, RF-018, RN-057, FL-004, ENT-031, DEC-109, Q-143 |
 | DEC-246 | 19/12/2026 | negócio | Numeração impressa no formulário importado (CHG-026) | Tirar a numeração do enunciado e do código, como antes; manter nos dois e imprimir também o número de ordem; manter só no código; manter nos dois e o PDF da versão importada sair sem o número de ordem | (1) O enunciado guarda a numeração impressa no original. (2) O código da pergunta numerada é `Q` + o número + `_` + a transformação T do resto (RN-058). (3) A versão importada com ao menos uma pergunta numerada é marcada `numeracao_original` e o PDF dela sai sem o número de ordem do sistema, inclusive nos 5 campos da RN-050. (4) Formulários e versões existentes não mudam | Pedido do responsável nos testes da tarefa #47 (18/12/2026: "o enunciado deve conter todo o texto lido, inclusive os números"; "o código deve conter o número do enunciado, se existir"); escolha da forma do PDF em 19/12/2026; o prefixo `Q` evita código que começa com dígito, recusado como nome de variável por programas de estatística | definitivo | Médio | RF-019, RN-049, RN-058, RN-018, DEC-143, CA-045 |
 | DEC-249 | 24/12/2026 | negócio | A ordem das folhas vale como número da página no envio sem QR (CHG-029, issue #82 do Spec2Run, parte 1 de 3) | Manter a página indicada só pela IA (DEC-171); a ordem vale e a IA só confere; a ordem vale sem conferência | Sem QR legível em nenhuma folha e com a versão escolhida válida, a folha N do envio vale como página N da versão (RN-061). Número de folhas diferente do total da versão: o envio é recusado com ERR-004 antes de gravar ou chamar a IA, com as duas contagens no `detail`. Com a contagem igual, a identificação por IA continua e só confere: divergência ou folha não reconhecida levam a `identificacao_pendente` com ERR-004, como hoje (o descarte automático é a parte 2). A página sem perguntas vale pela ordem quando a IA não a reconhece. Vale também no papel antigo. Revê a DEC-171 (a ordem das folhas importava) e a DEC-196 (a contagem passa a recusar o envio em vez de deixar a aplicação pendente) | Pedido do responsável em 23/12/2026: a usuária é a responsável pela ordem das folhas, e a tela que pedia o número de cada página é trabalho desnecessário; a página sem perguntas e o papel antigo foram propostos pelo assistente ao fazer a parte 1 fora do robô e valem com o aceite deste PR | definitivo | Médio | DEC-171, DEC-196, DEC-188, DEC-169, RN-052, RN-061, FL-001, CA-052, CA-053, CA-101, CA-102, CA-103, CA-104, CA-105, CA-106, ERR-004 |
+| DEC-251 | 28/12/2026 | negócio | Descarte da importação pela conferência das folhas (CHG-030, tarefa #97 do Spec2Run, parte 2 de 3) | Manter a aplicação em `identificacao_pendente` com ERR-004 (parte 1); descartar também com QR legível; descartar com a IA fora do ar ou sem cota; medir a nitidez da imagem; guardar a imagem depois do descarte | No envio sem QR legível em nenhuma folha, com a ordem das folhas valendo (RN-061) e sem páginas informadas, a folha que a IA indica como outra página (confiança no limite ou acima) ou que a IA não reconhece (sem página, página fora do total ou confiança abaixo do limite, o que inclui foto ruim) descarta a aplicação inteira. A mensagem cita só a primeira folha com erro e pede conferir todas e enviar de novo, do início (ERR-049). Fica só o registro: data, folha, página vista e motivo; nada de imagem nem de leitura é reaproveitado. O descarte só conclui com todas as imagens apagadas (3 tentativas, depois `erro_leitura`, ERR-050). A conferência da RN-056 (ERR-047) vem antes. Com QR legível, com páginas informadas ou com a IA fora do ar, vale o comportamento anterior. Foto ruim é a que a IA reconhece com confiança abaixo do limite ou não reconhece; o limite não muda. O descarte manual não muda nesta parte | O responsável escolheu descartar tudo em vez de pedir as páginas (cada uma das respostas está registrada no pacote da tarefa #97) e escolheu que o descarte só conclua com tudo apagado; dado PESSOAL com Nível ELEVADO | definitivo | Alto | DEC-171, DEC-249, DEC-077, DEC-178, DEC-240, RF-023, RF-024, RF-025, RF-026, RF-027, RF-028, RF-029, RF-030, RF-031, RF-032, RF-033, RF-034, RN-061, RN-062, CA-107, CA-108, CA-109, CA-110, CA-111, CA-112, CA-113, CA-114, CA-115, CA-116, CA-117, CA-118, CA-119, CA-120, CA-121, CA-122, CA-123, ERR-049, ERR-050, ERR-004, ERR-047 |
 
 3.1 Decisões ainda pendentes (viram Q ou GX)
 
@@ -585,7 +587,7 @@ RN-052 — Identificação da página, leitura da página inteira e papel antigo
 0. Todo envio informa o projeto e o formulário (DEC-215), e o formulário fica gravado na aplicação e não muda depois (DEC-221): `identifyApplication` e `addApplicationPages` só aceitam versão desse formulário (ERR-039). Folha com QR legível de projeto ou formulário diferente do escolhido faz o pedido inteiro ser recusado com ERR-045, sem gravar nada: no envio, sem criar aplicação; no `addApplicationPages` e no `attachSignaturePage`, sem mudar a aplicação (DEC-222). Com várias folhas divergentes, o ERR-045 traz os códigos da primeira folha divergente, na ordem do envio, e o ERR-029 vem antes dele (DEC-224). Na aplicação antiga sem formulário (DEC-223), o `addApplicationPages` é recusado com ERR-018 até o `identifyApplication` definir o formulário (DEC-226).
 1. Toda página de formulário (`tipo = formulario`) passa, antes da leitura, por uma chamada de identificação (RN-045) com a página inteira, que devolve o número da página da versão, a confiança e as perguntas reconhecidas (DEC-216, DEC-241). Depois, a leitura recebe a página inteira e o gabarito das perguntas da página identificada e devolve, por campo, o valor, a confiança e a região; as regiões gravadas em `regioes` saem da leitura, e não do `mapa_layout`. Neste documento, "localização" designa a chamada de identificação.
 2. Com QR legível, a versão e a página são as do QR (DEC-218); a localização confere a página (DEC-171). A versão do QR legível de versão válida do formulário escolhido vale para a aplicação inteira, inclusive as folhas sem QR (DEC-180). Sem esse QR em nenhuma folha, a versão é a escolhida pela usuária no envio (DEC-169), e a página é a da ordem das folhas no envio, que a localização confere (RN-061, DEC-249); sem versão escolhida, a página é a indicada pela localização, como antes. A versão de papel antigo nunca vale em aplicação com alguma folha de QR legível, válido ou não (DEC-184). Só é QR legível o que decodifica no formato do MinhaPesquisa; QR de outro formato conta como ausente e é auditado sem o conteúdo (DEC-187).
-3. Antes desta conferência vem a da RN-056 (ERR-047, DEC-240). A aplicação vai para `identificacao_pendente` (ERR-004) quando a localização não reconhece alguma folha (DEC-178), salvo a eliminação do item 3c, quando a página dela diverge da do QR, ou quando as páginas resultantes ficam faltantes, repetidas ou além do total da versão (CA-013; o total é o `total_paginas` da versão, ENT-006). Pergunta que a leitura não encontra na página (sem valor e sem região) vai a `a_revisar` (DEC-177).
+3. Antes desta conferência vem a da RN-056 (ERR-047, DEC-240). No envio sem QR legível em nenhuma folha, com a ordem das folhas valendo (RN-061) e sem páginas informadas, a folha não reconhecida ou divergente da ordem não leva a `identificacao_pendente`: a aplicação inteira é descartada (RN-061, item 3; RN-062). Nos demais casos, a aplicação vai para `identificacao_pendente` (ERR-004) quando a localização não reconhece alguma folha (DEC-178), salvo a eliminação do item 3c, quando a página dela diverge da do QR, ou quando as páginas resultantes ficam faltantes, repetidas ou além do total da versão (CA-013; o total é o `total_paginas` da versão, ENT-006). Pergunta que a leitura não encontra na página (sem valor e sem região) vai a `a_revisar` (DEC-177).
 3a. Depois do `identifyApplication`, a página é a informada pela usuária e nenhuma folha passa de novo pela identificação: a identificação conta como concluída na hora, e todas as folhas mantidas são lidas com o gabarito da página informada (nenhuma foi lida antes, porque a pendência vem antes da leitura). Depois do `identifyApplication`, a página informada não é conferida com o QR nem pela confiança.
 3b. As páginas já identificadas são preservadas quando a cota acaba ou a chamada falha; a retomada (cota liberada ou `retryReading`) localiza só as que faltam, e a conferência do item 3 é feita quando todas estiverem localizadas.
 3c. A folha indicada como uma página da versão sem perguntas (página do original sem pergunta, DEC-181) não tem regiões e nada é lido nela; ela conta na conferência de páginas do item 3. Quando sobra exatamente uma folha não reconhecida e falta exatamente uma página, e essa página não tem perguntas, a folha passa a ser essa página (DEC-188).
@@ -652,10 +654,13 @@ RN-060 — Continuação de pergunta entre páginas na importação (CHG-028)
 RN-061 — A ordem das folhas vale como número da página no envio sem QR (CHG-029)
 1. Quando nenhuma folha do envio (`uploadImages`) tem QR legível no formato do MinhaPesquisa (QR de outro formato conta como ausente, DEC-187) e a versão escolhida no envio é válida (existente, publicada, do projeto e do formulário escolhido, DEC-221), a folha N do envio, na ordem em que foi enviada, vale como a página N da versão, e a usuária não informa página nenhuma. Quem digitaliza e envia é responsável pela ordem das folhas.
 2. Nesse caso, número de folhas diferente do `total_paginas` da versão faz o envio ser recusado com ERR-004 (HTTP 400), antes de qualquer gravação de imagem ou chamada à IA, e nada é criado. A mensagem informa só as duas contagens, por exemplo "Foram enviadas 3 folhas, mas a versão escolhida tem 2 páginas. Envie uma folha por página, na ordem."; nunca nome de arquivo nem conteúdo lido (RN-028, DEC-198). Repetir o envio com a mesma chave de idempotência recusa de novo.
-3. Com a contagem igual, a aplicação nasce em `em_leitura` com a página de cada folha gravada, e a identificação por IA (RN-052, item 1) roda só para conferir: a página atribuída pela ordem é conferida como a página do QR (DEC-171). Divergência, folha não reconhecida (confiança abaixo do limite) ou página repetida levam a aplicação a `identificacao_pendente` com ERR-004, sem ler nada, e a usuária informa as páginas pelo `identifyApplication`, como hoje.
+3. Com a contagem igual, a aplicação nasce em `em_leitura` com a página de cada folha gravada, e a identificação por IA (RN-052, item 1) roda só para conferir: a página atribuída pela ordem é conferida como a página do QR (DEC-171). Se a IA indicar outra página para uma folha com confiança no limite ou acima, ou não reconhecer uma folha de página com perguntas (página nula, fora do total ou confiança abaixo do limite), a aplicação inteira é descartada (RN-062, ERR-049), sem ler nada, e a usuária envia as folhas de novo, do início. Folha com QR legível em alguma folha, ou com páginas informadas, segue como antes.
 4. A folha atribuída a uma página sem perguntas (capa, agradecimento, DEC-181) não tem o que a IA reconhecer: vale pela ordem se a IA não a reconhece; se a IA reconhece com confiança outra página para ela, diverge (item 3). Isso mantém o efeito da DEC-188 (a eliminação) para o caso em que a ordem está certa.
 5. A regra não vale com QR legível em alguma folha (inclusive de outra versão), sem versão escolhida ou com versão escolhida inválida: nesses casos valem a FL-001 e a RN-052 como antes. Também não muda o `addApplicationPages`, o `identifyApplication` nem o `attachSignaturePage`.
 6. Vale também para a versão de papel antigo (sempre sem QR e com a versão escolhida).
+
+RN-062 — Descarte da aplicação pela conferência das folhas (CHG-030)
+1. Descarte pela conferência: no envio sem QR legível em nenhuma folha, com a ordem valendo e sem páginas informadas, a folha com outra página indicada pela IA com confiança no limite ou acima, ou não reconhecida numa página com perguntas, descarta a aplicação inteira, com a mensagem da primeira folha com erro; o descarte só conclui com todas as imagens apagadas.
 
 5. Modelo e dicionário de dados
 
@@ -1440,10 +1445,71 @@ Quando pode: no envio sem QR legível em nenhuma folha e com a versão escolhida
 Quando não pode: com QR legível em alguma folha, sem versão escolhida ou com versão inválida, vale o comportamento anterior (FL-001, RN-052).
 Entradas: as folhas na ordem do envio, o projeto, o formulário e a versão escolhidos.
 Sucesso: a folha N vale como página N, a aplicação nasce em `em_leitura` e a IA confere cada folha (CA-101, CA-103).
-Erro e timeout: número de folhas diferente do total da versão → ERR-004, nada criado, sem chamada à IA (CA-102); divergência na conferência → `identificacao_pendente` com ERR-004 (CA-103).
+Erro e timeout: número de folhas diferente do total da versão → ERR-004, nada criado, sem chamada à IA (CA-102); divergência da IA com a ordem das folhas ou folha não reconhecida → aplicação descartada inteira, com o aviso ERR-049, nada lido (CA-103).
 Registros alterados: `numero_pagina` de cada folha gravado no envio; nenhuma entidade, coluna ou operação nova.
 Mensagens: ERR-004, com as contagens no `detail` (CA-102, CA-105).
-Estado final: `em_leitura`, `identificacao_pendente` ou envio recusado (FL-001).
+Estado final: `em_leitura`, `descartada` (conferência) ou envio recusado (FL-001); com diferença de perguntas da RN-056, que vem antes, `identificacao_pendente` com ERR-047.
+
+**RF-024 — Descarte quando a IA indica outra página (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: No envio sem QR legível em nenhuma folha, com a ordem das folhas valendo como página, se a IA indicar para uma folha outra página que não a da ordem, com confiança igual ou acima do limite, a aplicação inteira é descartada.
+Critérios: CA-107.
+Mensagens: ERR-049.
+Estado final: `descartada`.
+
+**RF-025 — Descarte quando a IA não reconhece a folha (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: No mesmo envio, se a IA não reconhecer uma folha de página com perguntas (sem página, página fora do total ou confiança abaixo do limite, o que inclui foto ruim), a aplicação inteira é descartada.
+Critérios: CA-108, CA-109.
+Mensagens: ERR-049.
+Estado final: `descartada`.
+
+**RF-026 — Folha reconhecida no limite não é descartada (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: Folha cuja página a IA reconhece com confiança igual ou acima do limite e que confere com a ordem não é descartada, mesmo que a página tenha poucas perguntas. A folha de página sem nenhuma pergunta que a IA não reconhece continua valendo pela ordem, como hoje (RN-061, item 4).
+Critérios: CA-110, CA-111.
+
+**RF-027 — Mensagem do descarte (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: A mensagem do descarte cita só a primeira folha com erro. Na divergência diz qual página a IA viu; na folha não reconhecida pede uma imagem melhor. Nos dois casos pede conferir todas as folhas e enviar de novo, do início.
+Critérios: CA-112.
+Mensagens: ERR-049.
+
+**RF-028 — O que o descarte apaga e o que guarda (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: O descarte apaga as imagens e guarda só o registro: data, número da folha, página que a IA viu e motivo. Não há reaproveitamento de imagem nem de leitura: o reenvio é do zero.
+Critérios: CA-113, CA-114.
+
+**RF-029 — Descarte só conclui com todas as imagens apagadas (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: O descarte só conta como concluído quando todas as imagens da aplicação foram apagadas do armazenamento. Se alguma falhar, nada aparece como descartado, o sistema tenta de novo até 3 vezes, como nas outras falhas da leitura, e, esgotadas as tentativas, a aplicação fica em `erro_leitura`.
+Critérios: CA-115, CA-116, CA-117.
+Erro e timeout: ERR-050.
+
+**RF-030 — Registro, mensagem e log do descarte sem dado pessoal (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: O registro, a mensagem e o log do descarte não trazem nome de arquivo, texto lido, CPF nem nome de pessoa: só números e frases fixas.
+Critérios: CA-118.
+
+**RF-031 — Quando o descarte vale (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: O descarte vale só quando todas as folhas vieram sem QR legível, com página atribuída pela ordem e sem páginas informadas pela usuária. Com QR legível em alguma folha, ou com páginas informadas, o comportamento de hoje não muda.
+Critérios: CA-119, CA-120.
+
+**RF-032 — IA fora do ar não descarta (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: Se a chamada à IA falhar, esgotar o tempo ou faltar cota, a aplicação não é descartada: espera e tenta de novo, como hoje.
+Critérios: CA-121.
+
+**RF-033 — A API expõe a mensagem do descarte (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: A aplicação descartada por esta regra expõe a mensagem do descarte na resposta da API que devolve a aplicação; o descarte manual não expõe nada novo.
+Critérios: CA-122.
+
+**RF-034 — A conferência da RN-056 vem antes do descarte (CHG-030)**
+Quem executa: o sistema, no worker, quando a identificação das folhas termina no envio da usuária (RF-023).
+Regra: A conferência de perguntas da RN-056 continua antes do descarte: no envio sem QR, se ela acusa diferença de perguntas, a aplicação vai a `identificacao_pendente` com o aviso ERR-047, como hoje, e não é descartada. O descarte só vale quando a RN-056 não acusa diferença. O que acontece depois do Prosseguir não muda nesta tarefa.
+Critérios: CA-123.
 
 6.2 Requisitos não funcionais (RNF)
 
@@ -1522,7 +1588,8 @@ Transições:
 | aguardando_cota | cota disponível | teto não atingido | dispara leitura | em_leitura | sistema (job) |
 | aguardando_cota | digitalizador descarta | — | apaga imagens e valores lidos dos itens (DEC-077), audita | descartada | digitalizador |
 | em_leitura | identificação concluída | todas as folhas reconhecidas (inclusive por eliminação, DEC-188), sem divergência do QR e sem página faltante, repetida ou além do total | aplica ou apaga data e local do envio (DEC-186); avalia a regra 0 da FL-002; dispara a leitura de cada página inteira (DEC-216) | em_leitura | worker |
-| em_leitura | identificação concluída | sem a diferença da RN-056 (que vem antes, DEC-240), alguma página não reconhecida (salvo a eliminação da DEC-188) ou divergente do QR (essas duas conferências não valem depois do `identifyApplication`, RN-052, item 3a), ou páginas faltantes, repetidas ou além do total (RN-052, DEC-171) | audita; aviso ERR-004; nada é lido | identificacao_pendente | worker |
+| em_leitura | identificação concluída | sem a diferença da RN-056 (que vem antes, DEC-240), alguma página não reconhecida (salvo a eliminação da DEC-188 e o descarte da linha seguinte, RN-061, item 3) ou divergente do QR (essas duas conferências não valem depois do `identifyApplication`, RN-052, item 3a), ou páginas faltantes, repetidas ou além do total (RN-052, DEC-171) | audita; aviso ERR-004; nada é lido | identificacao_pendente | worker |
+| em_leitura | identificação concluída | no envio sem QR legível em nenhuma folha, com a ordem valendo (RN-061) e sem páginas informadas, sem a diferença da RN-056, alguma folha não reconhecida ou divergente da ordem (RN-061, item 3) | apaga as imagens e os valores lidos (DEC-077), grava o aviso ERR-049 e o registro do descarte; audita | descartada | worker (sistema) |
 | em_leitura | identificação concluída | nenhuma folha com QR legível e falta alguma pergunta da versão da aplicação nas folhas (RN-056); vem antes da linha anterior (DEC-240) | audita `FORMULARIO_DIVERGENTE_DETECTADO`; aviso ERR-047 (o aviso anterior, a versão, a data, o local e o lote do pedido já foram guardados pelo `addApplicationPages`, RN-056, item 3); nada é lido | identificacao_pendente | worker |
 | identificacao_pendente | digitalizador escolhe Prosseguir (`resolveFormMismatch`) | aviso ERR-047 | marca `diferenca_confirmada`; audita `FORMULARIO_DIVERGENTE_PROSSEGUIU`; segue pelas conferências da RN-052 sobre as perguntas e páginas já guardadas, sem nova chamada de IA; se o destino é `em_leitura` ou `aguardando_cota`, aplica ou apaga data e local do envio (DEC-186) e avalia a regra 0 da FL-002; com destino `identificacao_pendente` (ERR-004), nada é aplicado | em_leitura, identificacao_pendente (ERR-004) ou aguardando_cota (teto atingido) | digitalizador |
 | identificacao_pendente | digitalizador escolhe Cancelar ou descarta (`discardApplication`) | aviso ERR-047, aplicação do envio inicial | apaga imagens e valores lidos dos itens (DEC-077); registro `descarte_aplicacao`; audita `FORMULARIO_DIVERGENTE_CANCELOU` | descartada | digitalizador |
@@ -2327,11 +2394,11 @@ Então o envio é recusado com ERR-004 e a mensagem "Foram enviadas 3 folhas, ma
 E nenhuma aplicação, imagem ou tarefa de leitura é criada, e a IA não é chamada
 E repetir o envio com a mesma chave de idempotência recusa de novo
 
-CA-103 — A IA diverge da ordem das folhas (RF-023, RN-061, CHG-029)
-Dado um envio sem QR legível com a folha 1 atribuída à página 1 e a folha 2 à página 2
-Quando a identificação indica a página 2 para a folha 1 e a página 1 para a folha 2, ou não reconhece uma folha de página com perguntas
-Então a aplicação vai a `identificacao_pendente` com ERR-004 e nada é lido
-E a usuária informa as páginas pelo `identifyApplication`, como hoje
+CA-103 — A IA diverge da ordem das folhas (RF-023, RN-061, CHG-029).
+Dado um envio sem QR legível com a folha 1 atribuída à página 1 e a folha 2 à página 2.
+Quando a identificação indica a página 2 para a folha 1 e a página 1 para a folha 2, ou não reconhece uma folha de página com perguntas.
+Então a aplicação é descartada inteira, com o aviso ERR-049 que cita só a primeira folha com erro, e nada é lido.
+E a usuária envia as folhas de novo, do início.
 
 CA-104 — Os outros casos não mudam (RF-023, RN-061, CHG-029)
 Dado um envio sem versão escolhida e sem QR legível, ou com QR legível em alguma folha (inclusive de outra versão), ou com versão escolhida inválida
@@ -2351,6 +2418,91 @@ E se a identificação indica, com confiança, a página 2 para a folha 3, a apl
 
 **US-012 — Como usuária, quero exportar os dados em formato longo, uma linha por item, para analisar na planilha sem transformar os dados.**
 Relacionado a: RF-012, CA-021, CA-050, CA-051
+
+CA-107 — divergência da IA descarta a aplicação com a mensagem da folha e da página vista (RF-024, CHG-030)
+Dado a versão de 3 páginas escolhida e 3 folhas sem QR, com limite de confiança 0,50
+Quando a IA indica a página 3 para a folha 2 com confiança 0,90
+Então a aplicação vai a `descartada`, nada é lido e a mensagem é "A folha 2 parece ser a página 3 do formulário. Confira a ordem, confira todas as folhas e envie de novo, do início."
+
+CA-108 — folha sem página indicada, de página com perguntas, descarta com pedido de foto melhor (RF-025, CHG-030)
+Dado o mesmo envio
+Quando a IA não indica página para a folha 2, que tem perguntas
+Então a aplicação vai a `descartada` e a mensagem é "Não foi possível reconhecer a folha 2. Envie uma foto melhor da folha, inteira, reta, com boa luz e sem cortes, confira todas as folhas e envie de novo, do início."
+
+CA-109 — confiança abaixo do limite descarta com pedido de foto melhor (RF-025, CHG-030)
+Dado o mesmo envio
+Quando a IA reconhece a folha 2 com confiança 0,49
+Então a aplicação vai a `descartada` com a mensagem de folha não reconhecida.
+
+CA-110 — página de poucas perguntas reconhecida com confiança igual ao limite não descarta (RF-026, CHG-030)
+Dado um formulário cuja página 3 tem só 2 perguntas e um título de seção, e o envio com 3 folhas sem QR
+Quando a IA reconhece a folha 3 como página 3 com confiança exatamente 0,50
+Então nenhuma aplicação é descartada e a leitura segue.
+
+CA-111 — página sem perguntas e sem indicação da IA vale pela ordem (RF-026, CHG-030)
+Dado a página 3 sem nenhuma pergunta e a IA sem indicar página para a folha 3
+Quando a conferência termina
+Então a folha 3 vale pela ordem, sem regiões e sem leitura, e a aplicação não é descartada.
+
+CA-112 — a mensagem cita só a primeira folha com erro (RF-027, CHG-030)
+Dado as folhas 2 e 3 com erro
+Quando a conferência descarta
+Então a mensagem cita só a folha 2 e pede conferir todas as folhas.
+
+CA-113 — o descarte apaga imagens e deixa só o registro de data, folha, página vista e motivo (RF-028, CHG-030)
+Dado um descarte feito pela conferência
+Quando ele termina
+Então as imagens estão apagadas do armazenamento, `expurgada_em` está preenchido, o nome do arquivo está nulo, os itens ficam sem valor, as tarefas pendentes ficam canceladas e o registro tem data, número da folha, página vista e motivo.
+
+CA-114 — o reenvio depois do descarte cria aplicação nova, sem reaproveitar nada (RF-028, CHG-030)
+Dado uma aplicação descartada pela conferência
+Quando a usuária envia as folhas de novo com outra chave de idempotência
+Então nasce uma aplicação nova, sem imagem nem leitura da anterior.
+
+CA-115 — falha ao apagar imagem desfaz o descarte e conta falha da tarefa (RF-029, CHG-030)
+Dado um descarte com 2 imagens e a remoção da segunda falhando
+Quando o worker tenta
+Então a transação é desfeita, a aplicação continua `em_leitura`, nenhum registro de descarte é gravado e a tarefa conta uma falha.
+
+CA-116 — três falhas seguidas levam a `erro_leitura`, sem registro de descarte (RF-029, CHG-030)
+Dado a remoção falhando 3 vezes seguidas
+Quando as tentativas se esgotam
+Então a aplicação fica em `erro_leitura`, sem registro de descarte.
+
+CA-117 — imagem já apagada conta como apagada na repetição (RF-029, CHG-030)
+Dado uma imagem já apagada numa tentativa anterior
+Quando o worker repete o descarte
+Então a imagem ausente conta como apagada e o descarte conclui.
+
+CA-118 — mensagem, registro e log sem dado de pessoa nem de arquivo (RF-030, CHG-030)
+Dado qualquer descarte pela conferência
+Quando se lê a mensagem, o registro e o log
+Então não há nome de arquivo, texto lido, CPF nem nome de pessoa.
+
+CA-119 — com QR legível a divergência continua em `identificacao_pendente` com ERR-004 (RF-031, CHG-030)
+Dado uma folha com QR legível e a IA indicando outra página
+Quando a conferência termina
+Então a aplicação vai a `identificacao_pendente` com ERR-004, como hoje.
+
+CA-120 — com páginas informadas não há descarte (RF-031, CHG-030)
+Dado páginas informadas pela usuária no `identifyApplication`
+Quando a conferência roda
+Então não há descarte, como hoje.
+
+CA-121 — falha da IA ou falta de cota não descarta (RF-032, CHG-030)
+Dado a chamada à IA falhando, esgotando o tempo ou sem cota
+Quando o worker processa
+Então a tarefa segue as retentativas ou espera a cota e a aplicação não é descartada.
+
+CA-122 — a API traz `mensagem_descarte` só na descartada pela conferência (RF-033, CHG-030)
+Dado uma aplicação descartada pela conferência
+Quando a API devolve a aplicação
+Então vem o campo `mensagem_descarte` com a mensagem; numa descartada manualmente o campo não vem.
+
+CA-123 — com diferença de perguntas da RN-056 o envio vai a `identificacao_pendente` com ERR-047, sem descarte (RF-034, CHG-030)
+Dado um envio sem QR com 2 folhas em que a IA indica a página 1 nas duas e faltam as perguntas da página 2 (CA-053, exemplo 3)
+Quando a conferência termina
+Então a aplicação vai a `identificacao_pendente` com o aviso ERR-047 e não é descartada.
 
 CA-050 — Planilha em formato longo
 Dado que o projeto "Saúde 60+" tem a aplicação A1 (`concluida`, assinatura `presente`, data da aplicação 2026-11-05) da respondente "Maria da Silva", CPF "529.982.247-25", e a aplicação A2 (`concluida`, assinatura `ausente`)
@@ -2414,7 +2566,7 @@ E o PDF imprimível da versão 2 de "Condições de Saúde" é recusado com ERR-
 | 12 | "Condições de Saúde" | versão 2 | 2 | `MP1.` do formato anterior à v2.9 | `em_leitura`, versão 2, `origem_qr` = false: o QR antigo conta como ausente (DEC-218) e a versão de papel antigo vale (DEC-184 só olha o QR legível) |
 
 CA-053 — Ordem das folhas indicada pela identificação
-Dado que a usuária enviou 2 fotos JPEG com a versão 2 de "Condições de Saúde" (2 páginas) escolhida, sem QR (exemplos 1 a 3, 5 e 6) ou com QR legível da versão 2, publicada, com 2 páginas, de outro formulário do projeto "Saúde Idoso", "Condições de Saúde QR", escolhido no envio com essa versão (exemplo 4)
+Dado que a usuária enviou 2 fotos JPEG com a versão 2 de "Condições de Saúde" (2 páginas) escolhida, sem QR (exemplos 1 a 3 e 6) ou com QR legível da versão 2, publicada, com 2 páginas, de outro formulário do projeto "Saúde Idoso", "Condições de Saúde QR", escolhido no envio com essa versão (exemplos 4 e 5)
 E que `limite_confianca_localizacao` é 0,50
 Quando a identificação termina
 Então o resultado segue a tabela (a identificação simulada devolve as perguntas da página que indica, DEC-241). Regra da fixture: a identificação simulada devolve, por folha, as perguntas da página que ela indica, mesmo com confiança abaixo do limite (DEC-178); folha com página nula devolve a lista que o exemplo declarar
@@ -2422,11 +2574,11 @@ Então o resultado segue a tabela (a identificação simulada devolve as pergunt
 | Exemplo | Identificação da foto 1 | Identificação da foto 2 | Resultado esperado |
 |---|---|---|---|
 | 1 | página 1 | página 2 | Fotos lidas como página 1 e página 2, na ordem do envio, cada uma inteira com o gabarito da sua página (DEC-216, RN-061) |
-| 1a | página 2 | página 1 | `identificacao_pendente`; ERR-004 (a identificação diverge da ordem do envio, RN-061); nada é lido; depois, a usuária informa foto 1 = página 2 e foto 2 = página 1 e as duas são lidas nessa ordem |
-| 2 | página 1 (confiança 0,90) | página 2 com confiança 0,40 (não reconhecida, DEC-178) | `identificacao_pendente`; ERR-004; nada é lido |
+| 1a | página 2 | página 1 | `descartada`; aviso ERR-049 (a folha 1 parece ser a página 2); nada é lido, imagens apagadas; a usuária envia de novo, do início |
+| 2 | página 1 (confiança 0,90) | página 2 com confiança 0,40 (não reconhecida, DEC-178) | `descartada`; aviso ERR-049 (não foi possível reconhecer a folha 2); nada é lido, imagens apagadas; a usuária envia de novo, do início |
 | 3 | página 1, com as perguntas da página 1 | página 1, com as perguntas da página 1 | `identificacao_pendente`; ERR-047 (faltam as perguntas da página 2; o ERR-047 vem antes do ERR-004, DEC-240); nada é lido; depois do Prosseguir, ERR-004 (página repetida) |
 | 4 | página 2, com QR legível da página 1 | página 1, com QR legível da página 2 | `identificacao_pendente`; ERR-004 (identificação diverge do QR, DEC-171); nada é lido |
-| 5 | depois do exemplo 2, a usuária informa foto 1 = página 1 e foto 2 = página 2 | sem nova identificação | `em_leitura`; as duas fotos são lidas, a foto 2 como página 2 (RN-052, item 3a); pergunta que a leitura não encontra vai a `a_revisar` (DEC-177) |
+| 5 | com QR legível, no mesmo envio do exemplo 4: depois dele (a identificação diverge do QR, `identificacao_pendente`), a usuária informa foto 1 = página 1 e foto 2 = página 2, as do QR | sem nova identificação | `em_leitura`; as duas fotos são lidas, a foto 2 como página 2 (RN-052, item 3a); pergunta que a leitura não encontra vai a `a_revisar` (DEC-177) |
 | 6 | página 1 (confiança 0,90) | página 2 com confiança exatamente 0,50 | Foto 2 reconhecida como página 2 (só abaixo de 0,50 a folha não é reconhecida, DEC-178); segue para a leitura |
 | 7 | com a versão 1 de "Memórias Antigas" (estrutura do CA-058, publicada: 3 páginas, a página 3 sem perguntas) escolhida com o seu formulário e uma terceira foto, que a identificação indica como página nula: página 1, confiança 0,90 | página 2, confiança 0,90 | A foto 3 vale como página 3 pela ordem, sem regiões e sem leitura (DEC-188, RN-061, item 4); as fotos 1 e 2 seguem para a leitura |
 | 8 | como no exemplo 7, mas a terceira foto também volta com página nula; uma das duas folhas nulas devolve as perguntas da página 2 e a outra `[]`, para a união ficar completa (sem ERR-047) | página nula | `identificacao_pendente`; ERR-004; nada é lido (DEC-188) |
@@ -2828,6 +2980,17 @@ A matriz completa é mantida em `registros/matriz_rastreabilidade.csv`, idêntic
 | RF-021 | RN-059 | ENT-031 | FL-004 | US-011 | CA-093, CA-094 | — | — | CMP-Forms | IMP-015 |
 | RF-022 | RN-049, RN-060 | ENT-006, ENT-007 | FL-004 | US-011 | CA-095, CA-096, CA-097, CA-098, CA-099, CA-100 | — | — | CMP-Forms | IMP-016 |
 | RF-023 | RN-052, RN-061 | ENT-004, ENT-025 | FL-001 | US-001 | CA-101, CA-102, CA-103, CA-104, CA-105, CA-106 | — | uploadImages | CMP-Upload | IMP-017 |
+| RF-024 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-107 | — | — | CMP-Upload | IMP-018 |
+| RF-025 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-108, CA-109 | — | — | CMP-Upload | IMP-018 |
+| RF-026 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-110, CA-111 | — | — | CMP-Upload | IMP-018 |
+| RF-027 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-112 | — | — | CMP-Upload | IMP-018 |
+| RF-028 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-113, CA-114 | — | — | CMP-Upload | IMP-018 |
+| RF-029 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-115, CA-116, CA-117 | — | — | CMP-Upload | IMP-018 |
+| RF-030 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-118 | — | — | CMP-Upload | IMP-018 |
+| RF-031 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-119, CA-120 | — | — | CMP-Upload | IMP-018 |
+| RF-032 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-121 | — | — | CMP-Upload | IMP-018 |
+| RF-033 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-122 | — | getApplication | CMP-Upload | IMP-018 |
+| RF-034 | RN-052, RN-056, RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-123 | — | — | CMP-Upload | IMP-018 |
 
 8.2 Catálogo de Erros (ERR)
 
@@ -2838,7 +3001,7 @@ Formato Problem Details (RFC 9457). Mensagens exatas em pt-BR. Sem stack trace o
 | ERR-001 | VALIDATION_FAILED | 400 | Campo obrigatório ausente, formato inválido, regra de negócio violada (inclusive `formulario_id` ausente ou de outro projeto no envio, DEC-215; código de projeto, de formulário ou número de versão acima do limite, DEC-217, DEC-218; regra de salto inválida, DEC-095; sensibilidade `identificacao` fora da RN-047, DEC-097; violação da RN-050; pergunta que não cabe na página, DEC-143, exceto no papel antigo, DEC-181; `coleta_fim` antes de `coleta_inicio`, DEC-137; falta da declaração `sem_dados_reais`, DEC-133) ou upload, criação ou importação de formulário em projeto arquivado (CA-027, DEC-146); no papel antigo: respondente fora dos candidatos de mesmo nome ou `respondente_id` fora do caso permitido (DEC-176), `nao_consta` fora do permitido (DEC-179), data do envio futura (DEC-182), `total_paginas` fora do papel antigo ou menor que a maior página das perguntas (ENT-006); no complemento (CHG-018): `com_complemento` fora do permitido (RN-047, DEC-202), `corrigir` acima de 200 caracteres (§5.4) e ação diferente de `nao_se_aplica` no complemento de opção não marcada (DEC-205). | Revise os campos destacados e tente novamente. | warn: validation_failed (sem dados pessoais) | Nada é gravado | RF-003, RF-004, RF-006, RF-011, CA-027, CA-047, CA-048, CA-049, RF-008, RF-013, CA-054, CA-056, CA-057, RF-014, CA-059, RF-015, CA-061, CA-063 | ativo |
 | ERR-002 | RESOURCE_NOT_FOUND | 404 | Recurso inexistente ou de outro tenant. | O recurso solicitado não existe ou você não tem acesso. | warn: resource_not_found_or_out_of_scope (auditoria acionada) | Nada é gravado | RN-002, CA-012 | ativo |
 | ERR-003 | AI_QUOTA_EXCEEDED | — | Teto de custo de IA do tenant atingido; aviso exibido na tela (estado assíncrono, não é resposta HTTP de erro). | O processamento está pausado: o teto mensal de custo de IA foi atingido. | info: ai_quota_exceeded (tenant_id) | Aplicação ou importação de formulário em `aguardando_cota` | RF-007, RF-011, CA-030, CA-047, DEC-035 | ativo |
-| ERR-004 | INVALID_QR_CODE | 400 | QR ilegível, ausente ou no formato anterior à v2.9 (DEC-218) sem versão escolhida no envio (DEC-169); número de folhas diferente do total da versão no envio sem QR com versão escolhida (RN-061, DEC-249: o envio é recusado e nada é criado; o `detail` traz as duas contagens no lugar da mensagem abaixo); número de páginas diferente do da versão; página não reconhecida pela identificação ou divergente do QR (DEC-171); ou páginas faltantes, repetidas ou excedentes. | Não foi possível identificar o formulário nesta página. Informe manualmente. | warn: qr_invalid_or_missing | Aplicação em `identificacao_pendente` (no `attachSignaturePage`, permanece em `sem_assinatura`; no `identifyApplication` de aplicação antiga sem formulário, grava o `formulario_id`, DEC-229) | RF-006, RF-008, RF-013, CA-004, CA-013, CA-040, CA-044, CA-052, CA-053 | ativo |
+| ERR-004 | INVALID_QR_CODE | 400 | QR ilegível, ausente ou no formato anterior à v2.9 (DEC-218) sem versão escolhida no envio (DEC-169); número de folhas diferente do total da versão no envio sem QR com versão escolhida (RN-061, DEC-249: o envio é recusado e nada é criado; o `detail` traz as duas contagens no lugar da mensagem abaixo); número de páginas diferente do da versão; página não reconhecida pela identificação ou divergente do QR (DEC-171); ou páginas faltantes, repetidas ou excedentes. Exceção: no envio sem QR legível em nenhuma folha, com a ordem das folhas valendo (RN-061), a divergência da IA ou a folha não reconhecida não gera ERR-004; gera o descarte com o aviso ERR-049 (CHG-030). | Não foi possível identificar o formulário nesta página. Informe manualmente. | warn: qr_invalid_or_missing | Aplicação em `identificacao_pendente` (no `attachSignaturePage`, permanece em `sem_assinatura`; no `identifyApplication` de aplicação antiga sem formulário, grava o `formulario_id`, DEC-229) | RF-006, RF-008, RF-013, CA-004, CA-013, CA-040, CA-044, CA-052, CA-053 | ativo |
 | ERR-005 | RESERVATION_EXPIRED | 409 | Descontinuado pela CHG-002: duplicava o ERR-043 (também descontinuado, CHG-011). | Descontinuado. | — | — | CHG-002 | descontinuado |
 | ERR-006 | MISSING_MANDATORY_FIELDS | 400 | Tentativa de concluir aplicação sem nome, data de nascimento, CPF válido, data ou local, ou com um deles ilegível, rasurado ou marcado como não se aplica (DEC-020, DEC-079); na versão de papel antigo, só nome, data ou local (DEC-172, DEC-176). A mensagem cita os cinco campos também no papel antigo. | A aplicação não pode ser concluída sem nome, data de nascimento, CPF válido, data e local da aplicação. | warn: missing_mandatory_fields | CPF ausente ou inválido: sucesso com este aviso e estado `aguardando_cpf`; demais campos: nada é gravado, permanece em `em_revisao` | RF-005, RF-008, CA-032, CA-054 | ativo |
 | ERR-007 | FILE_REJECTED | 400 | Descontinuado pela CHG-002: duplicava o ERR-029. | Descontinuado; usar ERR-029. | — | — | CHG-002 | descontinuado |
@@ -2869,6 +3032,8 @@ Formato Problem Details (RFC 9457). Mensagens exatas em pt-BR. Sem stack trace o
 | ERR-046 | IMPORT_CLEANUP_FAILED | — | O job diário de limpeza (RF-016) não consegue apagar os arquivos de uma importação terminada (armazenamento indisponível; com o banco indisponível vale a RN-055.4). Não é resposta HTTP: o job não tem tela. | Sem mensagem para a usuária. | error: import_cleanup_failed (só `tenant_id`, `importacao_id`, contagens e o nome da classe do erro, sem caminho, nome de arquivo nem mensagem do sistema, RN-028); auditoria `LIMPEZA_IMPORTACAO` com `falha` = verdadeiro (RN-055.2); sem banco não há auditoria, só o log e o alerta ao administrador (RN-055.4) | Os arquivos da importação continuam, a limpeza das demais importações e tenants segue, e a importação é tentada de novo no dia seguinte; com o banco indisponível, o job aborta, alerta o administrador e só roda de novo por instrução dele | RF-016, RN-053, RN-054, RN-055, CA-068, CA-069 | ativo |
 | ERR-047 | FORM_FILE_MISMATCH | — | Nenhuma folha tem QR legível e falta alguma pergunta da versão da aplicação nas folhas (RN-056, DEC-238, DEC-240). Aviso na aplicação em `identificacao_pendente`, não resposta de erro; vem antes do ERR-004. Com o aviso pendente, `identifyApplication` e `addApplicationPages` recusam com ERR-018. | Este arquivo parece não ser do formulário escolhido. Prosseguir com a análise ou Cancelar? | info: form_file_mismatch (só identificadores) | Nada é lido; Prosseguir segue a análise com a marca `diferenca_confirmada`; Cancelar descarta o formulário respondido (depois de um `addApplicationPages`, remove só as folhas do pedido e restaura o estado, RN-056, item 6) | RF-006, RF-008, RF-013, RF-017, RN-052, RN-056, CA-071, CA-072, CA-073, CA-074, CA-075 | ativo |
 | ERR-048 | IMPORT_PAGE_PENDING | — | `getFormImport` devolve uma importação em `em_andamento` com `pagina_em_analise` nulo, quando a página em análise ainda não foi registrada naquele instante (antes de a primeira página começar, ou entre uma página e a seguinte). Não é resposta de erro nem aviso: é a ausência do valor. | Sem mensagem para a usuária. | — | Importação em `em_andamento`, campo `pagina_em_analise` nulo na resposta; a tela mostra o estado e o total como hoje, sem a frase `Analisando a página` (RN-059, item 3) | RF-020, RF-021, RN-059, CA-093, CA-094 | ativo |
+| ERR-049 | PAGE_CHECK_DISCARD | — | No envio sem QR legível em nenhuma folha, com a ordem valendo (RN-061) e sem a diferença da RN-056, a IA indica outra página para uma folha com confiança no limite ou acima, ou não reconhece uma folha de página com perguntas (CHG-030). | Divergência: «A folha N parece ser a página M do formulário. Confira a ordem, confira todas as folhas e envie de novo, do início.» Não reconhecida: «Não foi possível reconhecer a folha N. Envie uma foto melhor da folha, inteira, reta, com boa luz e sem cortes, confira todas as folhas e envie de novo, do início.» N é só a primeira folha com erro; sem nome de arquivo, texto lido, CPF ou nome. | info: discarded_by_page_check (folha, página vista e motivo `divergiu` ou `nao_reconhecida`; sem dado pessoal) | Aplicação `descartada`; imagens apagadas; só o registro do descarte fica | RF-024, RF-025, RF-027, RF-028, RF-030, RF-033 | ativo |
+| ERR-050 | PAGE_CHECK_DISCARD_CLEANUP_FAILED | — | Falha ao apagar uma imagem do armazenamento no descarte pela conferência (RF-029). | — (erro interno da leitura, sem mensagem nova à usuária) | warn: discard_cleanup_failed (sem dado pessoal) | Sem descarte: a transação é desfeita, a tarefa conta uma falha e tenta de novo; esgotadas as 3 tentativas, `erro_leitura` | RF-029 | ativo |
 
 9. Questões em aberto (Q)
 
@@ -3047,7 +3212,7 @@ Testes sentinela são casos de teste de alto nível que validam os riscos críti
 
 Reavaliado na v1.3. Itens verificáveis por script são checados no CI por `tools/validar_consistencia.py`; o resultado do script prevalece sobre este texto.
 
-- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-023, RNF-001 a RNF-015, RN-001 a RN-061, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 101 CAs (CA-001 a CA-106 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-250, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
+- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-034, RNF-001 a RNF-015, RN-001 a RN-062, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 118 CAs (CA-001 a CA-123 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-252, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
 - [x] 2. BDD com dados concretos: tabelas de exemplos nos CAs de alto risco CA-002, CA-008, CA-012, CA-023, CA-029, CA-030 e CA-032 (adicionadas na v1.3; na v1.2 só o CA-029 tinha tabela).
 - [x] 3. Estados e fluxos fechados: FL-001 com tabela de criação e entradas em `aguardando_cota`; FL-002 com ordem de avaliação explícita; FL-004 com as transições da importação (CHG-014). Estados verificados por script contra o dicionário e o contrato.
 - [x] 4. Dicionário de dados completo: 31 entidades com as 11 propriedades; `registros/dicionario_dados.csv` idêntico, verificado por script.
