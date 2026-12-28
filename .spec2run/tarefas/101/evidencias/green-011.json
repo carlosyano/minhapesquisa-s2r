@@ -1,0 +1,110 @@
+{
+  "etapa": "GREEN",
+  "commit": "249f13940bde15cc221712a4d256797d129f0596",
+  "nivel": "ELEVADO",
+  "passos": [
+    {
+      "nome": "PREPARAR",
+      "cmd": "npm ci --no-audit --no-fund && npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 33.5,
+      "saida_sha256": "53f0d9d513e8c5d087d3689ac444a936d51f178e9417632e9512669319b569d3",
+      "saida_final": "npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead\nnpm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 775 packages in 27s\nnpm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:\nnpm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)\nnpm warn install-scripts   cpu-features@0.0.10 (install: node buildcheck.js > buildcheck.gypi && node-gyp rebuild)\nnpm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)\nnpm warn install-scripts   ssh2@1.17.0 (install: node install.js)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.\n\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "LINT",
+      "cmd": "npm run lint",
+      "codigo_saida": 0,
+      "duracao_s": 3.4,
+      "saida_sha256": "d5ac836248130e5176c0b39aaa6120a43de83274926dc92bba15df6ab1542877",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint\n> eslint .\n\n"
+    },
+    {
+      "nome": "BUILD",
+      "cmd": "npm run build",
+      "codigo_saida": 0,
+      "duracao_s": 6.3,
+      "saida_sha256": "8f07a0ccb57f0246dcf9cec03e33cd77266386ebf40aeb225edb10e1fb5bf1b2",
+      "saida_final": "\n> minhapesquisa@0.1.0 build\n> npm run build -w @minhapesquisa/db && npm run build -w @minhapesquisa/motor-leitura && npm run build -w @minhapesquisa/api\n\n\n> @minhapesquisa/db@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/motor-leitura@0.1.0 build\n> tsc -p tsconfig.json\n\n\n> @minhapesquisa/api@0.1.0 build\n> tsc -p tsconfig.json\n\n"
+    },
+    {
+      "nome": "TIPOS",
+      "cmd": "npm run typecheck:tests",
+      "codigo_saida": 2,
+      "duracao_s": 3.8,
+      "saida_sha256": "199fbd404067c85b75984d4bd97e06d093eba5ed4d7a67d3c4016835f9b92442",
+      "saida_final": "\n> minhapesquisa@0.1.0 typecheck:tests\n> tsc -p tests\n\ntests/integracao/leitura/descarte-conferencia.test.ts(170,55): error TS2339: Property 'objetos' does not exist on type 'Promise<ContagemUpload>'.\n"
+    },
+    {
+      "nome": "TESTES",
+      "cmd": "NO_COLOR=1 npx --no-install vitest run --reporter=default",
+      "codigo_saida": 1,
+      "duracao_s": 802.9,
+      "saida_sha256": "e4acf8e0cedd58d426d56477b5f6dd8dbc07e404df0005f71a144a04061d9a30",
+      "saida_final": "ject.is equality\n\n- Expected\n+ Received\n\n- 200\n+ 400\n\n ❯ papelAntigoPublicado tests/support/papel-antigo.ts:111:41\n    109| export async function papelAntigoPublicado(admin: Cliente, projetoId: …\n    110|   const { formId, versaoId, gravado } = await rascunhoAntigo(admin, pr…\n    111|   expect(gravado.status, gravado.texto).toBe(200);\n       |                                         ^\n    112|   const p = await publicar(admin, formId, versaoId);\n    113|   expect(p.status, p.texto).toBe(200);\n ❯ tests/integracao/leitura/descarte-conferencia.test.ts:84:10\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯\n\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  tests/integracao/upload/papel-antigo.test.ts > CA-057 — perguntas que não constam no papel antigo e padrão de data e local (DEC-179, DEC-182, DEC-185, DEC-186, DEC-192) > exemplo 10: versão oficial por engano, folhas que a identificação não reconhece; data e local continuam gravados; o identifyApplication com a versão de outro formulário é recusado (DEC-221); com a do formulário escolhido, data e local são apagados\nAssertionError: expected { …(14) } to match object { …(2) }\n(12 matching properties omitted from actual)\n\n- Expected\n+ Received\n\n  {\n-   \"aviso\": \"ERR-004\",\n-   \"estado\": \"identificacao_pendente\",\n+   \"aviso\": \"ERR-049\",\n+   \"estado\": \"descartada\",\n  }\n\n ❯ tests/integracao/upload/papel-antigo.test.ts:444:46\n    442|     const [f1, f2] = imagens(r);\n    443|     await localizarELer(h, id, { [f1]: { pagina: null }, [f2]: { pagin…\n    444|     expect((await consultar(dig, id)).corpo).toMatchObject({ estado: '…\n       |                                              ^\n    445|     expect(await h.inspect.aplicacao(id)).toMatchObject({ data_aplicac…\n    446|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯\n\n FAIL  tests/integracao/upload/papel-antigo.test.ts > CA-057 — perguntas que não constam no papel antigo e padrão de data e local (DEC-179, DEC-182, DEC-185, DEC-186, DEC-192) > exemplo 13: papel antigo com 2024-07-05; uma folha não reconhecida; nada aplicado na pendência; identifyApplication com a versão oficial de outro formulário → ERR-039, sem mudar nada; com a do papel antigo, data e local são aplicados\nAssertionError: expected 'descartada' to be 'identificacao_pendente' // Object.is equality\n\nExpected: \"identificacao_pendente\"\nReceived: \"descartada\"\n\n ❯ tests/integracao/upload/papel-antigo.test.ts:494:53\n    492|     const [f1, f2] = imagens(r);\n    493|     await localizarELer(h, id, { [f2]: { pagina: null } });\n    494|     expect((await consultar(dig, id)).corpo.estado).toBe('identificaca…\n       |                                                     ^\n    495|     const gravada = await h.inspect.aplicacao(id);\n    496|     for (const codigo of ['DATA_APLICACAO', 'LOCAL_APLICACAO']) {\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯\n\n\n Test Files  2 failed | 60 passed (62)\n      Tests  2 failed | 956 passed | 17 skipped (975)\n   Start at  20:21:17\n   Duration  802.30s (transform 1.33s, setup 0ms, import 12.02s, tests 782.69s, environment 6ms)\n\n"
+    },
+    {
+      "nome": "SAST",
+      "cmd": "semgrep scan --config p/typescript --config p/nodejs --config p/secrets --json --quiet --disable-nosem --metrics=off apps packages 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 5.1,
+      "saida_sha256": "2d76614e822c559b010dad171a1d457bee482372ae1c7554b9b8bdcf2c522684",
+      "saida_final": "ckages/db/migracoes/0005_checks_aplicacao.sql\",\"packages/db/migracoes/0006_ciclo_coleta.down.sql\",\"packages/db/migracoes/0006_ciclo_coleta.sql\",\"packages/db/migracoes/0007_importacao_formulario.down.sql\",\"packages/db/migracoes/0007_importacao_formulario.sql\",\"packages/db/migracoes/0008_exportacao.down.sql\",\"packages/db/migracoes/0008_exportacao.sql\",\"packages/db/migracoes/0009_papel_antigo.down.sql\",\"packages/db/migracoes/0009_papel_antigo.sql\",\"packages/db/migracoes/0010_complemento_arquivo.down.sql\",\"packages/db/migracoes/0010_complemento_arquivo.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.down.sql\",\"packages/db/migracoes/0011_codigos_formulario_envio.sql\",\"packages/db/migracoes/0012_conferencia_importacao.down.sql\",\"packages/db/migracoes/0012_conferencia_importacao.sql\",\"packages/db/migracoes/0013_numeracao_original.down.sql\",\"packages/db/migracoes/0013_numeracao_original.sql\",\"packages/db/migracoes/0014_pagina_em_analise.down.sql\",\"packages/db/migracoes/0014_pagina_em_analise.sql\",\"packages/db/package.json\",\"packages/db/src/index.ts\",\"packages/db/tsconfig.json\",\"packages/motor-leitura/package.json\",\"packages/motor-leitura/src/index.ts\",\"packages/motor-leitura/tsconfig.json\"]},\"time\":{\"rules\":[],\"rules_parse_time\":0.09700393676757812,\"profiling_times\":{\"config_time\":0.515202522277832,\"core_time\":3.0743672847747803,\"ignores_time\":0.0002694129943847656,\"total_time\":3.598090171813965},\"parsing_time\":{\"total_time\":1.1769821643829346,\"per_file_time\":{\"mean\":0.012260230878988903,\"std_dev\":0.0007805680599134012},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_files\":[]},\"scanning_time\":{\"total_time\":6.550801753997803,\"per_file_time\":{\"mean\":0.027524377117637833,\"std_dev\":0.010181174975250349},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_files\":[]},\"matching_time\":{\"total_time\":1.6721391677856445,\"per_file_and_rule_time\":{\"mean\":0.017418116331100457,\"std_dev\":0.0013374642629816098},\"very_slow_stats\":{\"time_ratio\":0.27958140489858074,\"count_ratio\":0.020833333333333332},\"very_slow_rules_on_files\":[{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.xss.direct-response-write.direct-response-write\",\"time\":0.21513819694519043},{\"fpath\":\"apps/api/src/dados/senhas-vazadas.ts\",\"rule_id\":\"javascript.express.security.audit.express-ssrf.express-ssrf\",\"time\":0.25236082077026367}]},\"tainting_time\":{\"total_time\":0.4412872791290283,\"per_def_and_rule_time\":{\"mean\":0.0004008058847675099,\"std_dev\":9.687008900118722e-07},\"very_slow_stats\":{\"time_ratio\":0.0,\"count_ratio\":0.0},\"very_slow_rules_on_defs\":[]},\"fixpoint_timeouts\":[],\"prefiltering\":{\"project_level_time\":0.0,\"file_level_time\":0.0,\"rules_with_project_prefilters_ratio\":0.0,\"rules_with_file_prefilters_ratio\":1.0,\"rules_selected_ratio\":0.01808123060315747,\"rules_matched_ratio\":0.01808123060315747},\"targets\":[],\"total_bytes\":0,\"max_memory_bytes\":516295360},\"engine_requested\":\"OSS\",\"skipped_rules\":[],\"profiling_results\":[]}\n",
+      "formato": "semgrep-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "SEGREDOS",
+      "cmd": "docker run --rm -v \"$PWD:/repo\" zricethezav/gitleaks:v8.28.0 git /repo --redact --exit-code 1",
+      "codigo_saida": 0,
+      "duracao_s": 4.2,
+      "saida_sha256": "be4f06b9b8e538788eb23673fba3b29504e3281d4077af7fa673a862571a3408",
+      "saida_final": "Unable to find image 'zricethezav/gitleaks:v8.28.0' locally\nv8.28.0: Pulling from zricethezav/gitleaks\n1747dece9491: Pulling fs layer\ndaed8b4062ea: Pulling fs layer\ne590f02e913a: Pulling fs layer\n91da3791a8e8: Pulling fs layer\n91da3791a8e8: Waiting\n1747dece9491: Verifying Checksum\n1747dece9491: Download complete\ndaed8b4062ea: Verifying Checksum\ndaed8b4062ea: Download complete\ne590f02e913a: Verifying Checksum\ne590f02e913a: Download complete\n1747dece9491: Pull complete\n91da3791a8e8: Download complete\ndaed8b4062ea: Pull complete\ne590f02e913a: Pull complete\n91da3791a8e8: Pull complete\nDigest: sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854\nStatus: Downloaded newer image for zricethezav/gitleaks:v8.28.0\n\n    ○\n    │╲\n    │ ○\n    ○ ░\n    ░    gitleaks\n\n\u001b[90m8:34PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1m619 commits scanned.\u001b[0m\n\u001b[90m8:34PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mscanned ~9015644 bytes (9.02 MB) in 2.13s\u001b[0m\n\u001b[90m8:34PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mno leaks found\u001b[0m\n"
+    },
+    {
+      "nome": "DEPENDENCIAS",
+      "cmd": "npm audit --omit=dev --json 2>/dev/null",
+      "codigo_saida": 0,
+      "duracao_s": 0.5,
+      "saida_sha256": "fbe1cf086408e1e7a0824a0d12820c7eee0d7a13fa9e490567f6e9b069ddc263",
+      "saida_final": "{\n  \"auditReportVersion\": 2,\n  \"vulnerabilities\": {},\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 0,\n      \"high\": 0,\n      \"critical\": 0,\n      \"total\": 0\n    },\n    \"dependencies\": {\n      \"prod\": 155,\n      \"dev\": 638,\n      \"optional\": 83,\n      \"peer\": 0,\n      \"peerOptional\": 0,\n      \"total\": 844\n    }\n  }\n}\n",
+      "formato": "npm-audit-json",
+      "contagem": {
+        "critica": 0,
+        "alta": 0,
+        "media": 0,
+        "baixa": 0
+      }
+    },
+    {
+      "nome": "CONSISTENCIA",
+      "cmd": "python3 -m pip install --quiet pyyaml==6.0.2 && python3 tools/gerar_registros.py --check && python3 tools/validar_consistencia.py",
+      "codigo_saida": 0,
+      "duracao_s": 1.3,
+      "saida_sha256": "57a6d026bb0d2a8012e392639de096adaa4e80f98a7d3513f8a820c05c576c08",
+      "saida_final": "\n[notice] A new release of pip is available: 26.3 -> 26.3.1\n[notice] To update, run: pip install --upgrade pip\nOK: registros CSV coerentes com REQ e PLANO.\nOK: nenhuma inconsistência detectada pelos cruzamentos automáticos.\n"
+    },
+    {
+      "nome": "CONTRATO",
+      "cmd": "npm run lint:spec && base=\"$(mktemp -d)\" && git show origin/main:contracts/openapi.yaml > \"$base/openapi-base.yaml\" && docker run --rm -v \"$base:/base:ro\" -v \"$PWD/contracts:/head:ro\" tufin/oasdiff:v1.11.7 breaking /base/openapi-base.yaml /head/openapi.yaml --fail-on ERR --err-ignore /head/oasdiff-erros-aceitos.txt",
+      "codigo_saida": 0,
+      "duracao_s": 2.9,
+      "saida_sha256": "6c6e77c8158a9de841a8fb3a1904baef7aea5499a08f8afa82aaa259475d5b92",
+      "saida_final": "\n> minhapesquisa@0.1.0 lint:spec\n> spectral lint contracts/openapi.yaml\n\nNo results with a severity of 'error' found!\nUnable to find image 'tufin/oasdiff:v1.11.7' locally\nv1.11.7: Pulling from tufin/oasdiff\n9824c27679d3: Pulling fs layer\n4f4fb700ef54: Pulling fs layer\n4b5697e84f3f: Pulling fs layer\n4f4fb700ef54: Verifying Checksum\n4f4fb700ef54: Download complete\n9824c27679d3: Verifying Checksum\n9824c27679d3: Download complete\n4b5697e84f3f: Verifying Checksum\n4b5697e84f3f: Download complete\n9824c27679d3: Pull complete\n4f4fb700ef54: Pull complete\n4b5697e84f3f: Pull complete\nDigest: sha256:d6f1e645251cc1da527311955347d8ce8bd2b7ed09bcce07176b2577b8daf19c\nStatus: Downloaded newer image for tufin/oasdiff:v1.11.7\n\n"
+    },
+    {
+      "nome": "MUTACAO",
+      "cmd": "npm run test:mutacao -- --mutate apps/api/src/regras/papel-antigo.ts",
+      "codigo_saida": 1,
+      "duracao_s": 3.0,
+      "saida_sha256": "34e7a0f7405a98be6474896ce01d03a6f7176418b66d75f6a9e4b9faa54f4cfc",
+      "saida_final": "\n> minhapesquisa@0.1.0 test:mutacao\n> stryker run --mutate apps/api/src/regras/papel-antigo.ts\n\n\u001b[32m20:34:55 (92178) INFO ProjectReader\u001b[39m Found 1 of 469 file(s) to be mutated.\n\u001b[32m20:34:55 (92178) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 215 mutant(s)\n\u001b[32m20:34:55 (92178) INFO ConcurrencyTokenProvider\u001b[39m Creating 4 test runner process(es).\n\u001b[32m20:34:55 (92178) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n\u001b[32m20:34:56 (92178) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n\u001b[33m20:34:56 (92209) WARN VitestTestRunner\u001b[39m Vitest failed to find test files related to mutated files. Either disable `vitest.related` or import your source files directly from your test files. See https://stryker-mutator.io/docs/stryker-js/troubleshooting/#vitest-failed-to-find-test-files-related-to-mutated-files\n\u001b[32m20:34:56 (92178) INFO DryRunExecutor\u001b[39m No tests were found\n\u001b[91m20:34:56 (92178) ERROR Stryker\u001b[39m No tests were executed. Stryker will exit prematurely. Please check your configuration.\nfile:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:47\n            throw new ConfigError('No tests were executed. Stryker will exit prematurely. Please check your configuration.');\n                  ^\n\nConfigError: No tests were executed. Stryker will exit prematurely. Please check your configuration.\n    at DryRunExecutor.execute (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/process/3-dry-run-executor.js:47:19)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Stryker.run (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/stryker.js:52:53)\n    at async Stryker.runMutationTest (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/stryker.js:27:20)\n    at async Command.<anonymous> (file:///home/runner/work/minhapesquisa-s2r/minhapesquisa-s2r/repo/node_modules/@stryker-mutator/core/dist/src/stryker-cli.js:51:13) {\n  innerError: undefined\n}\n\nNode.js v24.22.3\n"
+    }
+  ],
+  "em": "2026-12-28T20:34:57+00:00"
+}
