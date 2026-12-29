@@ -641,7 +641,11 @@ def cmd_evidencia(args):
     ev = core.rodar_evidencia(args.repo, d, etapa, cfg, commit)
     with open(args.saida, "w", encoding="utf-8") as f:
         json.dump(ev, f, ensure_ascii=False, indent=2)
-    ok, problemas = core.avaliar(etapa, ev["passos"], cfg, st.nivel, st.testes_red_total)
+    try:
+        arqs = core.arquivos_de_teste(args.repo, d, cfg)
+    except ErroFL:
+        arqs = None
+    ok, problemas = core.avaliar(etapa, ev["passos"], cfg, st.nivel, st.testes_red_total, arqs)
     print(f"{etapa}: {'ok' if ok else 'falhou'}" + "".join(f"\n- {p}" for p in problemas))
 
 

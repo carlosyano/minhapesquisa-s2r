@@ -38,3 +38,30 @@ def test_correcao_de_escrita_so_mexe_em_teste_da_tarefa():
         assert False, "devia recusar"
     except ErroFL as e:
         assert "tests/test_velho.py" in str(e)
+
+
+# ---- fim do 3.1: o RED também confere erro de escrita nos testes novos
+CFG_RED = {"testes": {"globs": ["tests/**"]},
+           "comandos": {"TESTES": {"regex_falhas": r"Tests\s+(\d+) failed", "regex_aprovados": r"(\d+) passed"}}}
+VERMELHO = P("TESTES", 1, "Tests  2 failed | 0 passed")
+
+
+def test_red_aceita_simbolo_ausente_no_compilador_dos_testes():
+    ok, prob = core.avaliar("RED", [VERMELHO, P("TIPOS", 2, FALTA)], CFG_RED, "PADRAO", None, ["tests/test_soma.py"])
+    assert ok, prob
+
+
+def test_red_recusa_erro_de_escrita_no_teste_novo():
+    ok, prob = core.avaliar("RED", [VERMELHO, P("TIPOS", 2, PROMISE)], CFG_RED, "PADRAO", None, ["tests/test_soma.py"])
+    assert not ok and "erro de escrita nos testes novos" in prob[0] and "tests/test_soma.py:3 TS2339" in prob[0]
+
+
+def test_red_sem_passo_tipos_nao_muda_nada():
+    ok, prob = core.avaliar("RED", [VERMELHO], CFG_RED, "PADRAO", None, ["tests/test_soma.py"])
+    assert ok, prob
+
+
+def test_red_ignora_erro_de_escrita_em_teste_que_nao_e_da_tarefa():
+    outro = PROMISE.replace("tests/test_soma.py", "tests/velho.py")
+    ok, _ = core.avaliar("RED", [VERMELHO, P("TIPOS", 2, outro)], CFG_RED, "PADRAO", None, ["tests/test_soma.py"])
+    assert ok          # o teste velho não é desta tarefa; o GREEN e o hash cuidam dele

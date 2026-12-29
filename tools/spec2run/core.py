@@ -2158,7 +2158,27 @@ def _metrica(regex: str, texto: str) -> float | None:
     return float(m[-1]) if m else None
 
 
-def avaliar(etapa: str, passos: list[dict], cfg: dict, nivel: str, red_total: int | None) -> tuple[bool, list[str]]:
+def erros_de_escrita_nos_testes(passo: dict | None, arquivos_testes: list[str] | None, cfg: dict) -> list[str]:
+    """Proteção do fim do 3.1: no RED, o compilador dos testes (TIPOS) pode acusar símbolo que ainda não existe (esperado: o
+    código vem depois), mas NÃO erro de escrita do próprio teste (await fora do parêntese, nome não declarado, sintaxe). Esse erro
+    seria descoberto só no GREEN, com o BUILDER já pago. Só confere se o passo TIPOS rodou; sem ele, nada muda."""
+    if not passo or passo["codigo_saida"] == 0:
+        return []
+    alvo = {a.replace("\\", "/").lstrip("./") for a in (arquivos_testes or [])}
+    globs = cfg["testes"]["globs"]
+    achados = []
+    for m in _RX_ERRO_TS.finditer(passo["saida_final"]):
+        arq = m["arq"].replace("\\", "/").lstrip("./")
+        if (arq in alvo if alvo else casa(arq, globs)) and erro_ts_de_escrita(m["cod"], m["msg"]):
+            achados.append(f"{arq}:{m['lin'] or m['lin2']} {m['cod']} {m['msg'][:120]}")
+    if not achados:
+        return []
+    mais = f" (+{len(achados) - 5})" if len(achados) > 5 else ""
+    return ["erro de escrita nos testes novos (não é falta de código): " + "; ".join(achados[:5]) + mais]
+
+
+def avaliar(etapa: str, passos: list[dict], cfg: dict, nivel: str, red_total: int | None,
+            arquivos_testes: list[str] | None = None) -> tuple[bool, list[str]]:
     """Decide PASS/FAIL a partir da saída bruta. É chamada de novo no job que registra,
     para não confiar no 'ok' que veio do job onde rodou código de agente."""
     t = cfg["comandos"]["TESTES"]
@@ -2183,6 +2203,7 @@ def avaliar(etapa: str, passos: list[dict], cfg: dict, nivel: str, red_total: in
             problemas.append("os testes novos passaram sem código novo: eles não testam o comportamento pedido")
         elif falhas < 1:
             problemas.append("o executor falhou sem falha de teste (erro de sintaxe, import ou configuração?)")
+        problemas += erros_de_escrita_nos_testes(por_nome.get("TIPOS"), arquivos_testes, cfg)
         return not problemas, problemas
     # GREEN
     exigidos = list(PASSOS_MINIMOS_GREEN) + [n for n in cfg.get("green_extra", []) if n not in PASSOS_MINIMOS_GREEN]
@@ -2243,6 +2264,8 @@ def rodar_evidencia(repo: str, tarefa_dir: str, etapa: str, cfg: dict, commit: s
         cmd = cmds["TESTES"].get("cmd_arquivos", cmds["TESTES"]["cmd"] + " {arquivos}")
         passos.append(_rodar("TESTES", cmd.replace("{arquivos}", " ".join(shlex.quote(a) for a in arqs)), repo, timeout,
                              guardar=20000))
+        if cmds.get("TIPOS", {}).get("cmd"):    # proteção do 3.1: erro de escrita do teste novo aparece já no RED
+            passos.append(_rodar("TIPOS", cmds["TIPOS"]["cmd"], repo, timeout))
     elif etapa == "GREEN":
         ordem = ordem_green(cfg, st.nivel)
         for nome in ordem:
@@ -2487,7 +2510,11 @@ def registrar_evidencia(repo: str, tarefa_dir: str, ev: dict, cfg: dict, commit_
         raise ErroFL(f"evidência {ev['etapa']} recebida na fase {st.fase}")
     if ev["commit"] != commit_atual:
         raise ErroFL(f"evidência é do commit {ev['commit'][:8]}, a branch está em {commit_atual[:8]}")
-    ok, problemas = avaliar(ev["etapa"], ev["passos"], cfg, st.nivel, st.testes_red_total)
+    try:
+        arqs_testes = arquivos_de_teste(repo, tarefa_dir, cfg)
+    except ErroFL:
+        arqs_testes = None
+    ok, problemas = avaliar(ev["etapa"], ev["passos"], cfg, st.nivel, st.testes_red_total, arqs_testes)
     th = hash_testes(repo, cfg)
     dados = {"etapa": ev["etapa"], "commit": commit_atual, "testes_hash": th}
     if ev["etapa"] == "RED":
