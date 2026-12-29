@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import fnmatch
 import re
 from dataclasses import dataclass, field
 
@@ -578,9 +579,75 @@ def conferir(texto: str, repo: str, cfg: dict) -> Resultado:
                 r.erros.append(f"normativa: ADDED {i}, mas {i} já existe nos arquivos normativos")
         _conferir_tipo_do_provisorio(deltas, fonte, ids, r)
         _conferir_aplicacao(deltas, repo, cfg, ids, r)
+        _avisar_ligados(p, deltas, base, repo, cfg, ids, r)
     _conferir_arquivos(p, repo, cfg, r)
     _kit_atual(p, repo, r.erros)
     return r
+
+
+def _tokens(re_ca: "re.Pattern", txt: str) -> list:
+    return re_ca.findall(txt)
+
+
+def _testes_com(repo: str, cfg: dict, cas: list) -> dict:
+    """Arquivos de teste (globs de testes.globs) que citam cada CA como palavra inteira. Só lê texto; ignora node_modules."""
+    globs = (cfg.get("testes") or {}).get("globs") or []
+    achados: dict = {c: [] for c in cas}
+    if not globs or not cas:
+        return achados
+    padrao = re.compile(r"(?<![\w-])(" + "|".join(re.escape(c) for c in cas) + r")(?![\w-])")
+    for raiz, dirs, arquivos in os.walk(repo):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", ".git")]
+        for a in arquivos:
+            rel = os.path.relpath(os.path.join(raiz, a), repo).replace(os.sep, "/")
+            if rel.endswith(".md") or not any(fnmatch.fnmatch(rel, g) for g in globs):
+                continue       # índice de testes em .md só repete os IDs: não é teste
+            try:
+                txt = open(os.path.join(raiz, a), encoding="utf-8").read()
+            except (OSError, UnicodeDecodeError):
+                continue
+            for c in set(padrao.findall(txt)):
+                achados[c].append(rel)
+    return achados
+
+
+def _avisar_ligados(p: Pacote, deltas: list, base: dict, repo: str, cfg: dict, ids: dict, r: Resultado) -> None:
+    """Proteção 1 (item 2.1): para cada ID existente que o pacote MODIFICA ou REMOVE, lista os critérios (CA) ligados a ele pela
+    matriz de rastreabilidade que o pacote NÃO cita, e os testes que os mencionam. Só avisa, nunca bloqueia: o código não sabe se
+    há contradição, só mostra onde olhar. O chat usa a lista para perguntar ao PO antes de fechar o pacote."""
+    alvos = [i for op, i, _ in deltas if op in ("MODIFIED", "REMOVED")]
+    if not alvos:
+        return
+    re_ca = re.compile(r"(?<![\w-])" + core._re_id(ids, "criterio") + r"(?![\w-])")
+    re_rf = re.compile(r"(?<![\w-])RF-\d+(?![\w-])")
+    fonte = "\n".join(i["texto"] for i in base["itens"])
+    linhas = fonte.split("\n")
+    matriz = [l for l in linhas if re.match(r"^\|\s*RF-\d+\s*\|", l)]
+    citados = set(_tokens(re_ca, "\n".join([p.blocos.get("spec", ""), p.blocos.get("normativa", "")])))
+    for i in alvos:
+        tok = re.compile(r"(?<![\w-])" + re.escape(i) + r"(?![\w-])")
+        definicao = [l for l in linhas if re.match(r"^\|\s*" + re.escape(i) + r"\s*\|", l)]
+        rfs = set(re_rf.findall(" ".join(definicao))) | ({i} if i.startswith("RF-") else set())
+        cas: set = set(_tokens(re_ca, " ".join(definicao))) if not i.startswith("RF-") else set()
+        for l in matriz:
+            if tok.search(l) or re_rf.search(l).group(0) in rfs:
+                cas |= set(_tokens(re_ca, l))
+        cas.discard(i)
+        if re.fullmatch(core._re_id(ids, "criterio"), i):
+            cas = set()
+        faltam = sorted(cas - citados)
+        if not faltam:
+            continue
+        testes = _testes_com(repo, cfg, faltam)
+        com = [f"{c} ({', '.join(sorted(testes[c])[:3])})" for c in faltam if testes[c]]
+        sem = [c for c in faltam if not testes[c]]
+        msg = (f"{i} é alterado pelo pacote e está ligado a critérios que o pacote não cita: {', '.join(faltam[:20])}"
+               + (f" (+{len(faltam) - 20})" if len(faltam) > 20 else "") + ". ")
+        if com:
+            msg += "Testes que mencionam: " + "; ".join(com[:10]) + ". "
+        if sem:
+            msg += f"Sem teste que cite: {', '.join(sem[:10])}. "
+        r.avisos.append(msg + "Confirme com o PO se algum contradiz a mudança; se sim, inclua o MODIFIED dele ou diga que fica fora.")
 
 
 def _conferir_tipo_do_provisorio(deltas: list, fonte: str, ids: dict, r: Resultado) -> None:
