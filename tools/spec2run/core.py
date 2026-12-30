@@ -1097,6 +1097,7 @@ PROXIMA = {
     "RED_OK":        ("HUMANO", "TESTES", "aprovar os testes antes do código: /s2r aprovar testes  ou  /s2r rejeitar testes <motivo>"),
     "L2":            ("AGENTE", "BUILDER", "codigo"),
     "L2_MUTACAO":    ("AGENTE", "TEST_DESIGNER", "testes_mutacao"),   # DL-101: mutação perto da meta, só testes novos
+    "L2_TESTES":     ("AGENTE", "TEST_DESIGNER", "testes_green"),    # proteção 3.3: erro de ESCRITA no teste novo volta à IA de testes
     "CODIGO":        ("MAQUINA", "GREEN", "build, lint, testes, SAST, segredos, dependências e os extras do config"),
     "L3":            ("AGENTE", "REVIEWER", "codigo"),
     "REVISADO":      ("HUMANO", "L4", "ler o parecer abaixo e comentar /s2r aprovar codigo (o bot faz o merge quando os checks passarem) ou /s2r rejeitar codigo <motivo>; a implantação (L5) pede sua aprovação no Environment"),
@@ -1164,6 +1165,7 @@ class Estado:
     invalidacoes: int = 0                    # 2.0: vezes em que a prévia foi refeita porque o código mudou
     instaveis: int = 0                       # DL-100: falhas seguidas por instabilidade do fornecedor (o robô tenta de novo)
     pausa_fornecedor: dict | None = None     # DL-100: tarefa pausada por falha do fornecedor {papel, categoria, volta_em}
+    ciclos_testes_green: int = 0             # proteção 3.3: vezes em que um erro de escrita do teste novo voltou à IA de testes
     mutacao_ciclo: dict | None = None        # DL-101: mutação perto da meta; o TEST_DESIGNER recebe os sobreviventes
     delegacoes: dict = field(default_factory=dict)  # DL-105: regras automáticas ligadas pelo PO na issue de configuração
     fatia: dict | None = None                # DL-107: design acima do teto de arquivos; o PO divide ou segue assim
@@ -1515,6 +1517,9 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                     avancar("SPEC_REVISADA", "DESIGN")
                     st.aviso_design = d.get("aviso")
                     st.fatia, st.seguir_assim = d.get("fatia"), False   # design novo: a decisão sobre a fatia é refeita
+                elif p == "TEST_DESIGNER" and d.get("alvo") == "testes_green":
+                    avancar("L2_TESTES", "CODIGO")        # proteção 3.3: teste corrigido; o GREEN roda de novo, sem gastar o BUILDER
+                    st.testes_hash = d["testes_hash"]
                 elif p == "TEST_DESIGNER" and d.get("alvo") == "testes_mutacao":
                     avancar("L2_MUTACAO", "CODIGO")       # DL-101: testes só acrescentados; o GREEN roda de novo
                     st.testes_hash, st.mutacao_ciclo = d["testes_hash"], None
@@ -1582,6 +1587,14 @@ def estado(tarefa_dir: str, cfg: dict) -> Estado:
                             st.feedback = texto_ciclo_mutacao(d.get("mutacao") or {})
                         else:
                             st.feedback = "GREEN falhou só pelo teste de mutação:\n" + d["resumo"]
+                    elif d.get("origem") == "testes" and st.ciclos_testes_green < int(
+                            (cfg.get("limites") or {}).get("ciclos_testes_green", 2)):
+                        # Proteção 3.3: o GREEN falhou só por erro de ESCRITA em teste novo desta tarefa (ex.: await fora do
+                        # parêntese). O código não tem culpa: não gasta tentativa do BUILDER e volta à IA de testes, com
+                        # limite próprio. Acabando o limite, segue o caminho de antes (BUILDER e esgotamento).
+                        st.fase = "L2_TESTES"
+                        st.ciclos_testes_green += 1
+                        st.feedback = texto_ciclo_testes(d["resumo"])
                     else:
                         st.tentativas["BUILDER"] += 1
                         st.feedback = "GREEN falhou:\n" + d["resumo"]
@@ -1800,8 +1813,8 @@ def escopo_do_papel(papel: str, alvo: str, tarefa_rel: str, cfg: dict) -> tuple[
         return ([t + "revisao-spec.md"] if alvo == "spec" else [t + "revisao-codigo.md", t + "parecer-l4.md", t + "partes/*"]), []
     if papel == PAPEL_RELATOR:
         return [t + "relatorio-riscos.md"], []
-    if papel == "TEST_DESIGNER" and alvo == "testes_mutacao":
-        # DL-101: só testes (acrescentados); a configuração de teste e de mutação fica como está
+    if papel == "TEST_DESIGNER" and alvo in ("testes_mutacao", "testes_green"):
+        # DL-101 (mutação) e proteção 3.3 (erro de escrita): só testes (acrescentados); a configuração de teste e de mutação fica como está
         return (list(cfg["testes"]["globs"]) + [t + "testes.txt"],
                 list(ZONA_PROIBIDA) + [".spec2run/**/registro.jsonl"] + list(cfg["testes"].get("config_protegida", [])))
     if papel == "TEST_DESIGNER":
@@ -1821,6 +1834,54 @@ def _linhas_raw(raw_diff: str):
             meta, caminho = linha.split("\t", 1)
             campos = meta[1:].split()
             yield caminho, campos[1], campos[4][:1]
+
+
+# ----------------------------------------------------------------------------- proteção 3.3: de quem é a falha do GREEN
+# Erros do compilador que são de ESCRITA do teste (o teste está errado, mesmo com o código certo). Fora desta lista, o erro pode
+# ser de código que falta ou de assinatura diferente do esperado (TS2305, TS2307, TS2724, TS2554...): isso é do BUILDER.
+_TS_ESCRITA = {"TS2304", "TS2531", "TS2532", "TS2571", "TS7006", "TS7031", "TS18046", "TS18047", "TS18048"}
+_RX_ERRO_TS = re.compile(r"^(?P<arq>[^\s(:]+?)(?:\((?P<lin>\d+),\d+\)|:(?P<lin2>\d+):\d+)\s*[:-]\s*error\s+(?P<cod>TS\d+):\s*(?P<msg>.*)$", re.M)
+
+
+def erro_ts_de_escrita(cod: str, msg: str) -> bool:
+    n = int(cod[2:]) if cod[2:].isdigit() else 0
+    if cod in _TS_ESCRITA or 1000 <= n < 2000:        # 1xxx = sintaxe
+        return True
+    # propriedade que não existe num Promise: faltou o await (propriedade ausente em objeto comum é do código)
+    return cod == "TS2339" and bool(re.search(r"on type '(?:Promise|PromiseLike)<", msg))
+
+
+def origem_da_falha(passos: list[dict], problemas: list[str], arquivos_testes: list[str]) -> str:
+    """'testes' só quando TODA falha do GREEN é erro de escrita do compilador em arquivo de teste NOVO desta tarefa (os listados em
+    testes.txt). Qualquer outra coisa (teste falhando, símbolo ausente, lint, SAST, cobertura, mutação) é 'codigo'. Decide o código,
+    nunca a IA; na dúvida, 'codigo' (o caminho de antes)."""
+    # `problemas` é o que reprovou o GREEN (avaliar); passo de medição que sai com código ≠ 0 mas não reprova não conta.
+    tipos = next((p for p in passos if p["nome"] == "TIPOS" and p["codigo_saida"] != 0), None)
+    if tipos is None or not problemas or any(not x.startswith("TIPOS") for x in problemas):
+        return "codigo"
+    achados = list(_RX_ERRO_TS.finditer(tipos["saida_final"]))
+    if not achados:
+        return "codigo"
+    alvo = {a.replace("\\", "/").lstrip("./") for a in arquivos_testes}
+    for m in achados:
+        if m["arq"].replace("\\", "/").lstrip("./") not in alvo or not erro_ts_de_escrita(m["cod"], m["msg"]):
+            return "codigo"
+    return "testes"
+
+
+def texto_ciclo_testes(resumo: str) -> str:
+    return ("O GREEN falhou só por erro de escrita nos testes novos desta tarefa (o código não foi tocado e esta rodada não gastou "
+            "tentativa do BUILDER). Corrija só os testes desta tarefa listados em testes.txt; não mude teste que já existia, não "
+            "enfraqueça nenhuma verificação e não toque no código:\n" + resumo)
+
+
+def checar_testes_da_tarefa(raw_diff: str, listados: list[str], cfg: dict) -> None:
+    """Na correção de escrita (testes_green) só se mexe em teste desta tarefa: teste que já existia na main e não está em
+    testes.txt não pode ser alterado (o hash congela o resto, mas aqui a regra é dita antes)."""
+    fora = [c for c in testes_modificados(raw_diff, cfg) if c not in set(listados)]
+    if fora:
+        raise ErroFL("na correção de escrita só se altera teste desta tarefa (os de testes.txt); alterado fora dela: " + ", ".join(fora))
+
 
 
 def testes_modificados(raw_diff: str, cfg: dict) -> list[str]:
@@ -1988,7 +2049,7 @@ def checar_entrega(repo: str, tarefa_dir: str, papel: str, alvo: str, cfg: dict)
         faltam = [c for c in s.cas_must() if not re.search(rf"\b{re.escape(c)}\b", texto)]
         if faltam:
             raise ErroFL("critérios MUST sem teste (cite o ID no nome ou comentário do teste): " + ", ".join(faltam))
-        if alvo == "testes_mutacao":
+        if alvo in ("testes_mutacao", "testes_green"):
             return {"arquivos": arqs, "cas_cobertos": s.cas_must(), "testes_hash": hash_testes(repo, cfg)}
         return {"arquivos": arqs, "cas_cobertos": s.cas_must()}
     if papel == "BUILDER":
@@ -2442,6 +2503,11 @@ def registrar_evidencia(repo: str, tarefa_dir: str, ev: dict, cfg: dict, commit_
         else:
             Registro(tarefa_dir).anexar("DECISAO", auto)
             dados["testes_corrigidos_automatico"] = True
+    if ev["etapa"] == "GREEN" and not ok:
+        try:
+            dados["origem"] = origem_da_falha(ev["passos"], problemas, arquivos_de_teste(repo, tarefa_dir, cfg))
+        except ErroFL:
+            dados["origem"] = "codigo"
     so_mutacao = False
     if ev["etapa"] == "GREEN" and not ok and problemas and all(x.startswith("MUTACAO") for x in problemas) \
             and not any(p["codigo_saida"] != 0 and p["nome"] != "MUTACAO" and not p.get("formato") for p in ev["passos"]):

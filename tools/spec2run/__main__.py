@@ -473,6 +473,10 @@ def cmd_aceitar_entrega(args):
         caminhos = core.checar_escopo(raw, papel, alvo, rel, cfg)
         if papel in ("BUILDER", "TEST_DESIGNER"):
             core.checar_marcadores(_git(args.repo, "diff", "--cached", "-U0", "--no-renames", "--no-color"), papel, cfg)
+        if papel == "TEST_DESIGNER" and alvo == "testes_green":
+            # a lista vem do HEAD (já registrada), não do que o agente acabou de escrever em testes.txt
+            antes = _mostrar(args.repo, "HEAD", rel.rstrip("/") + "/testes.txt") or ""
+            core.checar_testes_da_tarefa(raw, [l.strip() for l in antes.splitlines() if l.strip() and not l.startswith("#")], cfg)
         if papel == "TEST_DESIGNER" and alvo == "testes_mutacao":
             core.checar_so_acrescimo(_git(args.repo, "diff", "--cached", "-U0", "--no-renames", "--no-color"), cfg)
         if papel == "BUILDER":
