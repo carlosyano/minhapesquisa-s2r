@@ -1,9 +1,9 @@
 REQ.md — MinhaPesquisa
 Especificação funcional (fonte da verdade para as IAs)
 
-Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação) · CHG-027 aceita na v2.15 em 22/12/2026 (página em análise na importação, tarefa #67 do Spec2Run) · CHG-028 aceita na v2.16 em 23/12/2026 (união da pergunta que continua na página seguinte na importação, tarefa #75 do Spec2Run) · CHG-029 aceita na v2.17 em 24/12/2026 (envio sem QR: a ordem das folhas vale como número da página, tarefa #82 do Spec2Run, parte 1 de 3) · CHG-030 aceita na v2.18 em 28/12/2026 (descarte da importação pela conferência das folhas, tarefa #97 do Spec2Run, parte 2 de 3) · CHG-031 aceita na v2.19 em 28/12/2026 (exemplo 13 do CA-057 passa a descartar, DEC-253; feita fora do robô depois da tarefa #101 do Spec2Run)
-Versão: 2.19
-Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026) · 22/12/2026 (v2.15, CHG-027) · 23/12/2026 (v2.16, CHG-028) · 24/12/2026 (v2.17, CHG-029) · 28/12/2026 (v2.18, CHG-030) · 28/12/2026 (v2.19, CHG-031)
+Status: APROVADO (Gate 1) · CHG-002 a CHG-011 aceitas (CHG-011 propagada na v2.1, IMP-005) · CHG-013 aceita na v2.3 · CHG-014 aceita na v2.4 · CHG-015 aceita na v2.5 · CHG-016 aceita na v2.6 · CHG-017 aceita na v2.7 (Q-063 a Q-071 respondidas; REV-REQ-011 a REV-REQ-015; Q-072 a Q-081 respondidas; ciclo de revisão encerrado pela DEC-073 na rodada 5; Q-082 e Q-083, do IA-DEV do IMP-008, respondidas) · CHG-018 aceita na v2.8 em 07/11/2026 (Q-084 a Q-098 respondidas; rodadas 1 a 4 corrigidas, REV-REQ-016 a REV-REQ-019; ciclo de revisão encerrado pela DEC-073 na rodada 4) · CHG-019 aceita na v2.9 em 13/11/2026 (Q-099 a Q-118 respondidas; ciclo de revisão fechado na rodada 6, REV-REQ-020 a REV-REQ-025, e Q-115 a Q-117 conferidas na rodada 6, REV-REQ-025) · CHG-020 aceita na v2.10 em 21/11/2026 (limpeza diária dos arquivos de importações terminadas, F-21; REV-REQ-026 e REV-PLANO-028, 0 bloqueantes e 0 altos) · CHG-021 aceita na v2.11 em 28/11/2026 (aviso e confirmação quando o arquivo não é do formulário escolhido, RF-017, RN-056; REV-REQ-027 a REV-REQ-031, 0 bloqueantes desde a rodada 3 e 1 alto tratado na rodada 5; Q-119 a Q-142 respondidas) · CHG-025 aceita na v2.13 em 17/12/2026 (conferência da importação, tarefa #47 do Spec2Run) · CHG-026 aceita na v2.14 em 19/12/2026 (numeração do original na importação) · CHG-027 aceita na v2.15 em 22/12/2026 (página em análise na importação, tarefa #67 do Spec2Run) · CHG-028 aceita na v2.16 em 23/12/2026 (união da pergunta que continua na página seguinte na importação, tarefa #75 do Spec2Run) · CHG-029 aceita na v2.17 em 24/12/2026 (envio sem QR: a ordem das folhas vale como número da página, tarefa #82 do Spec2Run, parte 1 de 3) · CHG-030 aceita na v2.18 em 28/12/2026 (descarte da importação pela conferência das folhas, tarefa #97 do Spec2Run, parte 2 de 3) · CHG-031 aceita na v2.19 em 28/12/2026 (exemplo 13 do CA-057 passa a descartar, DEC-253; feita fora do robô depois da tarefa #101 do Spec2Run) · CHG-032 aceita na v2.20 em 30/12/2026 (mensagem do descarte na página de demonstração, RF-035 a RF-040, DEC-254)
+Versão: 2.20
+Data de aprovação: 24/10/2026 (v1.2) · 27/10/2026 (v1.3, CHG-002; v1.4, CHG-003) · 28/10/2026 (v1.5 e v1.6, CHG-004; v1.7, CHG-005; v1.8, CHG-006) · 29/10/2026 (v1.9, CHG-007; v1.10, CHG-008) · 03/11/2026 (v1.11, CHG-009; v1.12, CHG-010; v2.0 e v2.1, CHG-011) · 05/11/2026 (v2.3, CHG-013; v2.4, CHG-014; v2.5, CHG-015; v2.6, CHG-016) · 06/11/2026 (v2.7, CHG-017) · 07/11/2026 (v2.8, CHG-018) · 10/11/2026 (v2.9, CHG-019, proposta) · 19/11/2026 (v2.10, CHG-020, aceita 21/11/2026) · 27/11/2026 (v2.11, CHG-021, proposta) · 17/12/2026 (v2.13, CHG-025) · 19/12/2026 (v2.14, CHG-026) · 22/12/2026 (v2.15, CHG-027) · 23/12/2026 (v2.16, CHG-028) · 24/12/2026 (v2.17, CHG-029) · 28/12/2026 (v2.18, CHG-030) · 28/12/2026 (v2.19, CHG-031) · 30/12/2026 (v2.20, CHG-032)
 Nível de rigor: Completo (DEC-001)
 Perfil de plataforma: Bloco P — Web SaaS com dados pessoais (confirmado), aplicado no que couber à aplicação local da DEC-107
 Responsável: Carlos Yano
@@ -38,6 +38,8 @@ Nota da v2.17 (CHG-029, issue #82 do Spec2Run, parte 1 de 3, feita fora do robô
 Nota da v2.18 (CHG-030, parte 2 de 3 da mudança do envio sem QR, pedida pelo responsável e definida no chat; aceita pelo responsável em 28/12/2026): no envio sem QR legível em nenhuma folha, com a ordem das folhas valendo (RN-061) e sem páginas informadas, a folha que a IA indica como outra página (com confiança no limite ou acima) ou que a IA não reconhece (inclui foto ruim) descarta a aplicação inteira: as imagens são apagadas, fica só um registro curto (data, folha, página vista e motivo) e a usuária envia de novo, do início, com uma mensagem que cita só a primeira folha com erro (ERR-049). O descarte só conclui com todas as imagens apagadas (3 tentativas, depois `erro_leitura`, ERR-050); a conferência da RN-056 (ERR-047) continua antes; com QR legível, com páginas informadas ou com a IA fora do ar não há descarte. A API devolve `mensagem_descarte` na aplicação descartada por esta regra. Entram os RF-024 a RF-034, a RN-062, os CA-107 a CA-123, o ERR-049, o ERR-050, a DEC-251 e a DEC-252 (técnica, no PLANO) e o IMP-018; mudam o RF-023, a RN-052 (item 3), a RN-061 (item 3), o ERR-004, o CA-053 (exemplos 1a, 2 e 5), o CA-103, a FL-001 (nova linha de descarte) e o Risco 1. A mensagem na tela de demonstração e a remoção do `identifyApplication` ficam para a parte 3.
 
 Nota da v2.19 (CHG-031, correção da v2.18 achada na tarefa #101 do Spec2Run; aceita pelo responsável em 28/12/2026, que concordou com a recomendação da coordenação): o exemplo 13 do CA-057 ainda esperava `identificacao_pendente` para uma folha não reconhecida (confiança 0,40, abaixo do limite) num envio sem QR com a versão escolhida e a ordem valendo. Pelo RF-025 e pela DEC-251, esse envio descarta a aplicação (ERR-049); a v2.18 não revisou esse exemplo. O exemplo 13 passa a esperar o descarte, sem `identifyApplication` depois. A DEC-253 registra que o padrão de data e local do projeto, atualizado no envio (DEC-192), continua valendo depois do descarte, para a usuária não digitar de novo no reenvio. Entram a DEC-253; mudam o CA-057 (exemplo 13) e a matriz de CAs sem novo ID. Nenhum RF, RN, CA ou ERR novo.
+
+Nota da v2.20 (CHG-032, definida no chat pelo responsável com o pacote da mensagem do descarte na tela; aceita pelo responsável em 29/12/2026 e propagada por código, sem IA): a API já devolve `mensagem_descarte` (RF-033), mas a página de demonstração, única tela hoje, só mostrava o estado `descartada` e o aviso ERR-049. Entram os RF-035 a RF-040: a página mostra a frase num quadro em destaque na seção de resultado, só com a frase da API, visível até o próximo envio, sem quadro quando não há mensagem (inclusive no descarte manual), como texto simples e nunca como HTML; a tela real de envio (TL-005) também deverá mostrá-la. A DEC-254 registra a escolha da tela e o que fica de fora (o ERR-050 não ganha mensagem nesta mudança). Entram também os CA-124 a CA-129. Nenhuma RN ou ERR novo; sem mudança de contrato.
 
 Nota da v2.10 (CHG-020, proposta em 19/11/2026 e aceita em 21/11/2026): o achado F-21 do PLANO (§12.3) previa o job diário que apaga os arquivos que sobram de importações de formulário terminadas, adiado para o job de expurgo da RN-030. O responsável decidiu mantê-lo separado do expurgo (DEC-237). A REQ passa a ter o RF-016, as regras RN-053 a RN-055, os critérios de aceite CA-064 a CA-070 e o ERR-046. O expurgo da RN-030 e a lista de eliminações não mudam e seguem no IMP-004. Nenhuma regra de negócio existente muda: o job só limpa o resto que a RN-028 e a DEC-142 já mandavam apagar. As regras novas da limpeza (RN-053 a RN-055: lista fechada de estados, sem auditoria quando não há o que apagar, nova tentativa no dia seguinte, ação de auditoria nova, banco indisponível) valem pelo aceite da CHG-020 pelo responsável em 21/11/2026, sem Q nova (AGENTS §5, passo 5).
 
@@ -345,6 +347,7 @@ Regra de precedência: em caso de conflito entre o texto desta REQ e esta tabela
 | DEC-249 | 24/12/2026 | negócio | A ordem das folhas vale como número da página no envio sem QR (CHG-029, issue #82 do Spec2Run, parte 1 de 3) | Manter a página indicada só pela IA (DEC-171); a ordem vale e a IA só confere; a ordem vale sem conferência | Sem QR legível em nenhuma folha e com a versão escolhida válida, a folha N do envio vale como página N da versão (RN-061). Número de folhas diferente do total da versão: o envio é recusado com ERR-004 antes de gravar ou chamar a IA, com as duas contagens no `detail`. Com a contagem igual, a identificação por IA continua e só confere: divergência ou folha não reconhecida levam a `identificacao_pendente` com ERR-004, como hoje (o descarte automático é a parte 2). A página sem perguntas vale pela ordem quando a IA não a reconhece. Vale também no papel antigo. Revê a DEC-171 (a ordem das folhas importava) e a DEC-196 (a contagem passa a recusar o envio em vez de deixar a aplicação pendente) | Pedido do responsável em 23/12/2026: a usuária é a responsável pela ordem das folhas, e a tela que pedia o número de cada página é trabalho desnecessário; a página sem perguntas e o papel antigo foram propostos pelo assistente ao fazer a parte 1 fora do robô e valem com o aceite deste PR | definitivo | Médio | DEC-171, DEC-196, DEC-188, DEC-169, RN-052, RN-061, FL-001, CA-052, CA-053, CA-101, CA-102, CA-103, CA-104, CA-105, CA-106, ERR-004 |
 | DEC-251 | 28/12/2026 | negócio | Descarte da importação pela conferência das folhas (CHG-030, tarefa #97 do Spec2Run, parte 2 de 3) | Manter a aplicação em `identificacao_pendente` com ERR-004 (parte 1); descartar também com QR legível; descartar com a IA fora do ar ou sem cota; medir a nitidez da imagem; guardar a imagem depois do descarte | No envio sem QR legível em nenhuma folha, com a ordem das folhas valendo (RN-061) e sem páginas informadas, a folha que a IA indica como outra página (confiança no limite ou acima) ou que a IA não reconhece (sem página, página fora do total ou confiança abaixo do limite, o que inclui foto ruim) descarta a aplicação inteira. A mensagem cita só a primeira folha com erro e pede conferir todas e enviar de novo, do início (ERR-049). Fica só o registro: data, folha, página vista e motivo; nada de imagem nem de leitura é reaproveitado. O descarte só conclui com todas as imagens apagadas (3 tentativas, depois `erro_leitura`, ERR-050). A conferência da RN-056 (ERR-047) vem antes. Com QR legível, com páginas informadas ou com a IA fora do ar, vale o comportamento anterior. Foto ruim é a que a IA reconhece com confiança abaixo do limite ou não reconhece; o limite não muda. O descarte manual não muda nesta parte | O responsável escolheu descartar tudo em vez de pedir as páginas (cada uma das respostas está registrada no pacote da tarefa #97) e escolheu que o descarte só conclua com tudo apagado; dado PESSOAL com Nível ELEVADO | definitivo | Alto | DEC-171, DEC-249, DEC-077, DEC-178, DEC-240, RF-023, RF-024, RF-025, RF-026, RF-027, RF-028, RF-029, RF-030, RF-031, RF-032, RF-033, RF-034, RN-061, RN-062, CA-107, CA-108, CA-109, CA-110, CA-111, CA-112, CA-113, CA-114, CA-115, CA-116, CA-117, CA-118, CA-119, CA-120, CA-121, CA-122, CA-123, ERR-049, ERR-050, ERR-004, ERR-047 |
 | DEC-253 | 28/12/2026 | negócio | Padrão de data e local do projeto depois do descarte (CHG-031, tarefa #101 do Spec2Run) | Voltar o padrão ao valor anterior ao envio descartado; manter o padrão informado no envio descartado | Depois do descarte da aplicação (RF-024, RF-025), o padrão de data e local do projeto, atualizado no envio (DEC-192), continua com os valores informados nesse envio, para a usuária não digitar de novo no reenvio. O que o envio guardou na aplicação descartada segue a RF-028 e não muda | O padrão é do projeto, não da aplicação, e o descarte não o desfaz; o responsável concordou com a recomendação em 28/12/2026 | definitivo | Baixo | DEC-251, DEC-192, DEC-186, RF-025, RF-028, CA-057 |
+| DEC-254 | 30/12/2026 | negócio | Mensagem do descarte na tela (CHG-032, tarefa da mensagem do descarte, definida no chat) | Só a REQ e a API, sem tela; a tela real de envio (TL-005, que ainda não existe como código); a faixa de erro que some no primeiro clique; incluir o ERR-050 com mensagem nova | A mensagem do descarte (RF-033) aparece na página de demonstração, única tela hoje, num quadro fixo em destaque na seção de resultado, visível até o próximo envio (RF-035 a RF-040); a tela real de envio (TL-005) também deverá mostrá-la quando existir (RF-040). O ERR-050 continua sem mensagem à usuária e vira outra tarefa | O responsável respondeu "Sim" às recomendações em 29/12/2026: a demonstração é a única tela que permite ver a mensagem funcionando; o quadro fixo permite ler com calma; o ERR-050 é raro e exige decidir um texto novo | definitivo | Baixo | DEC-251, DEC-253, RF-033, RF-035, RF-040, TL-005, ERR-049, ERR-050 |
 
 3.1 Decisões ainda pendentes (viram Q ou GX)
 
@@ -1514,6 +1517,36 @@ Quem executa: o sistema, no worker, quando a identificação das folhas termina 
 Regra: A conferência de perguntas da RN-056 continua antes do descarte: no envio sem QR, se ela acusa diferença de perguntas, a aplicação vai a `identificacao_pendente` com o aviso ERR-047, como hoje, e não é descartada. O descarte só vale quando a RN-056 não acusa diferença. O que acontece depois do Prosseguir não muda nesta tarefa.
 Critérios: CA-123.
 
+**RF-035 — A tela mostra a mensagem do descarte num quadro**
+Quem executa: a usuária, ao acompanhar o resultado do envio na página de demonstração.
+Regra: Quando a aplicação está `descartada` e a resposta da API traz `mensagem_descarte` (RF-033), a seção de resultado mostra essa frase num quadro em destaque.
+Critérios: CA-124.
+
+**RF-036 — O quadro mostra só a frase do descarte**
+Quem executa: a usuária, ao acompanhar o resultado do envio na página de demonstração.
+Regra: O quadro mostra só a frase de `mensagem_descarte`, sem nome de arquivo, sem código técnico e sem outro texto dentro dele. O aviso ERR-049 continua ao lado do estado, fora do quadro.
+Critérios: CA-125.
+
+**RF-037 — O quadro fica visível até o próximo envio**
+Quem executa: a usuária, ao acompanhar o resultado do envio na página de demonstração.
+Regra: O quadro continua visível enquanto a tela mostrar essa aplicação, mesmo depois de outras ações que só exibem mensagem, e some quando a usuária começa um novo envio.
+Critérios: CA-126.
+
+**RF-038 — Sem mensagem do descarte não há quadro**
+Quem executa: a usuária, ao acompanhar o resultado do envio na página de demonstração.
+Regra: Sem `mensagem_descarte` na resposta (aplicação em outro estado, ou descartada manualmente), o quadro não aparece.
+Critérios: CA-127.
+
+**RF-039 — A frase do descarte entra como texto simples**
+Quem executa: a usuária, ao acompanhar o resultado do envio na página de demonstração.
+Regra: A frase entra na tela como texto simples, sem negrito nem link, e nunca como HTML.
+Critérios: CA-128.
+
+**RF-040 — A tela real de upload também mostra a mensagem do descarte**
+Quem executa: a usuária, ao acompanhar o resultado do envio na tela de upload de imagens (TL-005), quando ela existir.
+Regra: A tela real de envio de imagens (TL-005) também mostra a mensagem do descarte (`mensagem_descarte`, RF-033), com as mesmas regras da página de demonstração.
+Critérios: CA-129.
+
 6.2 Requisitos não funcionais (RNF)
 
 Ver seção 4.2 (RN-023 a RN-036) para os detalhes de verificação de cada RNF.
@@ -2507,6 +2540,36 @@ Dado um envio sem QR com 2 folhas em que a IA indica a página 1 nas duas e falt
 Quando a conferência termina
 Então a aplicação vai a `identificacao_pendente` com o aviso ERR-047 e não é descartada.
 
+CA-124 — o quadro mostra a frase do descarte (RF-035)
+Dado uma aplicação `descartada` com `mensagem_descarte` igual a "A folha 2 parece ser a página 3 do formulário. Confira a ordem, confira todas as folhas e envie de novo, do início."
+Quando a tela mostra essa aplicação
+Então o quadro mostra exatamente essa frase.
+
+CA-125 — o quadro não leva código técnico nem nome de arquivo (RF-036)
+Dado o quadro visível com a frase do descarte
+Quando se lê o conteúdo do quadro
+Então ele não contém "ERR-049" nem nome de arquivo, e o aviso continua ao lado do estado.
+
+CA-126 — o quadro fica visível até um novo envio (RF-037)
+Dado o quadro visível
+Quando a tela exibe uma mensagem de falha da consulta, ou a usuária envia novas folhas
+Então no primeiro caso o quadro continua visível e no segundo ele some.
+
+CA-127 — sem mensagem do descarte não há quadro (RF-038)
+Dado uma aplicação em outro estado, ou descartada sem `mensagem_descarte`
+Quando a tela a mostra
+Então o quadro não aparece.
+
+CA-128 — a frase entra como texto simples (RF-039)
+Dado `mensagem_descarte` com marcação HTML
+Quando a tela mostra a aplicação
+Então o quadro exibe o texto literal, sem criar elemento nem link.
+
+CA-129 — a especificação registra a tela real (RF-040)
+Dado a REQ depois desta mudança
+Quando se lê o RF-040
+Então ele cita a TL-005 e a mensagem do descarte.
+
 CA-050 — Planilha em formato longo
 Dado que o projeto "Saúde 60+" tem a aplicação A1 (`concluida`, assinatura `presente`, data da aplicação 2026-11-05) da respondente "Maria da Silva", CPF "529.982.247-25", e a aplicação A2 (`concluida`, assinatura `ausente`)
 E as páginas da A1 vieram do arquivo "maria.pdf"
@@ -2994,6 +3057,12 @@ A matriz completa é mantida em `registros/matriz_rastreabilidade.csv`, idêntic
 | RF-032 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-121 | — | — | CMP-Upload | IMP-018 |
 | RF-033 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-122 | — | getApplication | CMP-Upload | IMP-018 |
 | RF-034 | RN-052, RN-056, RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-123 | — | — | CMP-Upload | IMP-018 |
+| RF-035 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-124 | — | — | CMP-Upload | IMP-019 |
+| RF-036 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-125 | — | — | CMP-Upload | IMP-019 |
+| RF-037 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-126 | — | — | CMP-Upload | IMP-019 |
+| RF-038 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-127 | — | — | CMP-Upload | IMP-019 |
+| RF-039 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-128 | — | — | CMP-Upload | IMP-019 |
+| RF-040 | RN-061, RN-062 | ENT-004, ENT-025 | FL-001 | US-001 | CA-129 | — | — | CMP-Upload | IMP-019 |
 
 8.2 Catálogo de Erros (ERR)
 
@@ -3215,7 +3284,7 @@ Testes sentinela são casos de teste de alto nível que validam os riscos críti
 
 Reavaliado na v1.3. Itens verificáveis por script são checados no CI por `tools/validar_consistencia.py`; o resultado do script prevalece sobre este texto.
 
-- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-034, RNF-001 a RNF-015, RN-001 a RN-062, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 118 CAs (CA-001 a CA-123 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-252, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
+- [x] 1. IDs únicos e rastreáveis: RF-001 a RF-040, RNF-001 a RNF-015, RN-001 a RN-062, ENT-001 a ENT-031, FL-001 a FL-004, TL-001 a TL-015, US-001 a US-014, 124 CAs (CA-001 a CA-129 e CA-014b, sem os retirados na v2.1: CA-010, CA-016, CA-025, CA-026b, CA-034, CA-037b, CA-038 e CA-043), ERR do catálogo (seção 8.2, incluindo os descontinuados), TS-001 a TS-008, DEC-001 a DEC-036 e DEC-054 a DEC-061, DEC-064 a DEC-082 (tabela da REQ; inclui DEC técnicas anteriores à Fase 3, como DEC-007, DEC-022 e DEC-036), DEC-037 a DEC-053, DEC-062 e DEC-063 (técnicas, no PLANO), as DEC seguintes da REQ e do PLANO até a DEC-254, Q-001 a Q-143 e GX-001. Verificado por script (IDs citados existem nos registros).
 - [x] 2. BDD com dados concretos: tabelas de exemplos nos CAs de alto risco CA-002, CA-008, CA-012, CA-023, CA-029, CA-030 e CA-032 (adicionadas na v1.3; na v1.2 só o CA-029 tinha tabela).
 - [x] 3. Estados e fluxos fechados: FL-001 com tabela de criação e entradas em `aguardando_cota`; FL-002 com ordem de avaliação explícita; FL-004 com as transições da importação (CHG-014). Estados verificados por script contra o dicionário e o contrato.
 - [x] 4. Dicionário de dados completo: 31 entidades com as 11 propriedades; `registros/dicionario_dados.csv` idêntico, verificado por script.
