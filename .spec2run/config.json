@@ -2,7 +2,7 @@
  "versao": "1.4",
  "fluxo": "1.4",
  "dados_sensiveis": "PERMITIR_COM_ELEVADO",
- "aprovar_testes": false,
+ "aprovar_testes": true,
  "nivel_minimo": "ELEVADO",
  "ids": {
   "requisito": [
