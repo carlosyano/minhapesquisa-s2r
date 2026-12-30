@@ -24,6 +24,7 @@ export const PAGINA_DEMO = `<!doctype html>
   .invalido { outline: 2px solid #b00020; }
   details.importar { margin-top: 20px; border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; }
   details.importar summary { font-weight: 600; cursor: pointer; }
+  .descarte { background: #fde8e8; border: 2px solid #a40000; padding: 10px 14px; border-radius: 6px; margin: 10px 0; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -100,6 +101,7 @@ export const PAGINA_DEMO = `<!doctype html>
   <section id="resultado" hidden>
     <h2>4. Resultado</h2>
     <p>Estado: <strong id="estado"></strong> <span id="aviso"></span></p>
+    <div id="descarte" class="descarte" hidden></div>
     <table><thead><tr><th>Imagem</th><th>Arquivo</th><th>Tipo</th><th>Página</th><th>QR e registro</th><th></th></tr></thead><tbody id="paginas"></tbody></table>
     <form id="f-identificar" hidden>
       <p>Informe o número de cada página do formulário (a identificação automática falhou):</p>
@@ -233,6 +235,9 @@ function mostrar(a) {
   $('resultado').hidden = false;
   $('estado').textContent = a.estado;
   $('aviso').textContent = a.aviso ? '(aviso ' + a.aviso + ')' : '';
+  const mensagemDescarte = a.estado === 'descartada' && typeof a.mensagem_descarte === 'string' ? a.mensagem_descarte : '';
+  $('descarte').textContent = mensagemDescarte;
+  $('descarte').hidden = mensagemDescarte === '';
   $('json').textContent = JSON.stringify(a, null, 2);
   const corpo = $('paginas'); corpo.replaceChildren();
   const campos = $('campos-identificar'); campos.replaceChildren();
@@ -455,6 +460,7 @@ function limpar() {
   $('f-upload').reset();
   for (const id of ['paginas', 'campos-identificar', 'itens', 'divergencias', 'json']) $(id).replaceChildren();
   $('resultado').hidden = true; $('revisao').hidden = true; $('exportacao').hidden = true;
+  $('descarte').textContent = ''; $('descarte').hidden = true;
   $('assinatura').selectedIndex = 0;
 }
 
@@ -469,6 +475,7 @@ $('tentar').addEventListener('click', async () => {
 
 $('f-upload').addEventListener('submit', async (e) => {
   e.preventDefault(); mensagem();
+  $('descarte').textContent = ''; $('descarte').hidden = true;
   const fd = new FormData();
   // Campos de texto antes dos arquivos (DEC-169, DEC-179). O formulário escolhido vai sempre (DEC-215).
   if (!DADOS.formId) { mensagem('Escolha o formulário (item 2) antes de enviar.'); return; }
