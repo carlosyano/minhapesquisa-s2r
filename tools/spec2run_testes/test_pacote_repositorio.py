@@ -268,3 +268,58 @@ def test_issue_sem_pacote_segue_o_caminho_de_antes(repo):
     assert a.returncode == 0, a.stdout + a.stderr
     assert est["tipo"] == "AGENTE" and est["papel"] == "SPECIFIER" and est["fase"] == "NOVA"
     assert [e["evento"] for e in _eventos(repo)] == ["TAREFA_CRIADA"]
+
+
+# ---- proteção 1 (item 2.1): critérios e testes ligados ao que o pacote altera
+MATRIZ = """
+| RF-013 | RN-009 | ENT-011 | FL-001 | US-001 | CA-050, CA-051, CA-052 | — | x | CMP | IMP-002 |
+| RF-020 | RN-099 | ENT-011 | FL-001 | US-001 | CA-060 | — | x | CMP | IMP-002 |
+"""
+
+
+def _repo_com_matriz(repo):
+    f = os.path.join(repo, "docs/spec/REQ.md")
+    open(f, "a", encoding="utf-8").write(MATRIZ)
+    os.makedirs(os.path.join(repo, "tests/integracao"), exist_ok=True)
+    open(os.path.join(repo, "tests/integracao/a.test.ts"), "w", encoding="utf-8").write("it('CA-052 antigo', () => {})\n")
+    open(os.path.join(repo, "tests/integracao/b.test.ts"), "w", encoding="utf-8").write("it('CA-0520 outro', () => {})\n")
+
+
+def _cfg_testes():
+    c = dict(CFG)
+    c["testes"] = {"globs": ["tests/**"]}
+    return c
+
+
+def _avisos(repo, normativa):
+    r = pk.conferir(ok(repo, normativa=normativa, cab=cab(repo)), repo, _cfg_testes())
+    return [a for a in r.avisos if "ligado a critérios" in a]
+
+
+def test_alterar_rn_lista_cas_ligados_e_testes(repo):
+    _repo_com_matriz(repo)
+    av = _avisos(repo, NORM + "\n- MODIFIED RN-009 texto novo da regra")
+    assert len(av) == 1
+    assert "CA-050" in av[0] and "CA-051" in av[0] and "CA-052" in av[0]
+    assert "CA-052 (tests/integracao/a.test.ts)" in av[0]      # palavra inteira: CA-0520 não conta
+    assert "b.test.ts" not in av[0] and "CA-060" not in av[0]  # outra linha da matriz fica de fora
+    assert "Sem teste que cite: CA-050, CA-051" in av[0]
+
+
+def test_ca_que_o_pacote_cita_nao_entra_na_lista(repo):
+    _repo_com_matriz(repo)
+    spec = SPEC_NOVA.replace("## Critérios de aceite", "## Critérios de aceite\n- NCA-009 (NREQ-001) Dado CA-052 Quando x Então y", 1)
+    r = pk.conferir(ok(repo, spec=spec, normativa=NORM + "\n- MODIFIED RN-009 texto novo da regra", cab=cab(repo)), repo, _cfg_testes())
+    av = [a for a in r.avisos if "ligado a critérios" in a]
+    assert av and "CA-052" not in av[0].split("Testes que mencionam")[0]
+
+
+def test_sem_modified_ou_removed_nao_avisa(repo):
+    _repo_com_matriz(repo)
+    assert _avisos(repo, NORM) == []
+
+
+def test_aviso_nao_bloqueia(repo):
+    _repo_com_matriz(repo)
+    r = pk.conferir(ok(repo, normativa=NORM + "\n- MODIFIED RN-009 texto novo da regra", cab=cab(repo)), repo, _cfg_testes())
+    assert r.ok, r.erros
